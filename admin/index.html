@@ -585,18 +585,19 @@ function drawSkins() {
       if (a === 'delete' && !confirm(`Delete “${s.name}”? It leaves the shop and its files are removed.`)) return;
       b.disabled = true; try { const r = await skPost({ a, id: s.id }); if (a === 'delete') SKS.skins = SKS.skins.filter(x => x !== s); else Object.assign(s, r.skin); toast(a === 'publish' ? 'Live in the shop' : a === 'unpublish' ? 'Hidden from the shop' : 'Deleted'); } catch (x) { toast(x.message); } drawSkins(); }); });
 }
-const skPost = body => api('/api/skins/', { method: 'POST', body: JSON.stringify(body) });
+const skPost = body => api('/api/skins/', { method: 'POST', body: JSON.stringify(body) }).catch(e => { throw new Error(/JSON|Unexpected|fetch|network|load failed/i.test(e.message) ? 'The server took too long or the connection dropped' : e.message); });
 async function skPrep(f) {   // phones send huge photos: keep up to 2600 px on the long side (sharp enough for a 17" lid), as a JPG
   const url = URL.createObjectURL(f); try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Not a picture')); i.src = url; });
-    const k = Math.min(1, 2600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let q = .9, d = c.toDataURL('image/jpeg', q); while (d.length > 4.1e6 && q > .5) d = c.toDataURL('image/jpeg', q -= .1); return d; } finally { URL.revokeObjectURL(url); }
+    const k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let q = .88, d = c.toDataURL('image/jpeg', q); while (d.length > 2.6e6 && q > .5) d = c.toDataURL('image/jpeg', q -= .08); return d;   /* about 2 MB: quick on mobile data */ } finally { URL.revokeObjectURL(url); }
 }
 async function skUpload(files) {
   if (!files.length) return; const pubNow = $('#skp').checked, tag = $('#skd').value; SKQ = files.map(f => ({ f: f.name, st: 'Waiting…' })); drawSkins(); $('#skp').checked = pubNow; $('#skd').value = tag;
   const set = (i, st) => { SKQ[i].st = st; const row = $('#skq') && $('#skq').children[i]; if (row) row.lastElementChild.textContent = st; };
   let i = 0, ok = 0; const work = async () => { while (i < files.length) { const k = i++; try { set(k, 'Preparing…'); const img = await skPrep(files[k]); set(k, 'Fitting, sizing, naming…');
-      const r = await skPost({ a: 'add', img, file: files[k].name, tag: tag || undefined, publish: pubNow }); SKS.skins.unshift(r.skin); ok++; set(k, `✓ ${r.skin.name}${r.skin.published ? ' · live' : ''}`); } catch (x) { set(k, '✕ ' + x.message); } } };
-  await Promise.all([work(), work()]);   // two at a time
+      let r = null, err = null; for (let t = 1; t <= 3 && !r; t++) { try { if (t > 1) set(k, `Retrying (${t} of 3)…`); r = await skPost({ a: 'add', img, file: files[k].name, tag: tag || undefined, publish: pubNow }); } catch (x) { err = x; if (/password|owner/i.test(x.message)) break; await new Promise(w => setTimeout(w, 2500 * t)); } }
+      if (!r) throw err || new Error('Upload failed'); SKS.skins.unshift(r.skin); ok++; set(k, `✓ ${r.skin.name}${r.skin.published ? ' · live' : ''}`); } catch (x) { set(k, '✕ ' + x.message); } } };
+  await work();   // one at a time: each gets the server's full time on a slow connection
   toast(`${ok} of ${files.length} skin${files.length > 1 ? 's' : ''} ready${pubNow ? ' and live' : ' as drafts'}`); const keep = SKQ; drawSkins(); SKQ = []; setTimeout(() => { if ($('#skq')) $('#skq').innerHTML = keep.map(x => `<div><span>${esc(x.f)}</span><span>${esc(x.st)}</span></div>`).join(''); }, 0);
 }
 

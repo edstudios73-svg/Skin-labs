@@ -416,14 +416,18 @@ async function addArt(file) {   // decode, shrink to print size (3000 px long si
   if (!file) return null;
   if (file.size > 25e6) throw new Error('That picture is over 25 MB. Try a smaller one.');
   if (file.type && !file.type.startsWith('image/')) throw new Error('Please pick a picture (JPG, PNG or WebP).');
-  let bm; try { bm = await createImageBitmap(file); } catch (e) { throw new Error(/hei[cf]/i.test(file.type + file.name) ? 'iPhone HEIC photos cannot be read here. Share it as JPG (Settings → Camera → Most Compatible) and try again.' : 'We could not read that picture. Please use JPG, PNG or WebP.'); }
+  let bm; try { bm = await createImageBitmap(file); } catch (e0) { bm = await new Promise(ok => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const s = Math.min(1, 4000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * s); c.height = Math.round(i.naturalHeight * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); }; i.onerror = () => { URL.revokeObjectURL(u); ok(null); }; i.src = u; }); }   // iPhone: HEIC and very large photos decode through <img>
+  if (!bm) { const e = 0; throw new Error(/hei[cf]/i.test(file.type + file.name) ? 'iPhone HEIC photos cannot be read here. Share it as JPG (Settings → Camera → Most Compatible) and try again.' : 'We could not read that picture. Please use JPG, PNG or WebP.'); }
   if (bm.width < 300 || bm.height < 300) throw new Error('That picture is too small to print sharp (at least 300 × 300 px).');
   const k = Math.min(1, 3000 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
   c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
   const alpha = /png|webp|gif|avif/.test(file.type), blob = await new Promise(ok => c.toBlob(ok, alpha ? 'image/png' : 'image/jpeg', .92));
   const tc = document.createElement('canvas'), tk = 200 / Math.max(c.width, c.height); tc.width = Math.round(c.width * tk); tc.height = Math.round(c.height * tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height);
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(file.name || 'My picture').replace(/\.[a-z0-9]+$/i, '').slice(0, 60), blob, w: c.width, h: c.height, src: [bm.width, bm.height], at: Date.now(), thumb: tc.toDataURL('image/jpeg', .8), alpha, sub: '' };
-  await ART.put(a); ARTB[a.id] = Promise.resolve(createImageBitmap(blob)); return a;
+  try { await ART.put(a); } catch (e) {   // phone storage full: drop the oldest saved pictures (not the ones on this design) and try once more
+    const used = new Set(Object.values(skin).filter(v => String(v).startsWith('up:')).map(v => v.slice(3))); const all = (await ART.all().catch(() => [])).filter(x => !used.has(x.id)).sort((x, y) => x.at - y.at);
+    for (const x of all.slice(0, 3)) await ART.del(x.id).catch(() => {}); try { await ART.put(a); } catch (e2) { throw new Error('Your phone’s browser storage is full. Remove some pictures under “Your art” or free space on the phone, then try again.'); } }
+  ARTB[a.id] = Promise.resolve(createImageBitmap(blob)); return a;
 }
 const warmSkins = () => LOWMEM ? 0 : PHOTO.slice(0, 6).forEach(([id], k) => setTimeout(() => skinImg(id), k * 120));   // a few on computers; on phones a skin loads when tapped
 const isLight = c => ['silver', 'starlight', 'gold', 'white', 'platinum', 'pink', 'beige', 'sage', 'mercury'].includes(c);

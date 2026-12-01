@@ -323,5 +323,7 @@ export async function storePackage(id, version, pk) {
   if (pk.tzip) { await putPrivate(`${dir}/${pk.troot}.zip`, pk.tzip, 'application/zip');
     out.unshift({ name: `${pk.troot}.zip`, path: `${dir}/${pk.troot}.zip`, type: 'application/zip', bytes: pk.tzip.length, sha256: sha(pk.tzip), pkg: 'transparent', note: 'Every sheet and every sticker as a transparent PNG' }); }
   out.unshift({ name: `${pk.root}.zip`, path: `${dir}/${pk.root}.zip`, type: 'application/zip', bytes: pk.zip.length, sha256: sha(pk.zip), zip: true });
+  // keep storage small: older versions of this order's package are replaced by this one
+  const B = await import('./_blob.js'); for (const v of await B.listPrivateTop(`${id}/`).catch(() => [])) if (/^v\d+$/.test(v) && v !== `v${version}`) await B.delPrivateFolder(`${id}/${v}`).catch(() => {});
   return out;
 }

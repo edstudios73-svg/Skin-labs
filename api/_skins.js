@@ -75,9 +75,9 @@ async function shape(src, fit) {
 }
 async function render(s, src) {   // all the files the shop, the studio and the printer need
   const { buf, mode } = await shape(src, s.fit), m = await sharp(buf).metadata(), v = Date.now().toString(36);
-  const out = [[`skins/${s.id}.webp`, sharp(buf).resize(2400, 1600, { kernel: 'lanczos3' }).webp({ quality: 86 }), 'image/webp'], [`skins/${s.id}.avif`, sharp(buf).resize(2400, 1600).avif({ quality: 58, effort: 3 }), 'image/avif'],
-    [`skins/${s.id}-s.webp`, sharp(buf).resize(600, 400).webp({ quality: 82 }), 'image/webp'], [`skins/${s.id}-s.avif`, sharp(buf).resize(600, 400).avif({ quality: 52, effort: 3 }), 'image/avif'],
-    [`print/skins/${s.id}.jpg`, sharp(buf).resize(4800, 3200, { kernel: 'lanczos3' }).sharpen({ sigma: .6 }).jpeg({ quality: 92, mozjpeg: true }).withMetadata({ density: 300 }), 'image/jpeg']];
+  const out = [[`skins/${s.id}.webp`, sharp(buf).resize(2400, 1600, { kernel: 'lanczos3' }).webp({ quality: 86 }), 'image/webp'], [`skins/${s.id}.avif`, sharp(buf).resize(2400, 1600).avif({ quality: 58, effort: 0 }), 'image/avif'],
+    [`skins/${s.id}-s.webp`, sharp(buf).resize(600, 400).webp({ quality: 82 }), 'image/webp'], [`skins/${s.id}-s.avif`, sharp(buf).resize(600, 400).avif({ quality: 52, effort: 0 }), 'image/avif'],
+    [`print/skins/${s.id}.jpg`, sharp(buf).resize(4800, 3200, { kernel: 'lanczos3' }).sharpen({ sigma: .6 }).jpeg({ quality: 93, chromaSubsampling: '4:4:4' }).withMetadata({ density: 300 }), 'image/jpeg']];
   await Promise.all(out.map(async ([p, pipe, t]) => put(p, await pipe.toBuffer(), { addRandomSuffix: false, contentType: t, allowOverwrite: true })));
   const dpi = Math.round(m.width / (38 / 2.54));   // across a large 17.3" lid (about 38 cm)
   Object.assign(s, { mode, w: m.width, h: m.height, dpi, quality: dpi >= 150 ? 'good' : dpi >= 100 ? 'ok' : 'low', v, thumb: `${PUB()}skins/${s.id}-s.webp?v=${v}`, big: `${PUB()}skins/${s.id}.webp?v=${v}` });

@@ -102,6 +102,14 @@ export async function putPrivate(path, body, contentType = 'application/octet-st
   if (!r.ok) throw new Error(`private put failed ${r.status}: ${await r.text()}`);
   return path;
 }
+// every file under a private folder (recursive), and delete a list of private files
+async function listPrivAll(prefix) { const out = [];
+  const go = async pre => { for (let off = 0; ; off += 1000) { const r = await fetch(`${cfg().url}/storage/v1/object/list/${PRIV}`, { method: 'POST', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix: pre, limit: 1000, offset: off }) });
+    if (!r.ok) return; const items = await r.json(); for (const o of items) { if (o.id == null) await go(`${pre}${o.name}/`); else out.push(`${pre}${o.name}`); } if (items.length < 1000) return; } };
+  await go(prefix.endsWith('/') ? prefix : prefix + '/'); return out; }
+export async function delPrivateFolder(prefix) { const all = await listPrivAll(prefix); for (let i = 0; i < all.length; i += 500)
+  await fetch(`${cfg().url}/storage/v1/object/${PRIV}`, { method: 'DELETE', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: all.slice(i, i + 500) }) }); return all.length; }
+export async function listPrivateTop(prefix) { const r = await fetch(`${cfg().url}/storage/v1/object/list/${PRIV}`, { method: 'POST', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix, limit: 1000 }) }); return r.ok ? (await r.json()).map(o => o.name) : []; }
 export async function getPrivate(path) {
   const r = await fetch(`${cfg().url}/storage/v1/object/${PRIV}/${encPath(path)}`, { headers: hdrs(), signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error(`private get failed ${r.status}`); return Buffer.from(await r.arrayBuffer());
