@@ -118,7 +118,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .md{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94)}.md button{height:34px;padding:0 13px;font-size:12.5px;color:#555;font-weight:500}.md button.on{background:#111;color:#fff}
 .shots{display:flex;gap:8px;margin:12px 0 4px;align-items:center;overflow-x:auto;scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots button{flex:none;width:76px;height:58px;background:#fff;display:grid;place-items:center;opacity:.6}.shots button.on{opacity:1;outline:1px solid #fff;outline-offset:2px}.shots img{max-width:88%;max-height:88%}.shots .lbl{margin-left:6px;white-space:nowrap}
 .row .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}
+.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.sharebox{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.78);display:grid;place-items:end center;padding:12px;backdrop-filter:blur(6px)}.sharebox[hidden]{display:none}.sharecard{width:min(720px,100%);max-height:90dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);padding:16px;display:grid;gap:12px}.sharehead{display:flex;align-items:center;justify-content:space-between;gap:12px}.sharegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.shareitem{display:grid;gap:6px;color:#bbb;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.shareitem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f4f4f4}.sharelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sharelinks .btn{width:100%}.sharemsg{min-height:1.4em;color:#bbb;font-size:13px}@media (min-width:700px){.sharebox{place-items:center}}
 .stage.fs{position:fixed!important;inset:0!important;top:0!important;height:100dvh!important;margin:0!important;z-index:200;border-radius:0}
 .stage.fs .ovl.t{top:calc(12px + env(safe-area-inset-top,0px))}
 .bomb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;margin-bottom:8px;background:linear-gradient(90deg,#fff,#e9e9e9);color:#000;text-align:left;font-weight:600;font-size:14px}
@@ -797,7 +797,45 @@ function thumb(w = 420) {   // picture of the side with the design, then the cam
   const p0 = cam.position.clone(), t0 = ctl.target.clone(), a0 = lidA, [hp, ht] = viewPos(sv); cam.position.copy(hp); ctl.target.copy(ht); cam.lookAt(ht); setLid(VIEWS[sv][1]);
   const tf = $('#tf'); if (tf) tf.hidden = true; R.render(scene, cam); const t = thumbOf(w); cam.position.copy(p0); ctl.target.copy(t0); cam.lookAt(t0); setLid(a0); kick(); return t; }
 function thumbOf(w) { const c = document.createElement('canvas'), src = R.domElement; c.width = w; c.height = Math.round(w * src.height / src.width);
-  const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72); }
+  const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82); }
+function hasDesign(s) { return !!(items[s]?.length || skin[s]) || (s === 'kb' && !!skin.pad); }
+function renderShareSide(side, width = 1280) {
+  const previous = { position: cam.position.clone(), target: ctl.target.clone(), angle: lidA, view: curView, idle, selected: sel, surface: surf, enabled: ctl.enabled, damping: ctl.enableDamping, overlay: $('#tf')?.hidden };
+  try {
+    const [p, target] = viewPos(side); cam.position.copy(p); ctl.target.copy(target); cam.lookAt(target); setLid(VIEWS[side][1]); curView = side; idle = false; sel = -1;
+    const overlay = $('#tf'); if (overlay) overlay.hidden = true;
+    const enabled = ctl.enabled, damping = ctl.enableDamping; ctl.enabled = false; ctl.enableDamping = false; ctl.update(); R.render(scene, cam); ctl.enabled = enabled; ctl.enableDamping = damping;
+    const scale = Math.min(1, width / R.domElement.width), w = Math.max(1, Math.round(R.domElement.width * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = Math.max(1, Math.round(R.domElement.height * scale));
+    const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(R.domElement, 0, 0, c.width, c.height);
+    return c;
+  } finally {
+    cam.position.copy(previous.position); ctl.target.copy(previous.target); cam.lookAt(previous.target); ctl.enabled = previous.enabled; ctl.enableDamping = previous.damping; const overlay = $('#tf'); if (overlay) overlay.hidden = previous.overlay; setLid(previous.angle); curView = previous.view; idle = previous.idle; sel = previous.selected; surf = previous.surface; kick();
+  }
+}
+function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Could not export this view as an image')), 'image/jpeg', .9)); }
+async function shareImages() {
+  const sides = ['lid', 'kb', 'bot'].filter(hasDesign);
+  if (!sides.length) return toast('Add a skin or sticker first');
+  const btn = $('#share'), grid = $('#sharegrid'), links = $('#sharelinks'), msg = $('#sharemsg'), box = $('#sharebox');
+  grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); btn.disabled = true; msg.textContent = 'Preparing images…'; box.hidden = false; grid.innerHTML = ''; links.innerHTML = '';
+  try {
+    const files = [];
+    for (const side of sides) {
+      const canvas = renderShareSide(side), blob = await canvasBlob(canvas); canvas.width = canvas.height = 0;
+      const filename = `${lapKey(L.brand, L.name)}-${side === 'kb' ? 'keyboard-trackpad' : side}.jpg`;
+      files.push({ side, filename, blob, file: new File([blob], filename, { type: 'image/jpeg' }) });
+    }
+    grid.innerHTML = files.map(x => { const url = URL.createObjectURL(x.blob); return `<a class="shareitem" href="${url}" download="${esc(x.filename)}"><img src="${url}" alt="${esc(SN[x.side] || 'Keyboard and trackpad')} design preview"><span>${esc(SN[x.side] || 'Keyboard + trackpad')} · tap to save</span></a>`; }).join('');
+    if (navigator.canShare && navigator.canShare({ files: files.map(x => x.file) })) {
+      const share = document.createElement('button'); share.type = 'button'; share.className = 'btn y'; share.textContent = 'Share images'; share.onclick = async () => { try { await navigator.share({ files: files.map(x => x.file), title: `${lapTitle(L)} laptop design`, text: 'My Skin Lab laptop design' }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'Sharing was unavailable. Tap each image to save it.'; } };
+      links.appendChild(share);
+    }
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Done'; close.onclick = () => { box.hidden = true; grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); };
+    links.appendChild(close); msg.textContent = files.length === 1 ? 'One designed side is ready to share.' : `${files.length} designed sides are ready. Share them together or tap each image to save it.`;
+  } catch (e) { box.hidden = true; toast(e && e.name === 'SecurityError' ? 'A design image could not be exported. Check image access and try again.' : (e.message || 'Could not prepare share images')); }
+  finally { btn.disabled = false; }
+}
 const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, li: L.i, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
 let redo = [];
 const snap = () => { hist.push(JSON.stringify({ items, skin, artT })); if (hist.length > 60) hist.shift(); redo = []; };
@@ -813,7 +851,7 @@ async function vEditor() {
   if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}…</div></div>`; await loadGL(); }
   app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}…</div>
       <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
-        <div class="ovr"><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
       <span class="hint" id="hint">Drag to turn · pinch to zoom</span>
       <div class="tf" id="tf" hidden><svg class="tfs"><polygon id="tfp"/><line id="tfl"/></svg><i class="hd" data-h="0"></i><i class="hd" data-h="1"></i><i class="hd" data-h="2"></i><i class="hd" data-h="3"></i>
         <i class="hr" data-h="r"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></i>
@@ -829,11 +867,12 @@ async function vEditor() {
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
       <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y" id="cart">Add to cart</button></div></div>
-    </aside></div>`;
+    </aside></div><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>`;
   PT('editor-html'); if (!R) initGL($('#stage')); else { $('#stage').appendChild(R.domElement); RO.disconnect(); RO.observe($('#stage')); resize(); }
   PT('initGL'); $('#stage .load').remove(); build(); PT('build'); const [hp, ht] = viewPos('hero'); cam.position.copy(hp); ctl.target.copy(ht); setLid(110); idle = true;
   const fs = on => { const st = $('#stage'); st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
   $('#fsb').onclick = () => fs(!$('#stage').classList.contains('fs')); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stage')?.classList.contains('fs')) fs(false); });
+  $('#share').onclick = shareImages; $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
   const tf = $('#tf'); tf.addEventListener('pointerdown', tfDown); addEventListener('pointermove', tfMove, { passive: false }); addEventListener('pointerup', tfUp); addEventListener('pointercancel', tfUp);
   $('#tbar').onclick = e => { const b = e.target.closest('[data-a]'); if (b) tfAct(b.dataset.a); };
   // the stage lets the page scroll with one finger up/down; it keeps the touch for sticker drags, pinches and the edit handles
