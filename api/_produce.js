@@ -163,6 +163,7 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
   const groups = []; const grp = (size, mode, title) => { const g = { size, mode, title, list: [] }; groups.push(g); return g; };
   let auto = null; const autoA4 = () => auto ||= grp('A4', 'auto', '');
   const boxOf = l => ({ x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0 });
+  const customDesigns = Array.isArray(o.designs) ? o.designs : o.design ? [o.design] : [];
   for (const it of job.items) {
     if (it.kind === 'sticker-pack') { const p = assets.pack(it.design); if (!p) { check(`Pack ${it.design}`, false, `Pack ${it.design} not found in the shop data`); continue; }
       const codes = it.size === 'A5' && p.a5 ? p.a5 : p.items.map(x => x[0]), xl = p.size === 'XL';
@@ -170,10 +171,10 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
     else if (it.kind === 'singles' && o.picks && Array.isArray(o.picks.layout) && o.picks.layout.length) { const g = grp(sheetSize({ size: o.picks.size }), 'fixed', o.picks.title || `${o.picks.layout.length} singles`);
       for (const l of o.picks.layout) if (l && l.c) g.list.push({ code: l.c, longMm: Math.max(10, Math.max(l.w || 0, l.h || 0) - s.spacing) || s.stickerMm, src: assets.stickerSrc(l.c), from: 'Single stickers', box: boxOf(l) }); }
     else if (it.kind === 'singles') { const g = autoA4(); for (const c of it.codes) for (let i = 0; i < c.q; i++) g.list.push({ code: c.code, longMm: s.stickerMm, src: assets.stickerSrc(c.code), from: 'Single stickers' }); }
-    else if (it.kind === 'free-sticker') { if (o.design && Array.isArray(o.design.layout) && o.design.layout.some(l => l && l.c === it.code)) continue;   // already placed on the customer's own sheet
+    else if (it.kind === 'free-sticker') { if (customDesigns.some(d => Array.isArray(d.layout) && d.layout.some(l => l && l.c === it.code))) continue;
       autoA4().list.push({ code: it.code, longMm: s.stickerMm, src: assets.stickerSrc(it.code), from: 'Free sticker' }); }
-    else if (it.kind === 'custom-stickers' && o.design && Array.isArray(o.design.layout)) { const g = grp(sheetSize({ size: o.design.size }), 'fixed', o.design.packName || 'Custom pack');
-      for (const l of o.design.layout) if (l && l.c) g.list.push({ code: l.c, longMm: Math.max(10, Math.max(l.w || 0, l.h || 0) - s.spacing) || s.stickerMm, src: assets.stickerSrc(l.c), from: 'Custom pack', box: boxOf(l) }); }
+    else if (it.kind === 'custom-stickers' && customDesigns[it.designIndex || 0] && Array.isArray(customDesigns[it.designIndex || 0].layout)) { const design=customDesigns[it.designIndex||0],g=grp(sheetSize({size:design.size}),'fixed',design.packName||`Custom pack ${(it.designIndex||0)+1}`);
+      for(const l of design.layout)if(l&&l.c)g.list.push({code:l.c,longMm:Math.max(10,Math.max(l.w||0,l.h||0)-s.spacing)||s.stickerMm,src:assets.stickerSrc(l.c),from:g.title,box:boxOf(l)}); }
   }
   const shapes = new Map(), stickerPaths = [], sheetsOut = [], used = new Set();   // used: the sticker sizes that really went on a sheet
   const shapeOf = async it => { const kk = `${it.code}@${it.longMm}`; if (!shapes.has(kk)) { try { const buf = await assets.fetch(it.src); shapes.set(kk, { ...(await stickerShape(buf, it.longMm, s)), buf }); } catch (e) { shapes.set(kk, { error: e.message }); } } return kk; };
@@ -238,11 +239,12 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
   // ---- laptop skins + keyboard from verified templates only ----
   const T = plan.template, skinPaths = [], skinPages = [], kbPages = [], kbPaths = [];
   for (const it of job.items.filter(i => i.surface)) {
+    const designData = customDesigns[it.designIndex || 0];
     const sp = plan.surfaces[it.surface]; if (!sp || !sp.ready) { check(`${SN[it.surface]} template`, false, `${SN[it.surface]}: needs manual verification (${sp ? sp.why : 'no template'}). No file was generated.`, true); continue; }
     const x = T.surfaces[it.surface]; if (T.provisional) check(`${SN[it.surface]} template`, false, `${SN[it.surface]}: PROVISIONAL size ${x.w} x ${x.h} mm from the manufacturer's spec (${plan.model.name}), 2 mm in from each edge. Not measured: hold the cut line against the laptop before cutting`, true);
     else check(`${SN[it.surface]} template`, true, `${plan.model.name} template v${T.version} (verified)`);
     let src, tr = null, name = it.design;
-    if (it.design === 'customer-artwork') { const a = (o.design && o.design.art || []).find(a => a.surface === it.surface); if (!a) { check(`${SN[it.surface]} artwork`, false, 'Customer artwork missing from the order'); continue; } src = { buf: await assets.fetch(a.url) }; tr = a.t; name = 'customer-artwork'; }
+    if (it.design === 'customer-artwork') { const a = (designData && designData.art || []).find(a => a.surface === it.surface); if (!a) { check(`${SN[it.surface]} artwork`, false, 'Customer artwork missing from the order'); continue; } src = { buf: await assets.fetch(a.url) }; tr = a.t; name = 'customer-artwork'; }
     else if (/^s-/.test(it.design)) src = { color: { 's-black': '#121213', 's-white': '#f2f2f0', 's-sand': '#d8cbb6', 's-red': '#6e1a1f' }[it.design] || '#121213' };
     else { try { src = { buf: await assets.fetch(assets.skinSrc(it.design)) }; } catch (e) { check(`${SN[it.surface]} artwork`, false, `Skin artwork ${it.design} could not be loaded`); continue; } }
     const surfKey = it.surface === 'pad' ? 'pad' : it.surface, B = x.bleed || 0, r = await renderSurface(src, x.w, x.h, B, tr, s.dpi);

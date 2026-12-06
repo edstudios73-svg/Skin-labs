@@ -29,7 +29,7 @@ export async function surfacePlan(req, job) {
 
 // What production needs to know about an order. Built from the paid order only.
 export function jobFromOrder(o) {
-  const d = o.design || null, k = d && d.raw && d.raw.k || {};
+  const designs = Array.isArray(o.designs) ? o.designs : o.design ? [o.design] : [], d = designs[0] || null;
   const items = [];
   for (const p of o.packs || []) {
     const key = String(p.key || ''); let m;
@@ -41,13 +41,15 @@ export function jobFromOrder(o) {
   }
   if ((o.singles || []).length) items.push({ kind: 'singles', codes: o.singles.map(s => ({ code: s.code, q: s.q })), q: 1, label: 'Single stickers' });
   if (o.free && !o.free.onDesign) items.push({ kind: 'free-sticker', code: o.free.code, q: 1, label: 'Free sticker' });
-  if (d) {
-    const SN = { lid: 'Lid skin', kb: 'Keyboard skin', pad: 'Trackpad skin', bot: 'Bottom skin' }, nm = id => String(id).startsWith('up:') ? "customer's own artwork" : String(id).startsWith('s-') ? 'solid colour ' + String(id).slice(2) : String(id).replace(/^(ph|sk)-/, '').replace(/^(.*)-[a-z0-9]{4}$/, (m, a) => String(id).startsWith('sk-') ? a : m).replace(/-/g, ' ');
-    for (const [surf, id] of Object.entries(k)) if (id) items.push({ kind: surf === 'kb' ? 'keyboard' : 'skin', surface: surf, design: String(id).startsWith('up:') ? 'customer-artwork' : id, q: 1, label: `${SN[surf] || surf} · ${nm(id)}`, custom: true });
-    if (d.n) items.push({ kind: 'custom-stickers', n: d.n, size: d.size, q: 1, label: d.packName || 'Custom sticker pack' });
+  const customDesigns = [];
+  for (const [di, design] of designs.entries()) {
+    const k=design.raw&&design.raw.k||{}, SN={lid:'Lid skin',kb:'Keyboard skin',pad:'Trackpad skin',bot:'Bottom skin'},nm=id=>String(id).startsWith('up:')?"customer's own artwork":String(id).startsWith('s-')?'solid colour '+String(id).slice(2):String(id).replace(/^(ph|sk)-/,'').replace(/^(.*)-[a-z0-9]{4}$/,(m,a)=>String(id).startsWith('sk-')?a:m).replace(/-/g,' ');
+    for(const [surf,id] of Object.entries(k))if(id)items.push({kind:surf==='kb'?'keyboard':'skin',surface:surf,design:String(id).startsWith('up:')?'customer-artwork':id,q:1,label:`${SN[surf]||surf} · ${nm(id)}`,custom:true,designIndex:di});
+    if(design.n)items.push({kind:'custom-stickers',n:design.n,size:design.size,q:1,label:design.packName||`Custom pack ${di+1}`,custom:true,designIndex:di});
+    customDesigns.push({laptop:design.laptop||design.name||o.laptop,laptopIndex:design.raw&&Number.isInteger(design.raw.li)?design.raw.li:null,skinSize:design.skinSize||'',art:design.art||[],raw:design.raw||null});
   }
-  const surfaces = [...new Set(items.filter(i => i.surface).map(i => i.surface))];
-  return { laptop: d && d.laptop || o.laptop || '', laptopIndex: d && d.raw && Number.isInteger(d.raw.li) ? d.raw.li : null, skinSize: d && d.skinSize || '', surfaces, items, art: (d && d.art) || [] };
+  const surfaces=[...new Set(items.filter(i=>i.surface).map(i=>i.surface))];
+  return {laptop:d&&d.laptop||o.laptop||'',laptopIndex:d&&d.raw&&Number.isInteger(d.raw.li)?d.raw.li:null,skinSize:d&&d.skinSize||'',surfaces,items,art:(d&&d.art)||[],customDesigns};
 }
 export function newJob(o, by = 'System') {
   const now = Date.now();
@@ -62,7 +64,7 @@ export async function ensureJob(o) {
 // the General Administrator sees that files exist and pass their checks, never where they are
 const forGeneral = j => ({ ...j, files: (j.files || []).map(({ path, url, ...f }) => f), downloads: (j.downloads || []).map(({ ip, ...d }) => d) });
 const summary = (j, o) => ({ id: j.id, at: j.at, stage: j.stage, failed: !!j.failed, laptop: j.laptop, surfaces: j.surfaces, items: j.items.length, files: (j.files || []).length,
-  warnings: (j.warnings || []).length, name: o ? String(o.name || '').split(' ')[0] : '', updated: (j.log || []).slice(-1)[0] || null, pic: o && o.design && (o.design.mock || o.design.sheet) || o && o.picks && o.picks.sheet || '' });
+  warnings: (j.warnings || []).length, name: o ? String(o.name || '').split(' ')[0] : '', updated: (j.log || []).slice(-1)[0] || null, pic: o && (o.designs || []).map(d => d.mock || d.sheet).find(Boolean) || o && o.design && (o.design.mock || o.design.sheet) || o && o.picks && o.picks.sheet || '' });
 
 // ---------- file generation (runs in the background after payment, or when the Printing Administrator asks) ----------
 let SHOP = null;
@@ -141,7 +143,7 @@ export default async function handler(req, res) {
   const o = f.order, job = await ensureJob(o);
   if (req.method === 'GET' && q.a === 'job') {
     const order = { id: o.id, at: o.at, name: o.name, loc: o.loc, note: o.note, packs: o.packs, singles: o.singles, free: o.free, picks: o.picks ? { ...o.picks, layout: undefined } : null,
-      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null,
+      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null, designs: (o.designs||[]).map(d=>({laptop:d.laptop,packName:d.packName,size:d.size,n:d.n,skins:d.skins,sheet:d.sheet,mock:d.mock,art:d.art,skinSize:d.skinSize})),
       paid: { at: o.paid.at, channel: o.paid.channel, ...(isPrinter ? {} : { amount: o.paid.amount }) }, ...(isPrinter ? {} : { phone: o.phone, total: o.total }), status: o.status };
     const plan = await surfacePlan(req, job).catch(e => ({ error: e.message, surfaces: {} }));
     return json(res, 200, { job: isPrinter ? job : forGeneral(job), order, plan, names: STAGE_NAME, stages: STAGES });

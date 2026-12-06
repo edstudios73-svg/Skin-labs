@@ -16,8 +16,8 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
   if (!f) { const c = await findCheckout(id); if (c) return res.end(pendingPage(c.ck, ref, tries)); }
   if (!f) { res.statusCode = 404; return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order not found · Skin Lab</title><body style="background:#000;color:#fff;font:16px system-ui;padding:40px 20px"><h1>Order not found</h1><p>Check the link, or <a style="color:#fff" href="https://wa.me/233558362423">chat with Skin Lab</a>.</p></body>`); }
-  const o = f.order, d = o.design, pk = o.picks, first = esc(String(o.name || '').split(' ')[0]);
-  const pic = (d && (d.sheet || d.mock)) || (pk && pk.sheet) || `${SITE}/og.jpg`, at = FLOW.indexOf(o.status), exc = at < 0;
+  const o = f.order, d = o.design, designs = o.designs || (d ? [d] : []), pk = o.picks, first = esc(String(o.name || '').split(' ')[0]);
+  const pic = designs.map(x=>x.sheet||x.mock).find(Boolean) || (pk && pk.sheet) || `${SITE}/og.jpg`, at = FLOW.indexOf(o.status), exc = at < 0;
   const att = ref ? (o.attempts || []).find(a => a.ref === ref) : null;
   // payment state for this visit
   let pay = '';
@@ -74,8 +74,7 @@ ${pay}
 ${exc ? `<div class="exc"><b>${esc(LBL[o.status])}</b><br>${esc(NEXT[o.status] || '')}</div>` : `<ol class="tl" aria-label="Order progress">${steps}</ol>`}
 ${o.custNote ? `<div class="note"><span class="lbl">Message from Skin Lab</span><br>${esc(o.custNote)}</div>` : ''}
 ${canPay ? `<button class="btn y" id="pay" type="button">Pay GH₵${o.total} securely · MoMo or card</button><p class="lbl" style="margin-top:8px">Secure payment by Paystack. Delivery is agreed with you on WhatsApp and is not included.</p>` : ''}
-${d ? `<div class="pics">${d.sheet ? `<a href="${esc(d.sheet)}"><img src="${esc(d.sheet)}" alt="Your sticker sheet"></a>` : ''}${d.mock ? `<a href="${esc(d.mock)}"><img src="${esc(d.mock)}" alt="Your laptop design"></a>` : ''}</div>
-<p><b>${esc(d.packName || 'Your custom pack')}</b> · ${esc(d.size)} sheet · ${d.n} stickers<br><small>${esc(d.laptop)}${d.skins.length ? ` · ${esc(d.skins.join(', '))} skin${d.skinSize ? ' (' + ({ S: 'Small', M: 'Medium', L: 'Large', C: 'Custom' }[d.skinSize] || '') + ')' : ''}` : ''}</small></p>` : ''}
+${designs.length ? designs.map((x,i)=>`<div class="pics">${x.sheet?`<a href="${esc(x.sheet)}"><img src="${esc(x.sheet)}" alt="Design ${i+1} sticker sheet"></a>`:''}${x.mock?`<a href="${esc(x.mock)}"><img src="${esc(x.mock)}" alt="Design ${i+1} laptop preview"></a>`:''}</div><p><b>${esc(x.packName||`Laptop design ${i+1}`)}</b> · ${esc(x.size)} sheet · ${x.n} stickers<br><small>${esc(x.laptop||'')}${x.skins&&x.skins.length?` · ${esc(x.skins.join(', '))} skin`:''}</small></p>`).join('') : ''}
 ${pk && pk.sheet ? `<div class="pics"><a href="${esc(pk.sheet)}"><img src="${esc(pk.sheet)}" alt="Your singles sheet"></a></div><p><b>Your singles sheet</b> · ${esc(pk.size)} · ${pk.n} stickers</p>` : ''}
 ${lines ? `<ul class="it">${lines}</ul>` : ''}
 <div class="sub"><span>Products</span><span>GH₵${o.total}</span></div><div class="sub"><span>Delivery</span><span>${o.paid ? 'arranged on WhatsApp' : 'to be confirmed on WhatsApp'}</span></div>
@@ -104,7 +103,7 @@ function pendingPage(ck, ref, tries) {
     : failed ? `<div class="warn"><b>${st === 'failed' ? 'Payment failed' : 'Payment not completed'}</b><span>${st === 'failed' ? esc(att.msg || 'Paystack could not take the payment.') + ' ' : 'The Paystack page was closed before paying. '}Nothing was charged and no order was made. You can try again.</span></div>`
     : checking ? `<div class="chk"><span class="spin"></span><div><b>Checking your payment…</b><span>We're confirming your transaction securely with Paystack.</span></div></div>`
     : `<div class="chk"><div><b>Waiting for payment</b><span>Your order is made as soon as Paystack confirms your payment. MoMo can take a minute.</span></div></div>`;
-  const items = [...(ck.packs || []).map(p => `<li><span>${esc(p.label)}</span><b>×${p.q}</b></li>`), ...(ck.design ? [`<li><span>${esc(ck.design.packName || 'Your laptop design')}${(ck.design.art || []).length ? ' · your own artwork' : ''}</span><b>×1</b></li>`] : []),
+  const items = [...(ck.packs || []).map(p => `<li><span>${esc(p.label)}</span><b>×${p.q}</b></li>`), ...((ck.designs || (ck.design ? [ck.design] : [])).map((d,i)=>`<li><span>${esc(d.packName || d.laptop || `Laptop design ${i+1}`)}${(d.art||[]).length?' · your own artwork':''}</span><b>×1</b></li>`)),
     ...((ck.singles || []).length ? [`<li><span>Single stickers</span><b>×${ck.singles.reduce((a, x) => a + x.q, 0)}</b></li>`] : [])].join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${checking ? `<meta http-equiv="refresh" content="4;url=/o/${esc(ck.id)}/?reference=${encodeURIComponent(ref)}&n=${tries + 1}">` : ''}
 <title>Skin Lab · payment ${esc(ck.id)}</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&family=Instrument+Serif:ital@0;1&display=swap">
