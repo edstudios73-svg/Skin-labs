@@ -164,11 +164,10 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
   const groups = []; const grp = (size, mode, title) => { const g = { size, mode, title, list: [] }; groups.push(g); return g; };
   let auto = null; const autoA4 = () => auto ||= grp('A4', 'auto', '');
   const boxOf = l => ({ x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0, angle: Number.isFinite(+l.angle) ? +l.angle : 0, sheet: Math.max(0, +l.sheet || 0) });
-  const packExact = (input,W,H,gap) => {
+  const packExactOnce = (input,W,H,gap,sorted) => {
     const margin=Math.max(s.margin,6), usable={x:margin,y:margin,w:W-margin*2,h:H-margin*2}, free=[usable], placed=[], remaining=[];
     const angles=[0,15,-15,30,-30,45,-45,60,-60,75,-75,90];
     const bbox=rotateBounds;
-    const sorted=[...input].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
     for(const it of sorted){let best=null;
       for(let fi=0;fi<free.length;fi++)for(const a of angles){const f=free[fi],b=bbox(it.w,it.h,a),w=b.w+gap,h=b.h+gap;if(w>f.w+.001||h>f.h+.001)continue;const score=Math.min(f.w-w,f.h-h)*10000+Math.max(f.w-w,f.h-h)+Math.abs(a)*.01;if(!best||score<best.score)best={fi,x:f.x,y:f.y,w,h,bw:b.w,bh:b.h,a,score};}
       if(!best){remaining.push(it);continue;}const f=free.splice(best.fi,1)[0];placed.push({...it,x:best.x,y:best.y,angle:best.a,bw:best.bw,bh:best.bh});
@@ -176,6 +175,17 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
       for(let i=free.length-1;i>=0;i--)for(let j=0;j<free.length;j++)if(i!==j){const a=free[i],b=free[j];if(a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h){free.splice(i,1);break;}}
     }
     return {placed,remaining};
+  };
+  const packExact=(input,W,H,gap)=>{
+    const orders=[
+      [...input].sort((a,b)=>b.w*b.h-a.w*a.h),
+      [...input].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...input].sort((a,b)=>b.w-a.w||b.h-a.h),
+      [...input].sort((a,b)=>b.h-a.h||b.w-a.w),
+      [...input].sort((a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...input].sort((a,b)=>a.w*a.h-b.w*b.h),
+    ];
+    let best=null;for(const order of orders){const r=packExactOnce(input,W,H,gap,order),used=r.placed.reduce((n,x)=>n+x.w*x.h,0);if(!best||r.placed.length>best.placed.length||r.placed.length===best.placed.length&&used>best.used)best={...r,used};if(!r.remaining.length)return r;}return best;
   };
   const customDesigns = Array.isArray(o.designs) ? o.designs : o.design ? [o.design] : [];
   for (const it of job.items) {
