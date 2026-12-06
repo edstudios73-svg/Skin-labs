@@ -450,7 +450,7 @@ async function prep(file, cut, outline) {   // picture -> sticker: background aw
   sm.getContext('2d').drawImage(o, 0, 0, sm.width, sm.height);
   return { img: enc(o), small: enc(sm, .86), w: o.width, h: o.height, prev: sm.toDataURL('image/png') };
 }
-async function qrDataUrl(text) { const r = await fetch(`https://quickchart.io/qr?size=240&margin=1&text=${encodeURIComponent(text)}`); if (!r.ok) throw new Error('QR unavailable'); return URL.createObjectURL(await r.blob()); }
+function qrForCanvas(ctx, x, y, size) { const image = new Image(); image.src = '/design/contact-qr.svg'; return new Promise(resolve => { image.onload = () => { ctx.fillStyle = '#fff'; ctx.fillRect(x-2,y-2,size+4,size+4);ctx.drawImage(image,x,y,size,size);resolve(true); }; image.onerror = () => resolve(false); }); }
 async function makeSheet(p) {   // the pack's Skin Lab sheet (A4) from its stickers
   const ims = await Promise.all(p.items.map(s => loadImg(s.url).then(im => ({ im, w: s.w, h: s.h })).catch(() => null))), list_ = ims.filter(Boolean);
   const PX = 1240, Wm = 210, Hm = 297, k = PX / Wm, c = Object.assign(document.createElement('canvas'), { width: PX, height: Math.round(Hm * k) }), g = c.getContext('2d'), W = c.width, H = c.height, hd = Wm * .15 * k;
@@ -469,9 +469,12 @@ async function makeSheet(p) {   // the pack's Skin Lab sheet (A4) from its stick
     for (const s of [...list_].sort((a, b) => b.h / b.w - a.h / a.w)) { const r = s.w / s.h, w = r >= 1 ? L : L * r, h = r >= 1 ? L / r : L;
       if (x + w > x1) { x = x0; y += row + gap; row = 0; } if (y + h > y1) { ok = false; break; } out.push({ s, x, y, w, h }); x += w + gap; row = Math.max(row, h); }
     if (ok) { const by = Math.max(...out.map(o => o.y + o.h)), dy = (y1 - by) / 2; out.forEach(o => g.drawImage(o.s.im, o.x + (x1 - Math.max(...out.filter(q => q.y === o.y).map(q => q.x + q.w))) / 2 * 0, o.y + dy, o.w, o.h)); break; } }
-  const qrUrl = await qrDataUrl(`${location.origin}/contact/`).catch(() => '');
-  if (qrUrl) { const q = new Image(); q.src = qrUrl; await new Promise(ok => { q.onload = ok; q.onerror = ok; }); if (q.naturalWidth) { const size = W * .075, x = W - m - size, y = H - size - W * .012; g.fillStyle = '#fff'; g.fillRect(x - 4, y - 4, size + 8, size + 8); g.drawImage(q, x, y, size, size); } URL.revokeObjectURL(qrUrl); }
-  g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.fillText('SKIN LAB · SCAN TO CONTACT', m, H - W * .022); g.textAlign = 'right'; g.fillStyle = '#555'; g.font = `500 ${W * .011}px Geist, Arial, sans-serif`; g.fillText('PEEL • STICK • FLEX · PRINTED IN ACCRA', W - m - W * .085, H - W * .022); g.textAlign = 'left';
+  const qSize = W * .065, qx = W - m - qSize, qy = H - qSize - W * .008; await qrForCanvas(g,qx,qy,qSize);
+  g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.fillText('SKIN LAB', m, H - W * .022); g.font = `500 ${W * .009}px Geist, Arial, sans-serif`; g.fillStyle = '#444'; g.fillText('PEEL • STICK • FLEX', m, H - W * .010);
+  const socialX = W * .30, socialY = H - W * .026, icon = W * .013; g.fillStyle = '#111'; g.font = `600 ${W * .009}px Geist, Arial, sans-serif`; g.textAlign = 'left';
+  g.strokeStyle = '#111'; g.lineWidth = Math.max(1, W * .0014); g.beginPath(); g.roundRect(socialX, socialY - icon, icon, icon, W * .003); g.stroke(); g.beginPath(); g.arc(socialX + icon*.5, socialY - icon*.5, icon*.22, 0, Math.PI * 2); g.stroke(); g.beginPath();g.arc(socialX+icon*.78,socialY-icon*.78,icon*.05,0,Math.PI*2);g.fill();
+  const txX = socialX + W * .022; g.fillStyle = '#111'; g.beginPath(); g.moveTo(txX + W * .008, socialY - W * .012); g.lineTo(txX + W * .008, socialY - W * .003); g.quadraticCurveTo(txX + W * .008, socialY + W * .002, txX + W * .002, socialY); g.quadraticCurveTo(txX - W * .003, socialY - W * .003, txX, socialY - W * .007); g.quadraticCurveTo(txX + W * .002, socialY - W * .010, txX + W * .008, socialY - W * .008); g.fill();
+  g.textAlign = 'right'; g.fillStyle = '#555'; g.font = `500 ${W * .007}px Geist, Arial, sans-serif`; g.fillText('SCAN · CONTACT · ACCRA', qx - W * .012, H - W * .022); g.textAlign = 'left';
   return { img: c.toDataURL('image/jpeg', .86), w: W, h: H };
 }
 async function stickers() {
