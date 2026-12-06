@@ -43,10 +43,13 @@ export function jobFromOrder(o) {
   if (o.free && !o.free.onDesign) items.push({ kind: 'free-sticker', code: o.free.code, q: 1, label: 'Free sticker' });
   const customDesigns = [];
   for (const [di, design] of designs.entries()) {
+    const copies=Math.max(1,Math.min(99,+design.q||1));
     const k=design.raw&&design.raw.k||{}, SN={lid:'Lid skin',kb:'Keyboard skin',pad:'Trackpad skin',bot:'Bottom skin'},nm=id=>String(id).startsWith('up:')?"customer's own artwork":String(id).startsWith('s-')?'solid colour '+String(id).slice(2):String(id).replace(/^(ph|sk)-/,'').replace(/^(.*)-[a-z0-9]{4}$/,(m,a)=>String(id).startsWith('sk-')?a:m).replace(/-/g,' ');
-    for(const [surf,id] of Object.entries(k))if(id)items.push({kind:surf==='kb'?'keyboard':'skin',surface:surf,design:String(id).startsWith('up:')?'customer-artwork':id,q:1,label:`${SN[surf]||surf} · ${nm(id)}`,custom:true,designIndex:di});
-    if(design.n)items.push({kind:'custom-stickers',n:design.n,size:design.size,q:1,label:design.packName||`Custom pack ${di+1}`,custom:true,designIndex:di});
-    customDesigns.push({laptop:design.laptop||design.name||o.laptop,laptopIndex:design.raw&&Number.isInteger(design.raw.li)?design.raw.li:null,skinSize:design.skinSize||'',art:design.art||[],raw:design.raw||null});
+    for(let copy=0;copy<copies;copy++){
+      for(const [surf,id] of Object.entries(k))if(id)items.push({kind:surf==='kb'?'keyboard':'skin',surface:surf,design:String(id).startsWith('up:')?'customer-artwork':id,q:1,label:`${SN[surf]||surf} · ${nm(id)}${copies>1?` · copy ${copy+1}`:''}`,custom:true,designIndex:di,copy});
+      if(design.n)items.push({kind:'custom-stickers',n:design.n,size:design.size,q:1,label:`${design.packName||`Custom pack ${di+1}`}${copies>1?` · copy ${copy+1}`:''}`,custom:true,designIndex:di,copy});
+    }
+    customDesigns.push({q:copies,laptop:design.laptop||design.name||o.laptop,laptopIndex:design.raw&&Number.isInteger(design.raw.li)?design.raw.li:null,skinSize:design.skinSize||'',sheetSizes:design.sheetSizes||[],art:design.art||[],raw:design.raw||null});
   }
   const surfaces=[...new Set(items.filter(i=>i.surface).map(i=>i.surface))];
   return {laptop:d&&d.laptop||o.laptop||'',laptopIndex:d&&d.raw&&Number.isInteger(d.raw.li)?d.raw.li:null,skinSize:d&&d.skinSize||'',surfaces,items,art:(d&&d.art)||[],customDesigns};
@@ -74,7 +77,7 @@ async function shopData(base) {   // the shop's own sticker data (data.<hash>.js
   const D = JSON.parse((await (await fetch(`${base}/${f}`)).text()).replace(/^window\.SL=/, '').replace(/;\s*$/, ''));
   const drops = await fetch(base + '/api/catalog/').then(r => r.ok ? r.json() : { packs: [] }).catch(() => ({ packs: [] }));
   const PK = Object.fromEntries(D.packs.map(p => [p.id, p])), URL_ = {};
-  for (const d of drops.packs || []) { PK[d.id] = { id: d.id, name: d.name, size: 'A4', items: d.items.map(i => [i.code]), a5: d.items.slice(0, 14).map(i => i.code) }; for (const i of d.items) URL_[i.code] = i.url; }
+  for (const d of drops.packs || []) { PK[d.id] = { id:d.id,name:d.name,size:'A4',drop:true,items:d.items.map(i=>[i.code]),a5:d.items.slice(0,14).map(i=>i.code),layouts:d.layouts||[],sheetSizes:d.sheetSizes||[],sheets:d.sheets||[],sw:d.sw,sh:d.sh};for(const i of d.items)URL_[i.code]=i.url; }
   return SHOP = { at: Date.now(), PK, URL_ };
 }
 export async function generate(base, id, by = 'System') {
@@ -143,7 +146,7 @@ export default async function handler(req, res) {
   const o = f.order, job = await ensureJob(o);
   if (req.method === 'GET' && q.a === 'job') {
     const order = { id: o.id, at: o.at, name: o.name, loc: o.loc, note: o.note, packs: o.packs, singles: o.singles, free: o.free, picks: o.picks ? { ...o.picks, layout: undefined } : null,
-      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, sheets:o.design.sheets, sheetSizes:o.design.sheetSizes, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null, designs: (o.designs||[]).map(d=>({laptop:d.laptop,packName:d.packName,size:d.size,n:d.n,skins:d.skins,sheet:d.sheet,sheets:d.sheets,sheetSizes:d.sheetSizes,mock:d.mock,art:d.art,skinSize:d.skinSize})),
+      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, sheets:o.design.sheets, sheetSizes:o.design.sheetSizes, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null, designs: (o.designs||[]).map(d=>({q:d.q,laptop:d.laptop,packName:d.packName,size:d.size,n:d.n,skins:d.skins,sheet:d.sheet,sheets:d.sheets,sheetSizes:d.sheetSizes,mock:d.mock,art:d.art,skinSize:d.skinSize})),
       paid: { at: o.paid.at, channel: o.paid.channel, ...(isPrinter ? {} : { amount: o.paid.amount }) }, ...(isPrinter ? {} : { phone: o.phone, total: o.total }), status: o.status };
     const plan = await surfacePlan(req, job).catch(e => ({ error: e.message, surfaces: {} }));
     return json(res, 200, { job: isPrinter ? job : forGeneral(job), order, plan, names: STAGE_NAME, stages: STAGES });
