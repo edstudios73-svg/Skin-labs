@@ -8,7 +8,8 @@ import { json, newId, secret, saveCheckout, startPayment, baseOf, payOn, priceOr
 import PR from './_prices.js';
 
 const img = (d, max) => { if (typeof d !== 'string' || !d.startsWith('data:image/jpeg;base64,')) return null; const b = Buffer.from(d.slice(23), 'base64'); return b.length && b.length <= max ? b : null; };
-const str = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  const str = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  const num = (v,lo,hi,df=0) => Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):df;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
   const designs = [];
   for (const d of rawDesigns) {
     if (!d || typeof d !== 'object') continue;
-    const design = { cartId: str(d.cartId, 60), line: str(d.line, 300), laptop: str(d.laptop, 80), packName: str(d.packName, 60), size: str(d.size, 4), n: Math.max(0, Math.min(300, +d.n || 0)), skins: Array.isArray(d.skins) ? d.skins.slice(0, 4).map(x => str(x, 40)) : [], skinSize: /^[SMLC]$/.test(d.skinSize) ? d.skinSize : '', layout: Array.isArray(d.layout) ? d.layout.slice(0, 300) : [], scaled: !!d.scaled, raw: d.raw && typeof d.raw === 'object' ? d.raw : null };
+    const design = { cartId: str(d.cartId, 60), line: str(d.line, 300), laptop: str(d.laptop, 80), packName: str(d.packName, 60), size: str(d.size, 4), n: Math.max(0, Math.min(300, +d.n || 0)), skins: Array.isArray(d.skins) ? d.skins.slice(0, 4).map(x => str(x, 40)) : [], skinSize: /^[SMLC]$/.test(d.skinSize) ? d.skinSize : '', layout: Array.isArray(d.layout) ? d.layout.slice(0, 300).map(l=>({c:str(l.c,20),x:num(l.x,0,500,0),y:num(l.y,0,500,0),w:num(l.w,0,400,0),h:num(l.h,0,400,0),editorW:num(l.editorW,0,400,0),editorH:num(l.editorH,0,400,0),angle:num(l.angle,-90,90,0),sheet:Math.max(0,Math.min(20,+l.sheet||0))})) : [], sheetSizes:Array.isArray(d.sheetSizes)?d.sheetSizes.slice(0,20).map(x=>['A5','A4','A3'].includes(x)?x:'A3'):[], sheets:[], scaled:false, raw:d.raw&&typeof d.raw==='object'?d.raw:null };
     if (Array.isArray(d.art) && d.art.length) {
       const art = [];
       for (const a of d.art.slice(0, 4)) {
@@ -50,8 +51,11 @@ export default async function handler(req, res) {
   if (pr.bad.length) return json(res, 400, { error: 'Something in your cart is no longer in the shop. Remove it and try again', bad: pr.bad });
   if (pr.short) return json(res, 400, { error: `Single stickers start from GH₵${pr.minSingles} per order. Add GH₵${pr.short} more (${Math.ceil(pr.short / PR.single)} more sticker${Math.ceil(pr.short / PR.single) > 1 ? 's' : ''}), or pick a full pack`, field: 'singles', short: pr.short });
   const id = newId(), dir = `checkouts/${id}-${secret()}`;
-  for (let i=0;i<designs.length;i++) { const item=designs[i], src=rawDesigns[i]||{},size=item.skinSize||'M'; item.skinPrice=item.skinSize?PR.skin[size]:0;
-    const sh=img(src.sheet,3e6),mk=img(src.mock,1e6);if(sh)item.sheet=(await put(`${dir}/design-${i+1}-sheet.jpg`,sh,{access:'public',addRandomSuffix:false,contentType:'image/jpeg'})).url;if(mk)item.mock=(await put(`${dir}/design-${i+1}-mock.jpg`,mk,{access:'public',addRandomSuffix:false,contentType:'image/jpeg'})).url;
+  for(let i=0;i<designs.length;i++){const item=designs[i],src=rawDesigns[i]||{},z=item.skinSize||'M';item.skinPrice=item.skinSize?PR.skin[z]:0;item.sheets=[];
+    for(let page=0;page<(Array.isArray(src.sheets)?src.sheets.length:0)&&page<20;page++){const data=src.sheets[page],buf=img(data,3e6);if(!buf)continue;item.sheets.push(await put(`${dir}/design-${i+1}-sheet-${page+1}.jpg`,buf,{access:'public',addRandomSuffix:false,contentType:'image/jpeg'}).then(x=>x.url));}
+    item.sheetSizes=src.sheetSizes||[];
+    if(!item.sheets.length){const buf=img(src.sheet,3e6);if(buf)item.sheets.push(await put(`${dir}/design-${i+1}-sheet-1.jpg`,buf,{access:'public',addRandomSuffix:false,contentType:'image/jpeg'}).then(x=>x.url));}
+    item.sheet=item.sheets[0]||'';const mock=img(src.mock,1e6);if(mock)item.mock=(await put(`${dir}/design-${i+1}-mock.jpg`,mock,{access:'public',addRandomSuffix:false,contentType:'image/jpeg'})).url;
   }
   const fr = b.free && typeof b.free === 'object' && /^XQV-\d{3}$/.test(b.free.code || '') ? { code: b.free.code, name: str(b.free.name, 40), img: /^https:\/\//.test(b.free.img || '') ? str(b.free.img, 300) : '', onDesign: !!b.free.onDesign } : null;
   let picks = null;   // the singles laid out on the Skin Lab sheet
