@@ -64,16 +64,22 @@ let who = store.get('sl-who', { name: '', loc: '', note: '' });
 const saveCart = () => { store.set('sl-cart', cart); store.set('sl-packs', packs); };
 const nSingles = () => Object.values(cart).reduce((a, b) => a + b, 0);
 const nPacks = () => Object.values(packs).reduce((a, b) => a + b, 0);
-function curDsg() { const d = store.get('sl-dsg', null); if (!d || !(d.lap || d.v === 3) || !d.items) return null;
-  return Object.values(d.items).some(v => v.length) || Object.values(d.skin || {}).some(Boolean) ? d : null; }
-const dsgSkins = () => { const d = curDsg(); return d ? ['lid', 'kb', 'bot'].filter(k => (d.skin || {})[k]).length : 0; };
+function cleanDesigns() {
+  const saved = store.get('sl-designs', []), designs = Array.isArray(saved) ? saved.filter(x => x && typeof x.id === 'string' && x.d && (x.d.v === 3 || x.d.lap) && x.d.items) : [];
+  const legacy = store.get('sl-dsg', null);
+  if (!designs.length && legacy && (legacy.v === 3 || legacy.lap) && legacy.items) designs.push({ id: 'legacy', d: legacy });
+  return designs.slice(0, 20);
+}
+const allDesigns = () => cleanDesigns().map(x => x.d);
+function curDsg() { return allDesigns()[0] || null; }
+const dsgSkins = d => d ? ['lid', 'kb', 'bot'].filter(k => (d.skin || {})[k]).length : 0;
 const dsgPad = d => !!(d && d.skin && d.skin.pad);
 // Single stickers print on their own sheet, so they start from MIN_SINGLES per order (waived when the order prints a skin)
 const MIN_SINGLES = 25;
-const singlesSub = () => { const d = curDsg(); return nSingles() * PRICE + (d ? Object.values(d.items || {}).flat().filter(o => !isFree(o.c)).length * PRICE : 0); };
-const singlesShort = () => { const d = curDsg(), st = singlesSub(); return st > 0 && st < MIN_SINGLES && !(d && (dsgSkins() || dsgPad(d))) ? MIN_SINGLES - st : 0; };
-const count = () => nSingles() + nPacks() + (curDsg() ? 1 : 0);
-const money = () => nSingles() * PRICE + Object.entries(packs).reduce((a, [k, q]) => a + q * pkOf(k).price, 0) + dsgPrice(curDsg());
+const singlesSub = () => nSingles() * PRICE + allDesigns().reduce((sum,d) => sum + Object.values(d.items || {}).flat().filter(o => !isFree(o.c)).length * PRICE, 0);
+const singlesShort = () => { const ds = allDesigns(), st = singlesSub(); return st > 0 && st < MIN_SINGLES && !ds.some(d => dsgSkins(d) || dsgPad(d)) ? MIN_SINGLES - st : 0; };
+const count = () => nSingles() + nPacks() + allDesigns().length;
+const money = () => nSingles() * PRICE + Object.entries(packs).reduce((a, [k, q]) => a + q * pkOf(k).price, 0) + allDesigns().reduce((sum,d) => sum + dsgPrice(d), 0);
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 function toggle(code) { if (cart[code]) delete cart[code]; else cart[code] = 1; buzz(); saveCart(); updBar(); }
 function setQty(code, q) { if (q <= 0) delete cart[code]; else cart[code] = Math.min(q, 99); saveCart(); updBar(); }
@@ -115,18 +121,21 @@ async function unpackOrder(s) { const b = b64u.dec(s.slice(1));
 async function orderRef(s) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   return 'SL-' + [...h.slice(0, 5)].map(b => A[b & 31]).join(''); }
 async function sealedText(pk, items, noDsg = false) {
-  try { const s = await packOrder({ n: who.name, l: who.loc, m: who.note, p: pk.map(([k, q]) => [k, q]), s: items, d: noDsg ? null : dsgPack(curDsg()), t: Date.now() });
+  try {     const designs = noDsg ? [] : allDesigns();
+    const s = await packOrder({ n: who.name, l: who.loc, m: who.note, p: pk.map(([k, q]) => [k, q]), s: items, d: designs.length ? designs.map(dsgPack) : null, t: Date.now() });
     const ref = await orderRef(s); store.set('sl-orders', [{ ref, s, at: Date.now() }, ...store.get('sl-orders', []).filter(x => x.ref !== ref)].slice(0, 20));
-    return orderText(pk, items, { link: base + '#v-' + s, ref }, noDsg ? null : curDsg()); }
-  catch (e) { return orderText(pk, items); }
+    return orderText(pk, items, { link: base + '#v-' + s, ref }, noDsg ? [] : allDesigns()); }
+  catch (e) {     return orderText(pk, items, null, allDesigns()); }
 }
 function orderText(pk, items, lk = null, dg = curDsg()) {
+  const designList = Array.isArray(dg) ? dg : dg ? [dg] : [];
   let t = `🛒 *New order*\nHello Skin Lab, I'd like to order:\n`, i = 0, tot = 0;
   if (pk.length) { t += `\n*Sticker sheets*\n` + pk.map(([k, q]) => { const o = pkOf(k); tot += q * o.price; return `${++i}. ${o.p.nice}, ${SZ[o.size]} (${o.n} stickers) x${q} = ${CUR}${q * o.price}`; }).join('\n') + '\n'; }
   if (items.length) { const n = items.reduce((a, [, q]) => a + q, 0); tot += n * PRICE;
     t += `\n*My own picks* (${CUR}${PRICE} each)\n` + items.map(([c, q]) => `${++i}. ${c} (${CODE[c].p.nice}) x${q} = ${CUR}${q * PRICE}`).join('\n') + '\n'; }
-  if (dg) { t += `\n*My laptop design*\n${dsgLine(dg)}\n`; if (Object.values(dg.skin).some(Boolean)) t += `Please send me the price for the skin.\n`; }
-  t += `\n*Total: ${CUR}${tot}*${dg && Object.values(dg.skin).some(Boolean) ? ' (stickers only, skin price on DM)' : ''}\n`;
+  if (designList.length) for (const [n,d] of designList.entries()) { t += `\n*Laptop design ${n + 1}*\n${dsgLine(d)}\n`; if (Object.values(d.skin || {}).some(Boolean)) t += `Please send me the price for this skin.\n`; }
+  const hasCustomSkin = designList.some(d => Object.values(d.skin || {}).some(Boolean));
+  t += `\n*Total: ${CUR}${tot}*${hasCustomSkin ? ' (stickers only, skin price on DM)' : ''}\n`;
   if (who.name) t += `\nName: ${who.name}`;
   if (who.loc) t += `\nLocation: ${who.loc}`;
   if (who.note) t += `\nNote: ${who.note}`;
@@ -135,9 +144,9 @@ function orderText(pk, items, lk = null, dg = curDsg()) {
 }
 const waLink = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 function updBar() {
-  const n = count(), np = nPacks(), ns = nSingles();
+  const n = count(), np = nPacks(), ns = nSingles(), ds = allDesigns();
   $('#bar-n').textContent = n;
-  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = dsgSkins() + sk; $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? `${ns} sticker${ns > 1 ? 's' : ''}` : '', curDsg() ? 'your pack' : '', (freeCode() || dsgFree()) && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
+  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = ds.reduce((t,d) => t + dsgSkins(d),0) + sk; $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? `${ns} sticker${ns > 1 ? 's' : ''}` : '', ds.length ? `${ds.length} laptop design${ds.length > 1 ? 's' : ''}` : '', freeCode() && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
   $('#bar-p').textContent = priceTxt(money(), !!nk);
   $('#bar').classList.toggle('show', n > 0);
   for (const id of ['#t-bd', '#nv-bd']) { $(id).hidden = !n; $(id).textContent = n; }
@@ -158,7 +167,7 @@ const priceTxt = t => `${CUR}${t}`;
 const dsgPrice = d => d ? Object.values(d.items || {}).flat().filter(o => !isFree(o.c)).length * PRICE + (['lid', 'kb', 'bot'].some(k => (d.skin || {})[k]) ? SKINP[d.skinSize || 'M'].price : 0) + (dsgPad(d) ? XP.tp : 0) : 0;
 // ---------- singles sheet: the single stickers a customer picks, laid out on the Skin Lab template ----------
 const PICK_CM = 5.5;
-const dsgFree = () => { const d = curDsg(); return d ? Object.values(d.items || {}).flat().map(o => o.c).find(isFree) || '' : ''; };
+const dsgFree = () => { return allDesigns().some(d => Object.values(d.items || {}).flat().some(o => isFree(o.c))) ? 'on-design' : ''; };
 const freeCode = () => dsgFree() ? '' : (freePick && CODE[freePick] ? freePick : '');   // long side of each single sticker on the sheet
 const stickerSrc = c => (CODE[c] && CODE[c].it[6]) || `hd/${c}.avif`;
 const pickImg = c => new Promise(ok => { const i = new Image(); if (/^https?:/.test(stickerSrc(c))) i.crossOrigin = 'anonymous'; i.onload = () => ok({ im: i, sx: 0, sy: 0, sw: i.width, sh: i.height });
@@ -204,16 +213,13 @@ function cartAlso() {   // one small row, from the categories already in the car
   const list = related(PK[ids[0]], 8).filter(it => !ids.includes(it.k)).slice(0, 4); if (!list.length) return '';
   return `<div class="grp">You might also like</div><div class="dl cmini">${list.map(it => `<a class="dc" href="${it.href}" onclick="document.getElementById('cart').hidden=true"><span class="di" style="--tb:${it.bg || '#151517'}"><img src="${it.img}" alt="" loading="lazy"></span><b>${esc(it.name)}</b><small>${it.from ? 'from ' : ''}${CUR}${it.price}</small></a>`).join('')}</div>`; }
 function openCart(focus) {
-  const items = Object.entries(cart), pk = Object.entries(packs), b = $('#c-body'), dg = curDsg();
-  if (!items.length && !pk.length && !dg) {
+  const items = Object.entries(cart), pk = Object.entries(packs), b = $('#c-body'), designs = cleanDesigns();
+  if (!items.length && !pk.length && !designs.length) {
     b.innerHTML = `<div class="empty-c"><b>Your cart is empty</b>Pick a pack, or design your laptop.</div><a class="btn y" href="#" id="c-go">Choose a category</a>`;
     $('#c-go').onclick = () => $('#cart').hidden = true; $('#cart').hidden = false; return;
   }
-  const dn = dg ? Object.values(dg.items || {}).flat().length : 0;
-  b.innerHTML = `${dg ? `<div class="mypk">${dg.sheet ? `<button type="button" class="mys" id="c-sheet" aria-label="See your sheet bigger"><img src="${dg.sheet}" alt="Your sticker sheet"></button>` : ''}
-      <div class="myt">${dg.thumb ? `<img src="${dg.thumb}" alt="Your laptop design">` : ''}<span class="lbl">Your own pack</span><b>${esc(dg.packName || 'Your laptop design')}</b>
-        <span>${dg.sheetSize ? `${dg.sheetSize} sheet · ` : ''}${dn} sticker${dn === 1 ? '' : 's'}${dsgSkins() ? ` · skin cut for your ${esc(dg.name || 'laptop')}` : ''}${dsgPad(dg) ? ' · trackpad skin' : ''}</span><span class="pr">${CUR}${dsgPrice(dg)}</span>
-        <span class="dl"><a href="/design/" id="c-edit">Edit</a><button type="button" class="lnk" id="c-rmd">Remove</button></span></div></div>` : ''}
+  const designSkinCount = designs.reduce((n,x) => n + dsgSkins(x.d) + (dsgPad(x.d)?1:0),0);
+  b.innerHTML = `${designs.length ? `<div class="grp">Your laptop designs</div><div class="dsg-cart">${designs.map(({id,d},i) => { const dn=Object.values(d.items||{}).flat().length, price=dsgPrice(d), editData={li:d.li,col:d.col,name:d.name||d.laptop,scr:d.scr,skin:d.skin||{},skinSize:d.skinSize,artT:d.artT||{},items:d.items||{}}; return `<div class="mypk" data-design="${esc(id)}">${d.sheet ? `<button type="button" class="mys" data-sheet="${esc(id)}" aria-label="See ${esc(d.packName || 'design')} sheet bigger"><img src="${esc(d.sheet)}" alt="Your sticker sheet"></button>` : ''}<div class="myt">${d.thumb ? `<img src="${esc(d.thumb)}" alt="Your laptop design">` : ''}<span class="lbl">Design ${i+1}</span><b>${esc(d.packName || d.laptop || 'Laptop design')}</b><span>${esc(d.laptop || d.name || '')} · ${d.sheetSize ? `${esc(d.sheetSize)} sheet · ` : ''}${dn} sticker${dn===1?'':'s'}${dsgSkins(d) ? ' · skin' : ''}${dsgPad(d) ? ' · trackpad skin' : ''}</span><span class="pr">${CUR}${price}</span><span class="dl"><a href="/design/?edit=${encodeURIComponent(id)}#d-${b64u.enc(new TextEncoder().encode(JSON.stringify(editData)))}" data-edit="${esc(id)}">Edit</a><button type="button" class="lnk" data-remove-design="${esc(id)}">Remove</button></span></div></div>`; }).join('')}</div>` : ''}
     ${pk.length ? `<div class="rows">${pk.map(([k, q]) => `<div class="row"><div class="th"><img src="${sh(pkOf(k).img, 'sheets-sm')}" alt="" loading="lazy" style="height:54px;width:auto;border-radius:3px"></div><div class="nm"><b style="font-family:var(--body)">${esc(pkOf(k).p.nice)}</b><span>${(pkOf(k).skin || pkOf(k).decal) ? `${SZ[pkOf(k).size]} · ${pkOf(k).fit}` : `${SZ[pkOf(k).size]} · ${pkOf(k).n} stickers`} · ${CUR}${pkOf(k).price}</span></div>
       <div class="qty"><button type="button" data-p="${k}" data-d="-1" aria-label="One less ${esc(pkOf(k).label)}">−</button><span>${q}</span><button type="button" data-p="${k}" data-d="1" aria-label="One more ${esc(pkOf(k).label)}">+</button></div></div>`).join('')}</div>` : ''}
     ${items.length || freeCode() ? `<div class="mypk" id="c-picks"><button type="button" class="mys" id="c-psheet" aria-label="See your sheet bigger"><span class="lbl" style="display:grid;place-items:center;aspect-ratio:1/1.41;color:#888">Laying out…</span></button>
@@ -224,9 +230,9 @@ function openCart(focus) {
     ${singlesShort() ? `<div class="minbar" role="status"><b>Add ${CUR}${singlesShort()} more to check out</b><span>Single stickers start from ${CUR}${MIN_SINGLES} an order (that's ${Math.ceil(MIN_SINGLES / PRICE)} stickers), because your picks print on a sheet of their own. Add ${Math.ceil(singlesShort() / PRICE)} more sticker${Math.ceil(singlesShort() / PRICE) > 1 ? 's' : ''}, or a full pack.</span><i style="--p:${Math.round(singlesSub() / MIN_SINGLES * 100)}%"></i></div>` : ''}
     ${cartAlso()}<div class="sum" aria-label="Payment summary"><span class="lbl">Payment summary</span>
       <div class="sline"><span>Products</span><span>${CUR}${money()}</span></div>
-      <div class="sline"><span>Optional free sticker</span><span>${(() => { const f = FREE.find(x => x.code === (dsgFree() || freeCode())); return f ? esc(f.name) + ' · FREE' : 'skipped'; })()}</span></div>
+      <div class="sline"><span>Optional free sticker</span><span>${(() => { const codes=allDesigns().flatMap(d=>Object.values(d.items||{}).flat().map(o=>o.c)),c=codes.find(isFree)||freeCode(),f=FREE.find(x=>x.code===c);return f?esc(f.name)+' · FREE':'skipped'; })()}</span></div>
       <div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
-      <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>${PAY ? 'Pay now' : 'Total'}</span><span>${priceTxt(money(), dsgSkins())}</span></div><div class="small"><span>${PAY ? 'Secure payment with Mobile Money or card (Paystack). Delivery is not included and is agreed with you before we send.' : 'Pay with MoMo when we confirm · delivery agreed with you'}</span></div></div>
+      <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>${PAY ? 'Pay now' : 'Total'}</span><span>${priceTxt(money(), designSkinCount > 0)}</span></div><div class="small"><span>${PAY ? 'Secure payment with Mobile Money or card (Paystack). Delivery is not included and is agreed with you before we send.' : 'Pay with MoMo when we confirm · delivery agreed with you'}</span></div></div>
     <form class="ck" id="ck" novalidate>
       <div class="grp">Your details</div>
       <ol class="steps3" aria-label="Checkout steps"><li class="on">Review</li><li class="on">Your details</li><li>Pay on Paystack</li><li>Order confirmed</li></ol>
@@ -240,12 +246,14 @@ function openCart(focus) {
     <button class="btn o" type="button" id="c-clear">Empty cart</button>`;
   const keep = () => { who = { ...who, name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim(), loc: $('#c-loc').value.trim(), email: $('#c-email') ? $('#c-email').value.trim() : who.email || '' }; store.set('sl-who', who); };
   ['#c-name', '#c-phone', '#c-loc', '#c-email'].filter(s => $(s)).forEach(s => $(s).addEventListener('input', () => { keep(); $(s).closest('.fld').classList.remove('err'); }));
-  b.onclick = e => { const fr = e.target.closest('[data-free]'); if (fr) { pickFree(fr.dataset.free, true); picksCache.key = ''; return openCart(); } const k = e.target.closest('[data-q],[data-p]'); if (!k) return;
+  b.onclick = e => { const fr = e.target.closest('[data-free]'); if (fr) { pickFree(fr.dataset.free, true); picksCache.key = ''; return openCart(); }
+    const sh = e.target.closest('[data-sheet]'); if (sh) { const item=designs.find(x=>x.id===sh.dataset.sheet); if(item&&item.d.sheet){$('#lb-img').src=item.d.sheet;$('#lb').hidden=false;} return; }
+    const rm = e.target.closest('[data-remove-design]'); if (rm) { const next=designs.filter(x=>x.id!==rm.dataset.removeDesign); store.set('sl-designs',next); store.set('sl-dsg',next[0]?.d||null); updBar(); openCart(); return; }
+    const k = e.target.closest('[data-q],[data-p]'); if (!k) return;
     if (k.dataset.q) setQty(k.dataset.q, (cart[k.dataset.q] || 0) + +k.dataset.d); else setPack(k.dataset.p, (packs[k.dataset.p] || 0) + +k.dataset.d); openCart(); };
   $('#ck').onsubmit = e => { e.preventDefault(); keep(); placeOrder(); };
-  $('#c-clear').onclick = () => { cart = {}; packs = {}; store.set('sl-dsg', null); saveCart(); updBar(); openCart(); };
-  if (dg) { $('#c-rmd').onclick = () => { store.set('sl-dsg', null); updBar(); openCart(); toast('Your pack was removed from the cart'); };
-    if ($('#c-sheet')) $('#c-sheet').onclick = () => { $('#lb-img').src = dg.sheet; $('#lb').hidden = false; }; }
+  $('#c-clear').onclick = () => { cart={};packs={};store.set('sl-designs',[]);store.set('sl-dsg',null);saveCart();updBar();openCart(); };
+  $('#c-clear').onclick = () => { cart = {}; packs = {}; store.set('sl-designs', []); store.set('sl-dsg', null); saveCart(); updBar(); openCart(); };
   if (items.length || freeCode()) singlesSheet(who.name).then(r => { const b = $('#c-psheet'); if (!b) return; if (!r) { $('#c-picks').hidden = true; return; }
     b.innerHTML = `<img src="${r.img}" alt="Your singles sheet">`; $('#c-pinfo').textContent = `${r.size} sheet · ${r.n} stickers${r.scaled ? ' · scaled to fit' : ' · real size'}`;
     b.onclick = () => { $('#lb-img').src = r.img; $('#lb').hidden = false; }; });
@@ -271,27 +279,27 @@ async function uploadArt(dg) {
 }
 const skinName = id => String(id).startsWith('up:') ? 'Your own artwork' : (SKIN[id] || [])[1] || id;
 async function placeOrder() {
-  const dg = curDsg(), pk = Object.entries(packs), items = Object.entries(cart);
-  if (!pk.length && !items.length && !dg) return toast('Add a sheet, a sticker or a skin. The free sticker comes with it.');
+  const designs = allDesigns(), pk = Object.entries(packs), items = Object.entries(cart);
+  if (!pk.length && !items.length && !designs.length) return toast('Add a sheet, a sticker or a skin.');
   if (singlesShort()) return toast(`Single stickers start from ${CUR}${MIN_SINGLES}. Add ${CUR}${singlesShort()} more`);
   const ferr = (f, m) => { const el = $('#e-' + f); if (el) el.textContent = m || ''; $('#f-' + f).classList.toggle('err', !!m); };
   ferr('name'); ferr('phone');
   if (!who.name || who.name.length < 2) { ferr('name', 'Add your name so we know whose order it is'); $('#c-name').focus(); return; }
   if (!phoneOk(who.phone || '')) { ferr('phone', 'Use a WhatsApp number like 024 123 4567 or +233 24 123 4567'); $('#c-phone').focus(); return; }
   const btn = $('#c-send'); btn.disabled = true; btn.textContent = 'Preparing your order…';
-  let art = []; if (dg) try { if (Object.values(dg.skin || {}).some(v => String(v).startsWith('up:'))) { btn.textContent = 'Uploading your picture…'; art = await uploadArt(dg); } } catch (e) { btn.disabled = false; btn.textContent = 'Try again'; return toast(e.message); }
-  const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: money(), laptop: (myLap() || {}).n || '',
+  const prepared = []; for (const entry of designs) { let art=[]; try { if (Object.values(entry.d.skin||{}).some(v=>String(v).startsWith('up:'))) { btn.textContent='Uploading your picture…'; art=await uploadArt(entry.d); } } catch(e) { btn.disabled=false;btn.textContent='Try again';return toast(e.message); } prepared.push({entry,art}); }
+  const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: money(), laptop: (designs[0]?.d.laptop || designs[0]?.d.name || (myLap() || {}).n || ''),
     packs: pk.map(([k, q]) => { const o = pkOf(k); return { key: k, label: o.skin ? `${o.label} (${o.fit})` : `${o.p.nice} · ${SZ[o.size]}`, size: o.size, n: o.n, q, price: o.price }; }),
     singles: items.map(([c, q]) => ({ code: c, q, pack: CODE[c].p.nice, img: new URL(stickerSrc(c), location.href).href })),
-    ...(dsgFree() || freeCode() ? { free: (() => { const c = dsgFree() || freeCode(), x = FREE.find(f => f.code === c); return x ? { code: c, name: x.name, img: new URL(`free/${c}.webp`, location.href).href, onDesign: !!dsgFree() } : null; })() } : {}),
+    ...(dsgFree() || freeCode() ? { free: (() => { const c=allDesigns().flatMap(d=>Object.values(d.items||{}).flat().map(o=>o.c)).find(isFree)||freeCode(),x=FREE.find(f=>f.code===c);return x?{code:c,name:x.name,img:new URL(`free/${c}.webp`,location.href).href,onDesign:!!dsgFree()}:null; })() } : {}),
     picks: items.length ? await singlesSheet(who.name).then(r => r && { sheet: r.img, size: r.size, n: r.n, scaled: r.scaled, layout: r.layout }).catch(() => null) : null,
-    design: dg ? { line: dsgLine(dg), laptop: dg.laptop || dg.name, packName: dg.packName, size: dg.sheetSize || '', n: Object.values(dg.items).flat().length, skins: Object.entries(dg.skin || {}).filter(([, v]) => v).map(([k, id]) => (k === 'pad' ? 'Trackpad: ' : '') + skinName(id)), skinSize: dsgSkins() ? (dg.skinSize || 'M') : '', skinPrice: dsgSkins() ? SKINP[dg.skinSize || 'M'].price : 0,
-      layout: dg.layout || [], scaled: !!dg.scaled, sheet: dg.sheet || null, mock: dg.thumb || null, raw: dsgPack(dg), art } : null };
+    designs: await Promise.all(prepared.map(async ({entry,art}) => { const dg=entry.d; return { cartId:entry.id, line:dsgLine(dg), laptop:dg.laptop||dg.name, packName:dg.packName, size:dg.sheetSize||'', n:Object.values(dg.items).flat().length, skins:Object.entries(dg.skin||{}).filter(([,v])=>v).map(([k,id])=>(k==='pad'?'Trackpad: ':'')+skinName(id)), skinSize:dsgSkins(dg)?(dg.skinSize||'M'):'', skinPrice:dsgSkins(dg)?SKINP[dg.skinSize||'M'].price:0, layout:dg.layout||[], scaled:!!dg.scaled, sheet:dg.sheet||null, mock:dg.thumb||null, raw:dsgPack(dg), art }; })),
+    design: null };
   try {
     const r = await fetch('/api/order/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
     if (!r.ok || !j.id) { if (j.field) ferr(j.field === 'phone' ? 'phone' : 'name', j.error); throw new Error(j.error || 'The order could not be sent'); }
     // nothing is ordered yet: the cart stays until Paystack confirms the payment (the order page then clears it)
-    store.set('sl-pending', { id: j.id, at: Date.now(), total: j.total, last: { packs: { ...packs }, cart: { ...cart }, at: Date.now() } });
+    store.set('sl-pending', { id: j.id, at: Date.now(), total: j.total, last: { packs: { ...packs }, cart: { ...cart }, designs, at: Date.now() } });
     btn.textContent = 'Opening Paystack…'; location.href = j.url;
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Try again';
@@ -450,9 +458,9 @@ function prodCard(x, i = 9) {
     <div class="pc-act"><a class="pc-btn pc-design" href="${x.design}">${x.kind === 'decal' ? 'See it on a laptop' : 'Design on my laptop'}</a>
       <button type="button" class="pc-btn pc-add" data-add="${esc(x.key)}">${q ? `In cart (${q}) · add` : 'Add to cart'}</button></div></article>`;
 }
-const hasLap = () => { const d = store.get('sl-design3', null); return !!(d && d.scr); };
-const myLap = () => { const d = store.get('sl-design3', null); return d && d.scr ? { n: d.n, scr: d.scr } : null; };
-const mySkinZ = () => { const d = store.get('sl-design3', null); return d && d.scr ? skinFor(d.scr) : 'M'; };
+const hasLap = () => { const d = store.get('sl-design3', null); return !!(d && d.scr) || allDesigns().length > 0; };
+const myLap = () => { const d = store.get('sl-design3', null); if (d && d.scr) return { n: d.n, scr: d.scr }; const c = allDesigns()[0]; return c ? { n: c.name, scr: c.scr || 15 } : null; };
+const mySkinZ = () => { const d = store.get('sl-design3', null), c = allDesigns()[0]; return d && d.scr ? skinFor(d.scr) : c ? c.skinSize || skinFor(c.scr || 15) : 'M'; };
 const skinKey = id => `skin~${id}~${mySkinZ()}`;
 function addProduct(key) {
   const [t, id] = key.startsWith('skin~') ? ['skin', key.slice(5)] : key.startsWith('one~') ? ['single', key.slice(4)] : key.startsWith('dc~') ? ['decal', key.slice(3)] : ['pack', key];
@@ -671,7 +679,7 @@ function orderBody(pk, items, o, ref, open = false) {
   const t = orderText(pk, items, null, od) + (ref ? `\n\nOrder ${ref}` : ''); who = sv;
   if (od && od.v !== 3) designPicture(od, 300).then(c => { const el = $('#o-dsg'); if (el) { el.innerHTML = ''; el.appendChild(c); } });
   if ($('#o-copy')) $('#o-copy').onclick = () => copy(t);
-  if ($('#o-again')) $('#o-again').onclick = () => { pk.forEach(([k, q]) => packs[k] = q); items.forEach(([c, q]) => cart[c] = q); if (od && od.v === 3) store.set('sl-dsg', od); saveCart(); updBar(); location.hash = 'cart'; };
+  if ($('#o-again')) $('#o-again').onclick = () => { pk.forEach(([k, q]) => packs[k] = q); items.forEach(([c, q]) => cart[c] = q); if (Array.isArray(o.designs)) { store.set('sl-designs', o.designs.map((d,i)=>({id:d.cartId||`again-${Date.now()}-${i}`,d:d.raw?dsgUnpack(d.raw):d}))); store.set('sl-dsg', o.designs[0] && (o.designs[0].raw?dsgUnpack(o.designs[0].raw):o.designs[0]) || null); } else if (od && od.v === 3) store.set('sl-dsg', od); saveCart(); updBar(); location.hash = 'cart'; };
   const dl = $('#o-dsg'); if (dl && od && od.v === 3) dl.innerHTML = `<a class="btn o" href="/design/#d-${b64u.enc(new TextEncoder().encode(JSON.stringify(o.d)))}">See the laptop design</a>`;
 }
 const dsgSkinN = d => Object.values((d && d.k) || {}).filter(Boolean).length;
@@ -1118,10 +1126,11 @@ async function saveMine(silent) {
   if (!silent) toast('Saved to Inspo → Mine');
 }
 async function designToCart() {
-  const n = nStick(), sk = nSkins(); if (!n && !sk) { toast('Add a sticker or a skin first'); return; }
-  const counts = {}; Object.values(G.items).flat().forEach(o => counts[o.c] = (counts[o.c] || 0) + 1);
-  Object.entries(counts).forEach(([c, q]) => cart[c] = Math.max(cart[c] || 0, q));
-  store.set('sl-dsg', designSnap()); saveCart(); updBar(); await saveMine(true); buzz(); openCart();
+  const n=nStick(),sk=nSkins();if(!n&&!sk){toast('Add a sticker or a skin first');return;}
+  const design=arguments.length?arguments[0]:designSnap(),counts={};Object.values(design.items||{}).flat().forEach(o=>counts[o.c]=(counts[o.c]||0)+1);Object.entries(counts).forEach(([c,q])=>cart[c]=Math.max(cart[c]||0,q));
+  const designs=cleanDesigns();if(design.cartId||EDIT){const id=design.cartId||EDIT,i=designs.findIndex(x=>x.id===id);if(i<0){toast('That cart design is no longer there. Return to your cart and try again.');return;}designs[i]={id,d:design};}
+  else designs.push({id:`d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,d:design});
+  store.set('sl-designs',designs.slice(-20));store.set('sl-dsg',designs[0]?.d||null);saveCart();updBar();await saveMine(true);buzz();location.href='/#cart';
 }
 const dsgLine = d => !d ? '' : d.v === 3 ? `${d.name} (${d.col}): ` + Object.keys(d.items).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${{ lid: 'lid', kb: 'keyboard', bot: 'bottom' }[k]}${d.skin[k] ? ' with ' + (String(d.skin[k]).startsWith('up:') ? 'your own artwork' : SKIN[d.skin[k]] ? SKIN[d.skin[k]][1] : d.skin[k].replace('s-', '').replace('ph-', '')) + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ') + (d.skin && d.skin.pad ? `, trackpad with ${SKIN[d.skin.pad] ? SKIN[d.skin.pad][1] : d.skin.pad.replace('s-', '').replace('ph-', '')} skin` : '') : `${lapName(d)} (${LCOLS[d.col][0]}): ` + Object.keys(SURFS).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${k === 'pad' ? (PADS[d.pad || 'std'][2] + ' mousepad ' + PADS[d.pad || 'std'][0] + '×' + PADS[d.pad || 'std'][1] + ' cm').toLowerCase() : SURFS[k][0].toLowerCase()}${d.skin[k] ? ' with ' + SKIN[d.skin[k]][1] + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ');
 const dsgPack = d => d && d.v === 3 ? { v: 3, n: d.name, c: d.col, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) } : d && { l: [d.lap.b, d.lap.m], c: d.col, p: d.pad, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) };

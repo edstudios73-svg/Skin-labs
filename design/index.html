@@ -836,7 +836,8 @@ async function shareImages() {
   } catch (e) { box.hidden = true; toast(e && e.name === 'SecurityError' ? 'A design image could not be exported. Check image access and try again.' : (e.message || 'Could not prepare share images')); }
   finally { btn.disabled = false; }
 }
-const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, li: L.i, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
+const EDIT = (() => { const p = new URLSearchParams(location.search); return p.get('edit') || ''; })();
+const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, laptop: `${L.brand} ${L.name}`, li: L.i, scr: L.scr, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
 let redo = [];
 const snap = () => { hist.push(JSON.stringify({ items, skin, artT })); if (hist.length > 60) hist.shift(); redo = []; };
 
@@ -974,7 +975,7 @@ async function packSheet() {
   $('#pkgo').onclick = () => { const d = v3(), name = $('#pkname').value.trim(); d.thumb = thumb(640); d.packName = name || 'My pack'; d.laptop = `${L.brand} ${L.name}`;
     d.n = Object.values(items).flat().length; d.price = d.n * 3;
     if (res) { d.sheet = res.img; d.sheetSize = res.size; d.layout = res.layout; d.scaled = res.scaled; }
-    store.set('sl-dsg', d); const m = { ...d }; delete m.sheet; saveMine(m); location.href = '/#cart'; };
+    store.set('sl-dsg', d); const m = { ...d }; delete m.sheet; saveMine(m); designToCart(d); };
 }
 function saveMine(d) { const mine = store.get('sl-mine', []).filter(m => m.id !== saveMine.id); saveMine.id ||= Date.now().toString(36);
   mine.unshift({ id: saveMine.id, at: Date.now(), name: d.name, d, thumb: d.thumb || thumb() }); store.set('sl-mine', mine.slice(0, 12)); }
@@ -1017,16 +1018,18 @@ function pane() {
   }
 }
 window.__lab = { get mode() { return mode; }, sched: s => schedule(s), sync: s => syncStickers(s), R: () => R, pick: i => { L = LAPS[i]; col = L.cols[0]; vEditor(); }, items, skin, go, setLid, set s(v) { surf = v; }, paint, LAPS, refresh, get idle() { return idle; }, set idle(v) { idle = v; }, cam: () => cam };
-// a design opened from an order link: show it, never overwrite this phone's own saved design
+// Cart edit links contain the complete saved design in the URL hash so drafts remain local.
 let fromLink = null; if (location.hash.startsWith('#d-')) try { fromLink = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) {}
 const LL = fromLink && LAPS.find(l => `${l.brand} ${l.name}` === fromLink.n);
-const st = LL ? null : store.get('sl-design3', null);
+const st = fromLink || store.get('sl-design3', null);
 if (st && st.skin) Object.assign(skin, st.skin);
 if (st && st.artT) Object.assign(artT, st.artT);
 if (st && st.skinSize === 'C') skinSize = 'C';
 if (LL) { L = LL; col = L.cols.includes(fromLink.c) ? fromLink.c : L.cols[0]; for (const k in items) items[k] = ((fromLink.i || {})[k] || []).filter(o => CODE[o[0]]).map(([c, x, y, sz, r]) => ({ c, x, y, s: sz, r }));
-  Object.assign(skin, { lid: '', kb: '', bot: '', pad: '', ...(fromLink.k || {}) }); vEditor(); toast('Design from an order'); } else if (st && LAPS[st.i] && location.hash !== '#pick') { L = LAPS[st.i]; col = L.cols.includes(st.col) ? st.col : L.cols[0];
-  for (const k in items) items[k] = (st.items && st.items[k] || []).filter(o => CODE[o.c]); Object.assign(skin, st.skin || {}); vEditor(); } else { vPick(); warmGL(); } warmGL();
+  Object.assign(skin, { lid: '', kb: '', bot: '', pad: '', ...(fromLink.k || {}) }); if(fromLink.artT)Object.assign(artT,fromLink.artT); vEditor(); toast('Design from an order'); }
+else if (fromLink && LAPS[fromLink.li]) { L=LAPS[fromLink.li];col=L.cols.includes(fromLink.col)?fromLink.col:L.cols[0];for(const k in items)items[k]=(fromLink.items&&fromLink.items[k]||[]).filter(o=>CODE[o.c]);Object.assign(skin,{lid:'',kb:'',bot:'',pad:'',...(fromLink.skin||{})});if(fromLink.artT)Object.assign(artT,fromLink.artT);skinSize=fromLink.skinSize||skinFor(L.scr);vEditor(); }
+else if (st && LAPS[st.i] && location.hash !== '#pick') { L = LAPS[st.i]; col = L.cols.includes(st.col) ? st.col : L.cols[0];
+  for (const k in items) items[k] = (st.items && st.items[k] || []).filter(o => CODE[o.c]); Object.assign(skin, st.skin || {});if(st.artT)Object.assign(artT,st.artT);vEditor(); } else { vPick(); warmGL(); } warmGL();
 addEventListener('hashchange', () => { if (location.hash === '#pick') vPick(); });
 (() => { const n = Object.values(store.get('sl-packs', {}) || {}).reduce((a, b) => a + b, 0) + Object.values(store.get('sl-cart', {}) || {}).reduce((a, b) => a + b, 0) + (store.get('sl-dsg', null) ? 1 : 0); const b = $('#hbd'); if (b && n) { b.hidden = false; b.textContent = n; } })();
 fetch('/free/free.json').then(r => r.ok ? r.json() : null).then(f => { if (!f) return; try { localStorage.setItem('sl-free-cat', JSON.stringify(f)); } catch (e) {} addFree(f); }).catch(() => {});
