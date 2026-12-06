@@ -179,7 +179,8 @@ function packSingles(list) {   // list [{c,w,h}] mm -> smallest sheet (A5, A4, A
     const dy = (y1 - Math.max(...out.map(o => o.y + o.h))) / 2; out.forEach(o => { o.y += Math.min(dy, 30); }); return out; };
   for (const [n, W, H] of [['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420]]) { const r = fit(W, H, 1); if (r) return { size: n, W, H, items: r, scaled: false }; }
   for (let k = .95; k > .2; k -= .05) { const r = fit(297, 420, k); if (r) return { size: 'A3', W: 297, H: 420, items: r, scaled: true }; } return null; }
-let picksCache = { key: '', res: null };
+let picksCache = { key: '', res: null }, qrImage;
+function qrOnCanvas(ctx,x,y,size){return new Promise(resolve=>{if(!qrImage){qrImage=new Image();qrImage.src='/design/contact-qr.svg';}const draw=()=>{ctx.fillStyle='#fff';ctx.fillRect(x-2,y-2,size+4,size+4);ctx.drawImage(qrImage,x,y,size,size);resolve(true);};if(qrImage.complete&&qrImage.naturalWidth)draw();else{qrImage.onload=draw;qrImage.onerror=()=>resolve(false);}});}
 async function singlesSheet(name) {
   const fc = freeCode(), entries = [...Object.entries(cart).filter(([c]) => CODE[c]), ...(fc ? [[fc, 1]] : [])], key = JSON.stringify(entries) + '|' + name + '|' + IX; if (!entries.length) return null;
   if (picksCache.key === key) return picksCache.res;
@@ -202,8 +203,10 @@ async function singlesSheet(name) {
   for (const o of lay.items) { const r = ims[o.c]; if (r) g.drawImage(r.im, r.sx, r.sy, r.sw, r.sh, o.x * k, o.y * k, o.w * k, o.h * k);
     if (isFree(o.c)) { const tw = W * .07, th = W * .028, bx = o.x * k + o.w * k - tw * .9, by = o.y * k - th * .2; g.fillStyle = '#5ef2e6'; g.beginPath(); g.roundRect(bx, by, tw, th, th / 2); g.fill();
       g.fillStyle = '#0a0a0a'; g.font = `800 ${th * .62}px Geist, Arial, sans-serif`; g.textAlign = 'center'; g.fillText('FREE', bx + tw / 2, by + th * .54); g.textAlign = 'left'; } }
-  g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.fillText('SKIN LAB', m, H - W * .022); g.textAlign = 'right'; g.fillStyle = '#555'; g.font = `500 ${W * .011}px Geist, Arial, sans-serif`;
-  g.fillText(`${lay.size} · ${lay.scaled ? 'scaled to fit A3' : 'real size'} · printed in Accra`, W - m, H - W * .022); g.textAlign = 'left';
+  await qrOnCanvas(g,W-m-W*.075,H-W*.095,W*.075);
+  g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.fillText('SKIN LAB', m, H - W * .022); g.textAlign = 'right'; g.fillStyle = '#555'; g.font = `500 ${W * .008}px Geist, Arial, sans-serif`;
+  g.fillText(`${lay.size} · REAL SIZE · SCAN TO CONTACT`, W - m - W * .085, H - W * .022); g.textAlign = 'left';
+  const sx=W*.29,sy=H-W*.018,icon=W*.013;g.strokeStyle='#111';g.lineWidth=Math.max(1,W*.0014);g.beginPath();g.roundRect(sx,sy-icon,icon,icon,W*.003);g.stroke();g.beginPath();g.arc(sx+icon*.5,sy-icon*.5,icon*.22,0,Math.PI*2);g.stroke();g.beginPath();g.arc(sx+icon*.78,sy-icon*.78,icon*.05,0,Math.PI*2);g.fill();const tikx=sx+W*.022;g.beginPath();g.moveTo(tikx+W*.008,sy-W*.012);g.lineTo(tikx+W*.008,sy-W*.003);g.quadraticCurveTo(tikx+W*.008,sy+W*.002,tikx+W*.002,sy);g.quadraticCurveTo(tikx-W*.003,sy-W*.003,tikx,sy-W*.007);g.quadraticCurveTo(tikx+W*.002,sy-W*.010,tikx+W*.008,sy-W*.008);g.fill();g.fillStyle='#111';g.font=`600 ${W*.009}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',tikx+W*.015,sy-W*.004);
   let img; try { img = cv.toDataURL('image/jpeg', .86); } catch (e) { img = null; }
   const res = img && { img, size: lay.size, n: codes.length, scaled: lay.scaled, layout: lay.items.map(o => ({ c: o.c, x: +o.x.toFixed(1), y: +o.y.toFixed(1), w: +o.w.toFixed(1), h: +o.h.toFixed(1) })) };
   picksCache = { key, res }; return res;
