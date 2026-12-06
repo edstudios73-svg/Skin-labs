@@ -924,12 +924,11 @@ function bomb(pk) { snap(); const s = surf, rnd = (a, b) => a + Math.random() * 
   items[s].push(...add); sel = -1; refresh(); popIn(add, s, 45); if (!toPhotoOrGL()) go(s); toast(`${add.length} stickers on the ${SN[s].toLowerCase()}`); }
 // ---------- your own pack: the stickers from the laptop laid out on a Skin Lab sheet, sized A5 / A4 / A3 ----------
 const SHEETS = [['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420]];
-function layoutSheet(list) {   // Preserve edited sticker sizes; rotate only to fit sheets more efficiently.
+function layoutSheet(list) {   // Preserve edited sticker sizes; test alternate orders before choosing paper.
   const angles = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90];
   const bounds = (w,h,a) => { const r=a*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r)); return {w:w*c+h*s,h:w*s+h*c}; };
-  const fit = (source,W,H) => {
+  const fitOnce = (source,W,H,sorted) => {
     const x0=6, y0=W*.15+6, x1=W-6, y1=H-10, gap=2.2, free=[{x:x0,y:y0,w:x1-x0,h:y1-y0}], out=[], overflow=[];
-    const sorted=[...source].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
     for(const t of sorted){let best=null;
       for(let i=0;i<free.length;i++)for(const angle of angles){const f=free[i],q=bounds(t.w,t.h,angle),w=q.w+gap,h=q.h+gap;if(w<=f.w+.001&&h<=f.h+.001){const score=Math.min(f.w-w,f.h-h)*10000+Math.max(f.w-w,f.h-h)+Math.abs(angle)*.01;if(!best||score<best.score)best={i,x:f.x,y:f.y,w,h,bw:q.w,bh:q.h,angle,score};}}
       if(!best){overflow.push(t);continue;}const f=free.splice(best.i,1)[0];out.push({c:t.c,x:+best.x.toFixed(2),y:+best.y.toFixed(2),w:t.w,h:t.h,boxW:best.bw,boxH:best.bh,angle:best.angle});
@@ -938,6 +937,17 @@ function layoutSheet(list) {   // Preserve edited sticker sizes; rotate only to 
     }
     if(out.length){const minX=Math.min(...out.map(o=>o.x)),maxX=Math.max(...out.map(o=>o.x+o.boxW)),minY=Math.min(...out.map(o=>o.y)),maxY=Math.max(...out.map(o=>o.y+o.boxH)),dx=(x0+x1-minX-maxX)/2,dy=(y0+y1-minY-maxY)/2;out.forEach(o=>{o.x=+(o.x+dx).toFixed(2);o.y=+(o.y+dy).toFixed(2);});}
     return {items:out,overflow};
+  };
+  const fit=(source,W,H)=>{
+    const orders=[
+      [...source].sort((a,b)=>b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>b.w-a.w||b.h-a.h),
+      [...source].sort((a,b)=>b.h-a.h||b.w-a.w),
+      [...source].sort((a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>a.w*a.h-b.w*b.h),
+    ];
+    let best=null;for(const order of orders){const r=fitOnce(source,W,H,order),area=r.items.reduce((n,x)=>n+x.w*x.h,0);if(!best||r.items.length>best.items.length||r.items.length===best.items.length&&area>best.area)best={...r,area};if(!r.overflow.length)return r;}return best;
   };
   // First try the entire arrangement on the smallest possible sheet.
   for(const [size,W,H] of SHEETS){const r=fit(list,W,H);if(!r.overflow.length)return {size,W,H,items:r.items,pages:[{size,W,H,items:r.items}],scaled:false};}
