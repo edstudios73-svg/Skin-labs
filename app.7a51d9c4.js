@@ -64,6 +64,16 @@ let who = store.get('sl-who', { name: '', loc: '', note: '' });
 const saveCart = () => { store.set('sl-cart', cart); store.set('sl-packs', packs); };
 const nSingles = () => Object.values(cart).reduce((a, b) => a + b, 0);
 const nPacks = () => Object.values(packs).reduce((a, b) => a + b, 0);
+function fromV3Design(d) {
+  if(!d||d.v!==3)return d;
+  const laptop= d.name||d.laptop||'Laptop design';
+  return {...d,v:3,name:laptop,laptop,li:d.li,scr:d.scr,col:d.col,skin:{lid:'',kb:'',bot:'',pad:'',...(d.skin||{})},skinSize:d.skinSize,artT:d.artT||{},items:{lid:[],kb:[],bot:[],...(d.items||{})}};
+}
+function designKey(d) {
+  const x=fromV3Design(d); if(!x)return '';
+  const items=Object.fromEntries(Object.keys(x.items||{}).sort().map(k=>[k,(x.items[k]||[]).map(o=>[o.c,+o.s||0,+o.r||0,+o.x||0,+o.y||0]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]));
+  return JSON.stringify({lap:x.laptop||x.name||(x.lap?`${x.lap.b||''} ${x.lap.m||''}`:'')||'',pad:x.pad||'',col:x.col||'',name:String(x.packName||'').trim().toLowerCase(),items,skin:x.skin||{},skinSize:x.skinSize||'',artT:x.artT||{}});
+}
 function cleanDesigns() {
   const saved = store.get('sl-designs', []), designs = Array.isArray(saved) ? saved.filter(x => x && typeof x.id === 'string' && x.d && (x.d.v === 3 || x.d.lap) && x.d.items) : [];
   const legacy = store.get('sl-dsg', null);
@@ -76,10 +86,10 @@ const dsgSkins = d => d ? ['lid', 'kb', 'bot'].filter(k => (d.skin || {})[k]).le
 const dsgPad = d => !!(d && d.skin && d.skin.pad);
 // Single stickers print on their own sheet, so they start from MIN_SINGLES per order (waived when the order prints a skin)
 const MIN_SINGLES = 25;
-const singlesSub = () => nSingles() * PRICE + allDesigns().reduce((sum,d) => sum + Object.values(d.items || {}).flat().filter(o => !isFree(o.c)).length * PRICE, 0);
-const singlesShort = () => { const ds = allDesigns(), st = singlesSub(); return st > 0 && st < MIN_SINGLES && !ds.some(d => dsgSkins(d) || dsgPad(d)) ? MIN_SINGLES - st : 0; };
-const count = () => nSingles() + nPacks() + allDesigns().length;
-const money = () => nSingles() * PRICE + Object.entries(packs).reduce((a, [k, q]) => a + q * pkOf(k).price, 0) + allDesigns().reduce((sum,d) => sum + dsgPrice(d), 0);
+const singlesSub = () => nSingles() * PRICE + cleanDesigns().reduce((sum,x)=>sum+Object.values(x.d.items||{}).flat().filter(o=>!isFree(o.c)).length*Math.max(1,+x.q||1)*PRICE,0);
+const singlesShort = () => { const ds = cleanDesigns(), st = singlesSub(); return st > 0 && st < MIN_SINGLES && !ds.some(x => dsgSkins(x.d) || dsgPad(x.d)) ? MIN_SINGLES - st : 0; };
+const count = () => nSingles() + nPacks() + cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0);
+const money = () => nSingles() * PRICE + Object.entries(packs).reduce((a, [k, q]) => a + q * pkOf(k).price, 0) + cleanDesigns().reduce((sum,x) => sum + dsgPrice(x.d) * Math.max(1,+x.q||1), 0);
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 function toggle(code) { if (cart[code]) delete cart[code]; else cart[code] = 1; buzz(); saveCart(); updBar(); }
 function setQty(code, q) { if (q <= 0) delete cart[code]; else cart[code] = Math.min(q, 99); saveCart(); updBar(); }
@@ -146,7 +156,7 @@ const waLink = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 function updBar() {
   const n = count(), np = nPacks(), ns = nSingles(), ds = allDesigns();
   $('#bar-n').textContent = n;
-  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = ds.reduce((t,d) => t + dsgSkins(d),0) + sk; $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? `${ns} sticker${ns > 1 ? 's' : ''}` : '', ds.length ? `${ds.length} laptop design${ds.length > 1 ? 's' : ''}` : '', freeCode() && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
+  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = ds.reduce((t,d) => t + dsgSkins(d),0) + sk, dn=cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0); $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? `${ns} sticker${ns > 1 ? 's' : ''}` : '', dn ? `${dn} laptop design${dn > 1 ? 's' : ''}` : '', freeCode() && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
   $('#bar-p').textContent = priceTxt(money(), !!nk);
   $('#bar').classList.toggle('show', n > 0);
   for (const id of ['#t-bd', '#nv-bd']) { $(id).hidden = !n; $(id).textContent = n; }
@@ -172,13 +182,13 @@ const freeCode = () => dsgFree() ? '' : (freePick && CODE[freePick] ? freePick :
 const stickerSrc = c => (CODE[c] && CODE[c].it[6]) || `hd/${c}.avif`;
 const pickImg = c => new Promise(ok => { const i = new Image(); if (/^https?:/.test(stickerSrc(c))) i.crossOrigin = 'anonymous'; i.onload = () => ok({ im: i, sx: 0, sy: 0, sw: i.width, sh: i.height });
   i.onerror = () => { const { p, it } = CODE[c], a = new Image(); a.onload = () => ok({ im: a, sx: it[1], sy: it[2], sw: it[3], sh: it[4] }); a.onerror = () => ok(null); a.src = `atlas/${p.id}.${IX}`; }; i.src = stickerSrc(c); });
-function packSingles(list) {   // list [{c,w,h}] mm -> smallest sheet (A5, A4, A3) that holds them at real size
-  const fit = (W, H, k) => { const x0 = 7, y0 = W * .15 + 7, x1 = W - 7, y1 = H - 11, g = 2.4; let x = x0, y = y0, row = 0; const out = [];
-    for (const t of [...list].sort((a, b) => b.h - a.h)) { const w = t.w * k, h = t.h * k; if (x + w > x1) { x = x0; y += row + g; row = 0; } if (y + h > y1) return null; out.push({ c: t.c, x, y, w, h }); x += w + g; row = Math.max(row, h); }
-    const rows = {}; out.forEach(o => (rows[o.y] ||= []).push(o)); Object.values(rows).forEach(r => { const dx = (x1 - Math.max(...r.map(o => o.x + o.w))) / 2; r.forEach(o => o.x += dx); });
-    const dy = (y1 - Math.max(...out.map(o => o.y + o.h))) / 2; out.forEach(o => { o.y += Math.min(dy, 30); }); return out; };
-  for (const [n, W, H] of [['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420]]) { const r = fit(W, H, 1); if (r) return { size: n, W, H, items: r, scaled: false }; }
-  for (let k = .95; k > .2; k -= .05) { const r = fit(297, 420, k); if (r) return { size: 'A3', W: 297, H: 420, items: r, scaled: true }; } return null; }
+function packSingles(list) {
+  const angles=[0,15,-15,30,-30,45,-45,60,-60,75,-75,90],bounds=(w,h,a)=>{const r=a*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));return{w:w*c+h*s,h:w*s+h*c};};
+  const once=(src,W,H,sorted)=>{const margin=7,gap=4,x0=margin,y0=W*.15+margin,x1=W-margin,y1=H-11,free=[{x:x0,y:y0,w:x1-x0,h:y1-y0}],out=[],left=[];for(const it of sorted){let best=null;for(let i=0;i<free.length;i++)for(const a of angles){const f=free[i],b=bounds(it.w,it.h,a),w=b.w+gap,h=b.h+gap;if(w>f.w||h>f.h)continue;const score=Math.min(f.w-w,f.h-h)*1e4+Math.max(f.w-w,f.h-h)+Math.abs(a)*.01;if(!best||score<best.score)best={i,x:f.x,y:f.y,bw:b.w,bh:b.h,a,score,w,h};}if(!best){left.push(it);continue;}const f=free.splice(best.i,1)[0];out.push({...it,x:best.x,y:best.y,bw:best.bw,bh:best.bh,angle:best.a});const r={x:best.x+best.bw+gap,y:f.y,w:f.w-best.bw-gap,h:best.bh+gap},b={x:f.x,y:best.y+best.bh+gap,w:f.w,h:f.h-best.bh-gap};if(r.w>1&&r.h>1)free.push(r);if(b.w>1&&b.h>1)free.push(b);for(let i=free.length-1;i>=0;i--)for(let j=0;j<free.length;j++)if(i!==j){const a=free[i],b=free[j];if(a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h){free.splice(i,1);break;}}}return{items:out,left};};
+  const fit=(src,W,H)=>{const orders=[(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h),(a,b)=>b.w-a.w,(a,b)=>b.h-a.h,(a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h),(a,b)=>a.w*a.h-b.w*b.h];let best=null;for(const cmp of orders){const r=once(src,W,H,[...src].sort(cmp)),area=r.items.reduce((n,x)=>n+x.w*x.h,0);if(!best||r.items.length>best.items.length||r.items.length===best.items.length&&area>best.area)best={...r,area};if(!r.left.length)return r;}return best;};
+  for(const [size,W,H]of[['A5',148,210],['A4',210,297],['A3',297,420]]){const r=fit(list,W,H);if(!r.left.length)return{size,W,H,items:r.items,pages:[{size,W,H,items:r.items}],scaled:false};}
+  const pages=[];let pending=[...list],guard=0;while(pending.length&&guard++<=list.length){let chosen=null;for(const [size,W,H]of[['A5',148,210],['A4',210,297],['A3',297,420]]){const r=fit(pending,W,H);if(r.items.length){chosen={size,W,H,...r};break;}}if(!chosen)return null;chosen.items.forEach(o=>o.sheet=pages.length);pages.push(chosen);pending=chosen.left;}if(pending.length)return null;return{size:pages.length===1?pages[0].size:'Mixed',W:pages[0].W,H:pages[0].H,items:pages[0].items,pages,scaled:false};
+}
 let picksCache = { key: '', res: null }, qrImage;
 function qrOnCanvas(ctx,x,y,size){return new Promise(resolve=>{if(!qrImage){qrImage=new Image();qrImage.src='/design/contact-qr.svg';}const draw=()=>{ctx.fillStyle='#fff';ctx.fillRect(x-2,y-2,size+4,size+4);ctx.drawImage(qrImage,x,y,size,size);resolve(true);};if(qrImage.complete&&qrImage.naturalWidth)draw();else{qrImage.onload=draw;qrImage.onerror=()=>resolve(false);}});}
 async function singlesSheet(name) {
@@ -188,8 +198,8 @@ async function singlesSheet(name) {
   await Promise.all([...new Set(codes)].map(c => pickImg(c).then(r => ims[c] = r)));
   const list = codes.map(c => { const r = ims[c], a = r ? r.sw / r.sh : CODE[c].it[3] / CODE[c].it[4], L = PICK_CM * 10; return { c, w: a >= 1 ? L : L * a, h: a >= 1 ? L / a : L }; });
   const lay = packSingles(list); if (!lay) return null;
-  const PX = 1240, k = PX / lay.W, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(lay.H * k);
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height, hd = lay.W * .15 * k, m = W * .04;
+  const renderPage=async(page,pageIndex)=>{const PX=1240,k=PX/page.W,cv=document.createElement('canvas');cv.width=PX;cv.height=Math.round(page.H*k);
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height,hd=page.W*.15*k,m=W*.04;
   g.fillStyle = '#efefef'; g.fillRect(0, 0, W, H); g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, hd);
   g.strokeStyle = '#fff'; g.lineWidth = W * .004; g.beginPath(); g.roundRect(m, hd * .17, W - 2 * m, hd * .66, hd * .14); g.stroke();
   g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `800 ${hd * .26}px Geist, Arial, sans-serif`; g.fillText('SKIN', m * 1.6, hd * .44); const sw = g.measureText('SKIN ').width;
@@ -198,23 +208,27 @@ async function singlesSheet(name) {
   g.fillStyle = '#fff'; g.font = `800 ${hd * .17}px Geist, Arial, sans-serif`; let t = (name ? `${name.split(' ')[0]}'s picks` : 'My picks').toUpperCase(); while (g.measureText(t).width > W - tx - m * 1.6 && t.length > 4) t = t.slice(0, -2) + '…'; g.fillText(t, tx, hd * .38);
   g.font = `500 ${hd * .085}px Geist, Arial, sans-serif`; g.fillStyle = '#cfcfcf'; g.fillText('single stickers, picked by you', tx, hd * .55);
   let cx = tx; g.font = `700 ${hd * .07}px Geist, Arial, sans-serif`;
-  for (const c of [`${codes.length} STICKERS`, `${lay.size} SHEET`, 'PEEL • STICK • FLEX']) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
+  for (const c of [`${page.items.length} STICKERS`, `${page.size} SHEET`, `SHEET ${pageIndex+1}/${lay.pages.length}`]) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
   g.imageSmoothingQuality = 'high';
-  for (const o of lay.items) { const r = ims[o.c]; if (r) g.drawImage(r.im, r.sx, r.sy, r.sw, r.sh, o.x * k, o.y * k, o.w * k, o.h * k);
+  for (const o of page.items) { const r = ims[o.c]; if (r) { g.save();g.translate((o.x+o.bw/2)*k,(o.y+o.bh/2)*k);g.rotate(o.angle*Math.PI/180);g.drawImage(r.im,r.sx,r.sy,r.sw,r.sh,-o.w*k/2,-o.h*k/2,o.w*k,o.h*k);g.restore();}
     if (isFree(o.c)) { const tw = W * .07, th = W * .028, bx = o.x * k + o.w * k - tw * .9, by = o.y * k - th * .2; g.fillStyle = '#5ef2e6'; g.beginPath(); g.roundRect(bx, by, tw, th, th / 2); g.fill();
       g.fillStyle = '#0a0a0a'; g.font = `800 ${th * .62}px Geist, Arial, sans-serif`; g.textAlign = 'center'; g.fillText('FREE', bx + tw / 2, by + th * .54); g.textAlign = 'left'; } }
-  await qrOnCanvas(g,W-m-W*.075,H-W*.095,W*.075);
+  await qrOnCanvas(g,W-m-W*.075,hd*.24,W*.075);
   g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.fillText('SKIN LAB', m, H - W * .022); g.textAlign = 'right'; g.fillStyle = '#555'; g.font = `500 ${W * .008}px Geist, Arial, sans-serif`;
-  g.fillText(`${lay.size} · REAL SIZE · SCAN TO CONTACT`, W - m - W * .085, H - W * .022); g.textAlign = 'left';
-  const sx=W*.29,sy=H-W*.018,icon=W*.013;g.strokeStyle='#111';g.lineWidth=Math.max(1,W*.0014);g.beginPath();g.roundRect(sx,sy-icon,icon,icon,W*.003);g.stroke();g.beginPath();g.arc(sx+icon*.5,sy-icon*.5,icon*.22,0,Math.PI*2);g.stroke();g.beginPath();g.arc(sx+icon*.78,sy-icon*.78,icon*.05,0,Math.PI*2);g.fill();const tikx=sx+W*.022;g.beginPath();g.moveTo(tikx+W*.008,sy-W*.012);g.lineTo(tikx+W*.008,sy-W*.003);g.quadraticCurveTo(tikx+W*.008,sy+W*.002,tikx+W*.002,sy);g.quadraticCurveTo(tikx-W*.003,sy-W*.003,tikx,sy-W*.007);g.quadraticCurveTo(tikx+W*.002,sy-W*.010,tikx+W*.008,sy-W*.008);g.fill();g.fillStyle='#111';g.font=`600 ${W*.009}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',tikx+W*.015,sy-W*.004);
-  let img; try { img = cv.toDataURL('image/jpeg', .86); } catch (e) { img = null; }
-  const res = img && { img, size: lay.size, n: codes.length, scaled: lay.scaled, layout: lay.items.map(o => ({ c: o.c, x: +o.x.toFixed(1), y: +o.y.toFixed(1), w: +o.w.toFixed(1), h: +o.h.toFixed(1) })) };
+  g.fillText(`${page.size} · REAL SIZE · SCAN TO CONTACT`, W - m - W * .085, H - W * .022); g.textAlign = 'left';
+  const sx=W*.27,sy=H-W*.018,icon=W*.02;g.strokeStyle='#111';g.lineWidth=Math.max(1,W*.0017);g.beginPath();g.roundRect(sx,sy-icon,icon,icon,W*.003);g.stroke();g.beginPath();g.arc(sx+icon*.5,sy-icon*.5,icon*.22,0,Math.PI*2);g.stroke();g.beginPath();g.arc(sx+icon*.78,sy-icon*.78,icon*.05,0,Math.PI*2);g.fill();const tikx=sx+W*.03;g.beginPath();g.moveTo(tikx+W*.01,sy-W*.018);g.lineTo(tikx+W*.01,sy-W*.005);g.quadraticCurveTo(tikx+W*.01,sy+W*.002,tikx+W*.002,sy);g.quadraticCurveTo(tikx-W*.003,sy-W*.003,tikx,sy-W*.010);g.quadraticCurveTo(tikx+W*.002,sy-W*.016,tikx+W*.01,sy-W*.012);g.fill();g.fillStyle='#111';g.font=`700 ${W*.012}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',tikx+W*.02,sy-W*.004);
+  let img; try { img = cv.toDataURL('image/jpeg', .9); } catch (e) { img = null; }
+  return img&&{img,size:page.size,page:pageIndex+1,n:page.items.length};};
+  const rendered=[];for(let i=0;i<lay.pages.length;i++)rendered.push(await renderPage(lay.pages[i],i));
+  const layout=lay.pages.flatMap((page,sheet)=>page.items.map(o=>({c:o.c,x:+o.x.toFixed(1),y:+o.y.toFixed(1),w:+o.w.toFixed(1),h:+o.h.toFixed(1),angle:o.angle,sheet,W:page.W,H:page.H})));
+  const res = rendered[0]?.img && {img:rendered[0].img,images:rendered.map(x=>x.img),sheetSizes:rendered.map(x=>x.size),sheets:rendered.map(({img,...x})=>x),size:rendered.length===1?rendered[0].size:'Mixed',n:codes.length,scaled:false,layout};
   picksCache = { key, res }; return res;
 }
 function cartAlso() {   // one small row, from the categories already in the cart, never what is already there
   const ids = Object.keys(packs).map(k => pkOf(k)).filter(o => o && o.p && o.p.cat && PK[o.id]).map(o => o.id); if (!ids.length) return '';
   const list = related(PK[ids[0]], 8).filter(it => !ids.includes(it.k)).slice(0, 4); if (!list.length) return '';
   return `<div class="grp">You might also like</div><div class="dl cmini">${list.map(it => `<a class="dc" href="${it.href}" onclick="document.getElementById('cart').hidden=true"><span class="di" style="--tb:${it.bg || '#151517'}"><img src="${it.img}" alt="" loading="lazy"></span><b>${esc(it.name)}</b><small>${it.from ? 'from ' : ''}${CUR}${it.price}</small></a>`).join('')}</div>`; }
+function localArtThumb(id){return new Promise(resolve=>{try{const req=indexedDB.open('sl-art',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('art'))req.result.createObjectStore('art',{keyPath:'id'});};req.onsuccess=()=>{const db=req.result;try{const t=db.transaction('art','readonly'),r=t.objectStore('art').get(id);r.onsuccess=()=>resolve(r.result&&r.result.thumb||'');r.onerror=()=>resolve('');}catch(e){resolve('');}};req.onerror=()=>resolve('');}catch(e){resolve('');}});}
 function openCart(focus) {
   const items = Object.entries(cart), pk = Object.entries(packs), b = $('#c-body'), designs = cleanDesigns();
   if (!items.length && !pk.length && !designs.length) {
@@ -222,10 +236,10 @@ function openCart(focus) {
     $('#c-go').onclick = () => $('#cart').hidden = true; $('#cart').hidden = false; return;
   }
   const designSkinCount = designs.reduce((n,x) => n + dsgSkins(x.d) + (dsgPad(x.d)?1:0),0);
-  b.innerHTML = `${designs.length ? `<div class="grp">Your laptop designs</div><div class="dsg-cart">${designs.map(({id,d},i) => { const dn=Object.values(d.items||{}).flat().length, price=dsgPrice(d), editData={li:d.li,col:d.col,name:d.name||d.laptop,scr:d.scr,skin:d.skin||{},skinSize:d.skinSize,artT:d.artT||{},items:d.items||{}}; return `<div class="mypk" data-design="${esc(id)}">${(d.sheets&&d.sheets.length?d.sheets:[d.sheet]).filter(Boolean).map((src,page)=>`<button type="button" class="mys" data-sheet="${esc(id)}" data-page="${page}" aria-label="See ${esc(d.sheetSizes?.[page]||d.sheetSize||'sheet')} sheet ${page+1} bigger"><img src="${esc(src)}" alt="${esc(d.sheetSizes?.[page]||d.sheetSize||'')} sticker sheet ${page+1}"><small>${esc(d.sheetSizes?.[page]||d.sheetSize||'')} · sheet ${page+1}</small></button>`).join('')}<div class="myt">${d.thumb ? `<img src="${esc(d.thumb)}" alt="Your laptop design">` : ''}<span class="lbl">Design ${i+1}</span><b>${esc(d.packName || d.laptop || 'Laptop design')}</b><span>${esc(d.laptop || d.name || '')} · ${d.sheetSize ? `${esc(d.sheetSize)} sheet · ` : ''}${dn} sticker${dn===1?'':'s'}${dsgSkins(d) ? ' · skin' : ''}${dsgPad(d) ? ' · trackpad skin' : ''}</span><span class="pr">${CUR}${price}</span><span class="dl"><a href="/design/?edit=${encodeURIComponent(id)}#d-${b64u.enc(new TextEncoder().encode(JSON.stringify(editData)))}" data-edit="${esc(id)}">Edit</a><button type="button" class="lnk" data-remove-design="${esc(id)}">Remove</button></span></div></div>`; }).join('')}</div>` : ''}
+  b.innerHTML = `${designs.length ? `<div class="grp">Your laptop designs</div><p class="cart-save-note">Saved on this device. It becomes a Skin Lab order when you complete checkout and payment.</p><div class="dsg-cart">${designs.map(({id,d,q=1},i) => { const dn=Object.values(d.items||{}).flat().length, price=dsgPrice(d), editData={li:d.li,col:d.col,name:d.name||d.laptop,packName:d.packName,scr:d.scr,skin:d.skin||{},skinSize:d.skinSize,artT:d.artT||{},items:d.items||{}},surfaces=[['lid','Laptop lid'],['kb','Keyboard'],['pad','Trackpad'],['bot','Laptop bottom']].filter(([key])=>d.skin&&d.skin[key]).map(([key,label])=>{const sid=d.skin[key],raw=String(sid),uploaded=raw.startsWith('up:'),artId=uploaded?raw.slice(3):'',src=uploaded?'':`/skins/${encodeURIComponent(raw)}-s.${IX}`,alt=uploaded?'Your uploaded artwork':skinName(sid);return `<div class="dsg-surface"><span class="dsg-surface-img" ${uploaded?`data-art-thumb="${esc(artId)}"`:''}>${src?`<img src="${src}" alt="">`:uploaded?'✦':'✦'}</span><span><b>${label}</b><small>${esc(alt)}</small></span></div>`;}).join(''); return `<div class="mypk" data-design="${esc(id)}">${(d.sheets&&d.sheets.length?d.sheets:[d.sheet]).filter(Boolean).map((src,page)=>`<button type="button" class="mys" data-sheet="${esc(id)}" data-page="${page}" aria-label="See ${esc(d.sheetSizes?.[page]||d.sheetSize||'sheet')} sheet ${page+1} bigger"><img src="${esc(src)}" alt="${esc(d.sheetSizes?.[page]||'')} sticker sheet ${page+1}"><small>${esc(d.sheetSizes?.[page]||d.sheetSize||'')} · sheet ${page+1}</small></button>`).join('')}<div class="myt">${d.thumb ? `<img src="${esc(d.thumb)}" alt="Your laptop design">` : ''}<span class="lbl">Design ${i+1}</span><b>${esc(d.packName || d.laptop || 'Laptop design')}</b><span>${esc(d.laptop || d.name || '')} · ${dn} sticker${dn===1?'':'s'}${dsgSkins(d) ? ' · skin' : ''}${dsgPad(d) ? ' · trackpad skin' : ''}</span>${surfaces?`<div class="dsg-surfaces" aria-label="Selected skins by laptop surface">${surfaces}</div>`:''}<span class="pr">${CUR}${price*q}${q>1?` · ${q} copies`:''}</span><span class="dl"><a href="/design/?edit=${encodeURIComponent(id)}#d-${b64u.enc(new TextEncoder().encode(JSON.stringify(editData)))}" data-edit="${esc(id)}">Edit</a><button type="button" class="lnk" data-remove-design="${esc(id)}">Remove</button><span class="dqty"><button type="button" data-dq="${esc(id)}" data-d="-1" aria-label="Remove one copy">−</button><b>${q}</b><button type="button" data-dq="${esc(id)}" data-d="1" aria-label="Add one copy">+</button></span></span></div></div>`; }).join('')}</div>` : ''}
     ${pk.length ? `<div class="rows">${pk.map(([k, q]) => `<div class="row"><div class="th"><img src="${sh(pkOf(k).img, 'sheets-sm')}" alt="" loading="lazy" style="height:54px;width:auto;border-radius:3px"></div><div class="nm"><b style="font-family:var(--body)">${esc(pkOf(k).p.nice)}</b><span>${(pkOf(k).skin || pkOf(k).decal) ? `${SZ[pkOf(k).size]} · ${pkOf(k).fit}` : `${SZ[pkOf(k).size]} · ${pkOf(k).n} stickers`} · ${CUR}${pkOf(k).price}</span></div>
       <div class="qty"><button type="button" data-p="${k}" data-d="-1" aria-label="One less ${esc(pkOf(k).label)}">−</button><span>${q}</span><button type="button" data-p="${k}" data-d="1" aria-label="One more ${esc(pkOf(k).label)}">+</button></div></div>`).join('')}</div>` : ''}
-    ${items.length || freeCode() ? `<div class="mypk" id="c-picks"><button type="button" class="mys" id="c-psheet" aria-label="See your sheet bigger"><span class="lbl" style="display:grid;place-items:center;aspect-ratio:1/1.41;color:#888">Laying out…</span></button>
+    ${items.length || freeCode() ? `<div class="mypk" id="c-picks"><div class="pick-sheets" id="c-psheets"><span class="lbl">Laying out your sheets…</span></div>
       <div class="myt"><span class="lbl">Your singles sheet</span><b>${esc(who.name ? who.name.split(' ')[0] + "'s picks" : 'My picks')}</b><span id="c-pinfo">${nSingles()} sticker${nSingles() === 1 ? '' : 's'} · ${PICK_CM} cm each</span><span class="pr">${CUR}${nSingles() * PRICE}</span></div></div>
       <div class="grp">Single stickers · ${CUR}${PRICE} each</div><div class="rows">${items.map(([c, q]) => `<div class="row"><div class="th">${spr(CODE[c].p, CODE[c].it, 50)}</div><div class="nm"><b>${c}</b><span>${esc(CODE[c].p.nice)}</span></div>
       <div class="qty"><button type="button" data-q="${c}" data-d="-1" aria-label="One less ${c}">−</button><span>${q}</span><button type="button" data-q="${c}" data-d="1" aria-label="One more ${c}">+</button></div></div>`).join('')}</div>` : ''}
@@ -247,19 +261,18 @@ function openCart(focus) {
       <p class="small ckn">${PAY ? 'Secure payment by Paystack (Mobile Money or card). Your order is placed the moment your payment is confirmed.' : 'Online payment is switched off right now. Chat with us on WhatsApp and we will help you order.'}</p>
     </form>
     <button class="btn o" type="button" id="c-clear">Empty cart</button>`;
+  b.querySelectorAll('[data-art-thumb]').forEach(async box=>{const thumb=await localArtThumb(box.dataset.artThumb);if(thumb&&box.isConnected){box.textContent='';const im=document.createElement('img');im.src=thumb;im.alt='Your uploaded artwork';box.appendChild(im);}});
   const keep = () => { who = { ...who, name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim(), loc: $('#c-loc').value.trim(), email: $('#c-email') ? $('#c-email').value.trim() : who.email || '' }; store.set('sl-who', who); };
   ['#c-name', '#c-phone', '#c-loc', '#c-email'].filter(s => $(s)).forEach(s => $(s).addEventListener('input', () => { keep(); $(s).closest('.fld').classList.remove('err'); }));
   b.onclick = e => { const fr = e.target.closest('[data-free]'); if (fr) { pickFree(fr.dataset.free, true); picksCache.key = ''; return openCart(); }
     const sh = e.target.closest('[data-sheet]'); if (sh) { const item=designs.find(x=>x.id===sh.dataset.sheet); if(item){const page=Math.max(0,+sh.dataset.page||0),src=(item.d.sheets||[])[page]||item.d.sheet;if(src){$('#lb-img').src=src;$('#lb').hidden=false;}} return; }
     const rm = e.target.closest('[data-remove-design]'); if (rm) { const next=designs.filter(x=>x.id!==rm.dataset.removeDesign); store.set('sl-designs',next); store.set('sl-dsg',next[0]?.d||null); updBar(); openCart(); return; }
+    const dq=e.target.closest('[data-dq]');if(dq){const next=designs.map(x=>x.id===dq.dataset.dq?{...x,q:Math.max(1,Math.min(99,(+x.q||1)+(+dq.dataset.d)))}:x);store.set('sl-designs',next);store.set('sl-dsg',next[0]?.d||null);updBar();openCart();return;}
     const k = e.target.closest('[data-q],[data-p]'); if (!k) return;
     if (k.dataset.q) setQty(k.dataset.q, (cart[k.dataset.q] || 0) + +k.dataset.d); else setPack(k.dataset.p, (packs[k.dataset.p] || 0) + +k.dataset.d); openCart(); };
   $('#ck').onsubmit = e => { e.preventDefault(); keep(); placeOrder(); };
-  $('#c-clear').onclick = () => { cart={};packs={};store.set('sl-designs',[]);store.set('sl-dsg',null);saveCart();updBar();openCart(); };
   $('#c-clear').onclick = () => { cart = {}; packs = {}; store.set('sl-designs', []); store.set('sl-dsg', null); saveCart(); updBar(); openCart(); };
-  if (items.length || freeCode()) singlesSheet(who.name).then(r => { const b = $('#c-psheet'); if (!b) return; if (!r) { $('#c-picks').hidden = true; return; }
-    b.innerHTML = `<img src="${r.img}" alt="Your singles sheet">`; $('#c-pinfo').textContent = `${r.size} sheet · ${r.n} stickers${r.scaled ? ' · scaled to fit' : ' · real size'}`;
-    b.onclick = () => { $('#lb-img').src = r.img; $('#lb').hidden = false; }; });
+  if (items.length || freeCode()) singlesSheet(who.name).then(r => { const box=$('#c-psheets');if(!box)return;if(!r){$('#c-picks').hidden=true;return;}box.innerHTML=(r.images||[r.img]).map((src,i)=>`<button type="button" class="mys" data-picks-page="${i}" aria-label="Preview ${r.sheetSizes?.[i]||r.size} singles sheet ${i+1}"><img src="${src}" alt="${r.sheetSizes?.[i]||r.size} singles sheet ${i+1}"><small>${r.sheetSizes?.[i]||r.size} · sheet ${i+1}</small></button>`).join('');$('#c-pinfo').textContent=`${r.size} · ${r.images?.length||1} sheet${(r.images?.length||1)===1?'':'s'} · ${r.n} stickers, real size`;box.onclick=e=>{const b=e.target.closest('[data-picks-page]');if(!b)return;$('#lb-img').src=(r.images||[r.img])[+b.dataset.picksPage];$('#lb').hidden=false;};});
   $('#cart').hidden = false;
   if (focus) setTimeout(() => { const f = !who.name ? '#c-name' : !who.phone ? '#c-phone' : null; if (f) $(f).focus(); else $('#ck').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
 }
@@ -282,7 +295,7 @@ async function uploadArt(dg) {
 }
 const skinName = id => String(id).startsWith('up:') ? 'Your own artwork' : (SKIN[id] || [])[1] || id;
 async function placeOrder() {
-  const designs = allDesigns(), pk = Object.entries(packs), items = Object.entries(cart);
+  const designEntries=cleanDesigns(),designs=designEntries.map(x=>x.d),pk = Object.entries(packs), items = Object.entries(cart);
   if (!pk.length && !items.length && !designs.length) return toast('Add a sheet, a sticker or a skin.');
   if (singlesShort()) return toast(`Single stickers start from ${CUR}${MIN_SINGLES}. Add ${CUR}${singlesShort()} more`);
   const ferr = (f, m) => { const el = $('#e-' + f); if (el) el.textContent = m || ''; $('#f-' + f).classList.toggle('err', !!m); };
@@ -290,19 +303,19 @@ async function placeOrder() {
   if (!who.name || who.name.length < 2) { ferr('name', 'Add your name so we know whose order it is'); $('#c-name').focus(); return; }
   if (!phoneOk(who.phone || '')) { ferr('phone', 'Use a WhatsApp number like 024 123 4567 or +233 24 123 4567'); $('#c-phone').focus(); return; }
   const btn = $('#c-send'); btn.disabled = true; btn.textContent = 'Preparing your order…';
-  const prepared = []; for (const entry of designs) { let art=[]; try { if (Object.values(entry.d.skin||{}).some(v=>String(v).startsWith('up:'))) { btn.textContent='Uploading your picture…'; art=await uploadArt(entry.d); } } catch(e) { btn.disabled=false;btn.textContent='Try again';return toast(e.message); } prepared.push({entry,art}); }
-  const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: money(), laptop: (designs[0]?.d.laptop || designs[0]?.d.name || (myLap() || {}).n || ''),
-    packs: pk.map(([k, q]) => { const o = pkOf(k); return { key: k, label: o.skin ? `${o.label} (${o.fit})` : `${o.p.nice} · ${SZ[o.size]}`, size: o.size, n: o.n, q, price: o.price }; }),
+  const prepared = []; for (const entry of designEntries) { let art=[]; try { if (Object.values(entry.d.skin||{}).some(v=>String(v).startsWith('up:'))) { btn.textContent='Uploading your picture…'; art=await uploadArt(entry.d); } } catch(e) { btn.disabled=false;btn.textContent='Try again';return toast(e.message); } prepared.push({entry,art}); }
+  const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: money(), laptop: (designs[0]?.laptop || designs[0]?.name || (myLap() || {}).n || ''),
+    packs: pk.map(([k, q]) => { const o = pkOf(k); return { key: k, label: o.skin ? `${o.label} (${o.fit})` : `${o.p.nice} · ${SZ[o.size]}`, size: o.size, sheetSizes:o.p?.sheetSizes||[], n: o.n, q, price: o.price }; }),
     singles: items.map(([c, q]) => ({ code: c, q, pack: CODE[c].p.nice, img: new URL(stickerSrc(c), location.href).href })),
     ...(dsgFree() || freeCode() ? { free: (() => { const c=allDesigns().flatMap(d=>Object.values(d.items||{}).flat().map(o=>o.c)).find(isFree)||freeCode(),x=FREE.find(f=>f.code===c);return x?{code:c,name:x.name,img:new URL(`free/${c}.webp`,location.href).href,onDesign:!!dsgFree()}:null; })() } : {}),
-    picks: items.length ? await singlesSheet(who.name).then(r => r && { sheet: r.img, size: r.size, n: r.n, scaled: r.scaled, layout: r.layout }).catch(() => null) : null,
-    designs: await Promise.all(prepared.map(async ({entry,art}) => { const dg=entry.d; return { cartId:entry.id, line:dsgLine(dg), laptop:dg.laptop||dg.name, packName:dg.packName, size:dg.sheetSize||'', n:Object.values(dg.items).flat().length, skins:Object.entries(dg.skin||{}).filter(([,v])=>v).map(([k,id])=>(k==='pad'?'Trackpad: ':'')+skinName(id)), skinSize:dsgSkins(dg)?(dg.skinSize||'M'):'', skinPrice:dsgSkins(dg)?SKINP[dg.skinSize||'M'].price:0, layout:(dg.layout||[]).map(l=>({...l,editorW:l.w,editorH:l.h})), sheetSizes:dg.sheetSizes||[], sheets:dg.sheets||[], scaled:false, sheet:dg.sheet||null, mock:dg.thumb||null, raw:dsgPack(dg), art }; })),
+    picks: items.length ? await singlesSheet(who.name).then(r => r && { sheet:r.img,sheets:r.images||[r.img],sheetSizes:r.sheetSizes||[r.size],size:r.size,n:r.n,scaled:false,layout:r.layout }).catch(() => null) : null,
+    designs: await Promise.all(prepared.map(async ({entry,art}) => { const dg=entry.d; return { cartId:entry.id,q:Math.max(1,+entry.q||1),line:dsgLine(dg),laptop:dg.laptop||dg.name,packName:dg.packName,li:dg.li,scr:dg.scr,col:dg.col,size:dg.sheetSize||'',n:Object.values(dg.items).flat().length,skins:Object.entries(dg.skin||{}).filter(([,v])=>v).map(([k,id])=>(k==='pad'?'Trackpad: ':'')+skinName(id)),skinSize:dsgSkins(dg)?(dg.skinSize||'M'):'',skinPrice:dsgSkins(dg)?SKINP[dg.skinSize||'M'].price:0,layout:(dg.layout||[]).map(l=>({...l,editorW:l.w,editorH:l.h})),sheetSizes:dg.sheetSizes||[],sheets:dg.sheets||[],scaled:false,sheet:dg.sheet||null,mock:dg.thumb||null,raw:dsgPack(dg),art}; })),
     design: null };
   try {
     const r = await fetch('/api/order/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
     if (!r.ok || !j.id) { if (j.field) ferr(j.field === 'phone' ? 'phone' : 'name', j.error); throw new Error(j.error || 'The order could not be sent'); }
     // nothing is ordered yet: the cart stays until Paystack confirms the payment (the order page then clears it)
-    store.set('sl-pending', { id: j.id, at: Date.now(), total: j.total, last: { packs: { ...packs }, cart: { ...cart }, designs, at: Date.now() } });
+    store.set('sl-pending', { id: j.id, at: Date.now(), total: j.total, last: { packs: { ...packs }, cart: { ...cart }, designs:designEntries, at: Date.now() } });
     btn.textContent = 'Opening Paystack…'; location.href = j.url;
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Try again';
@@ -682,7 +695,7 @@ function orderBody(pk, items, o, ref, open = false) {
   const t = orderText(pk, items, null, od) + (ref ? `\n\nOrder ${ref}` : ''); who = sv;
   if (od && od.v !== 3) designPicture(od, 300).then(c => { const el = $('#o-dsg'); if (el) { el.innerHTML = ''; el.appendChild(c); } });
   if ($('#o-copy')) $('#o-copy').onclick = () => copy(t);
-  if ($('#o-again')) $('#o-again').onclick = () => { pk.forEach(([k, q]) => packs[k] = q); items.forEach(([c, q]) => cart[c] = q); if (Array.isArray(o.designs)) { store.set('sl-designs', o.designs.map((d,i)=>({id:d.cartId||`again-${Date.now()}-${i}`,d:d.raw?dsgUnpack(d.raw):d}))); store.set('sl-dsg', o.designs[0] && (o.designs[0].raw?dsgUnpack(o.designs[0].raw):o.designs[0]) || null); } else if (od && od.v === 3) store.set('sl-dsg', od); saveCart(); updBar(); location.hash = 'cart'; };
+  if ($('#o-again')) $('#o-again').onclick = () => { pk.forEach(([k, q]) => packs[k] = q); items.forEach(([c, q]) => cart[c] = q); if (Array.isArray(o.designs)) { const restored=o.designs.map((x,i)=>({id:x.cartId||`again-${Date.now()}-${i}`,q:Math.max(1,+x.q||1),d:x.raw?{...dsgUnpack(x.raw),laptop:x.laptop,name:x.laptop||x.packName,packName:x.packName,li:x.li,scr:x.scr,col:x.col,skinSize:x.skinSize,layout:x.layout||[],sheetSizes:x.sheetSizes||[],sheets:x.sheets||[],sheet:x.sheet,mock:x.mock,thumb:x.mock}:x}));store.set('sl-designs',restored); store.set('sl-dsg', restored[0]?.d||null); } else if (od && od.v === 3) store.set('sl-dsg', od); saveCart(); updBar(); location.hash = 'cart'; };
   const dl = $('#o-dsg'); if (dl && od && od.v === 3) dl.innerHTML = `<a class="btn o" href="/design/#d-${b64u.enc(new TextEncoder().encode(JSON.stringify(o.d)))}">See the laptop design</a>`;
 }
 const dsgSkinN = d => Object.values((d && d.k) || {}).filter(Boolean).length;
@@ -1128,12 +1141,23 @@ async function saveMine(silent) {
   mine.unshift({ id: G.mineId, at: Date.now(), name: `${lapName(d)}`, d, thumb: t.toDataURL('image/jpeg', .72) }); store.set('sl-mine', mine.slice(0, 12)); saveG();
   if (!silent) toast('Saved to Inspo → Mine');
 }
-async function designToCart() {
-  const n=nStick(),sk=nSkins();if(!n&&!sk){toast('Add a sticker or a skin first');return;}
-  const design=arguments.length?arguments[0]:designSnap(),counts={};Object.values(design.items||{}).flat().forEach(o=>counts[o.c]=(counts[o.c]||0)+1);Object.entries(counts).forEach(([c,q])=>cart[c]=Math.max(cart[c]||0,q));
-  const designs=cleanDesigns();if(design.cartId||EDIT){const id=design.cartId||EDIT,i=designs.findIndex(x=>x.id===id);if(i<0){toast('That cart design is no longer there. Return to your cart and try again.');return;}designs[i]={id,d:design};}
-  else designs.push({id:`d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,d:design});
-  store.set('sl-designs',designs.slice(-20));store.set('sl-dsg',designs[0]?.d||null);saveCart();updBar();await saveMine(true);buzz();location.href='/#cart';
+let designCartBusy=false;
+async function designToCart(snapshot,{navigate=true}={}) {
+  if(designCartBusy)return;
+  const design=fromV3Design(snapshot||designSnap()), stickerCount=Object.values(design.items||{}).flat().filter(o=>!isFree(o.c)).length, skinCount=dsgSkins(design)+(dsgPad(design)?1:0);
+  if(!stickerCount&&!skinCount){toast('Add a sticker or a skin first');return;}
+  const go=$('#pkgo')||$('#st-done');designCartBusy=true;if(go){go.disabled=true;go.textContent='Saving your design…';}
+  try{
+    const designs=cleanDesigns(),id=design.cartId||EDIT,existing=id?designs.findIndex(x=>x.id===id):-1;
+    if(id&&existing<0){toast('That cart design is no longer there. Return to your cart and try again.');return;}
+    const key=designKey(design),duplicate=!id?designs.findIndex(x=>designKey(x.d)===key):-1;
+    if(existing>=0)designs[existing]={id,q:Math.max(1,+designs[existing].q||1),d:design};
+    else if(duplicate>=0){designs[duplicate]={...designs[duplicate],q:Math.min(99,Math.max(1,+designs[duplicate].q||1)+1)};toast('Same design: added one more copy to that cart item.');}
+    else designs.push({id:`d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,q:1,d:design});
+    const next=designs.slice(-20);store.set('sl-designs',next);store.set('sl-dsg',next[0]?.d||null);saveCart();updBar();buzz();toast('Design added to your cart');
+    saveMine(true).catch(()=>{});if(navigate)location.href='/#cart';return true;
+  }catch(e){toast(e.message||'Could not save your design. Try again.');}
+  finally{designCartBusy=false;if(go){go.disabled=false;go.textContent='Add to cart';}}
 }
 const dsgLine = d => !d ? '' : d.v === 3 ? `${d.name} (${d.col}): ` + Object.keys(d.items).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${{ lid: 'lid', kb: 'keyboard', bot: 'bottom' }[k]}${d.skin[k] ? ' with ' + (String(d.skin[k]).startsWith('up:') ? 'your own artwork' : SKIN[d.skin[k]] ? SKIN[d.skin[k]][1] : d.skin[k].replace('s-', '').replace('ph-', '')) + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ') + (d.skin && d.skin.pad ? `, trackpad with ${SKIN[d.skin.pad] ? SKIN[d.skin.pad][1] : d.skin.pad.replace('s-', '').replace('ph-', '')} skin` : '') : `${lapName(d)} (${LCOLS[d.col][0]}): ` + Object.keys(SURFS).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${k === 'pad' ? (PADS[d.pad || 'std'][2] + ' mousepad ' + PADS[d.pad || 'std'][0] + '×' + PADS[d.pad || 'std'][1] + ' cm').toLowerCase() : SURFS[k][0].toLowerCase()}${d.skin[k] ? ' with ' + SKIN[d.skin[k]][1] + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ');
 const dsgPack = d => d && d.v === 3 ? { v: 3, n: d.name, c: d.col, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) } : d && { l: [d.lap.b, d.lap.m], c: d.col, p: d.pad, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) };

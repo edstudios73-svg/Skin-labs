@@ -24,9 +24,9 @@ export function priceOrder(b) {
   let st = 0;   // single stickers (GH₵3 each), loose or placed in the designer
   for (const s of b.singles || []) if (!String(s.code).startsWith('XQV-')) st += PR.single * Math.max(1, Math.min(99, +s.q || 1));
   const designs = Array.isArray(b.designs) ? b.designs.slice(0,20) : b.design ? [b.design] : []; let skinJob = false;
-  for (const d of designs) { const raw=d.raw&&d.raw.i?Object.values(d.raw.i).flat():(d.layout||[]), n=raw.filter(o=>!String(Array.isArray(o)?o[0]:o.c).startsWith('XQV-')).length;
+  for (const d of designs) { const q=Math.max(1,Math.min(99,+d.q||1)),raw=d.raw&&d.raw.i?Object.values(d.raw.i).flat():(d.layout||[]), n=raw.filter(o=>!String(Array.isArray(o)?o[0]:o.c).startsWith('XQV-')).length;
     const k=d.raw&&d.raw.k?d.raw.k:null,lap=k?['lid','kb','bot'].some(x=>k[x]):(d.skins||[]).length>0,pad=!!(k&&k.pad);
-    st+=n*PR.single;t+=(lap?PR.skin[/^[SMLC]$/.test(d.skinSize)?d.skinSize:'M']:0)+(pad?(PR.tp??30):0);skinJob ||= lap||pad; }
+    st+=n*PR.single*q;t+=((lap?PR.skin[/^[SMLC]$/.test(d.skinSize)?d.skinSize:'M']:0)+(pad?(PR.tp??30):0))*q;skinJob ||= lap||pad; }
   t += st;
   // Single stickers print on their own A5/A4 sheet, so a handful alone does not pay for the print. Waived when the order
   // already prints a skin (the stickers share that job).
@@ -184,9 +184,9 @@ async function paidCheckout(reference, tx) {
   ck.status = 'paid'; ck.orderAt = now; await saveCheckout(c.dir, ck);
   await import('./production.js').then(m => m.ensureJob(o).then(() => m.kickGenerate(SITE, o.id))).catch(() => null);
   await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // the production job (and its files) start the moment payment is verified
-  const job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '', o.design ? `custom ${o.design.size || ''} pack` : '', (o.design && (o.design.art || []).length) ? 'own artwork' : ''].filter(Boolean).join(' · ');
+  const designList=o.designs||(o.design?[o.design]:[]),job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '',...designList.map(d=>`${Math.max(1,+d.q||1)}× custom ${d.size||''} pack`),designList.some(d=>(d.art||[]).length)?'own artwork':''].filter(Boolean).join(' · ');
   await pushAll({ title: `💰 New paid order ${o.id} · GH₵${rec.amount}`, body: `${o.name}${o.loc ? ' · ' + o.loc : ''} · ${rec.channel === 'mobile_money' ? 'MoMo' : rec.channel || ''}\n${job.slice(0, 120)}`, url: `/admin/#${o.id}`, tag: o.id + '-paid',
-    image: (o.design && (o.design.sheet || o.design.mock)) || (o.picks && o.picks.sheet) || undefined,
+    image: designList.map(d=>d.sheet||d.mock).find(Boolean) || (o.picks && o.picks.sheet) || undefined,
     printer: { title: `🖨 Ready to print · ${o.id}`, body: job.slice(0, 160), url: `/printer/#${o.id}`, tag: o.id + '-print' } }).catch(() => {});
   return o;
 }
@@ -210,7 +210,7 @@ export async function confirmPayment(reference) {
   await saveOrder(f.dir, o);
   await import('./production.js').then(m => m.ensureJob(o).then(() => m.kickGenerate(SITE, o.id))).catch(() => null);
   await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // print files start as soon as payment is verified
-  const job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '', o.design ? `custom ${o.design.size || ''} pack` : ''].filter(Boolean).join(' · ');
+  const designList=o.designs||(o.design?[o.design]:[]),job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '',...designList.map(d=>`${Math.max(1,+d.q||1)}× custom ${d.size||''} pack`)].filter(Boolean).join(' · ');
   await pushAll({ title: `💰 Paid GH₵${rec.amount} · ${o.id}`, body: `${o.name} · ${rec.channel === 'mobile_money' ? 'MoMo' : rec.channel || ''}`, url: `/admin/#${o.id}`, tag: o.id + '-paid',
     printer: { title: `🖨 Ready to print · ${o.id}`, body: job.slice(0, 160), url: `/printer/#${o.id}`, tag: o.id + '-print' } }).catch(() => {});
   return o;
