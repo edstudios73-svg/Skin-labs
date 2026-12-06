@@ -87,10 +87,14 @@
    ]
   }
  ],
- "rewrites": [
-  {
-   "source": "/api/skins",
-   "destination": "/api/catalog?kind=skins"
+  "rewrites": [
+   {
+    "source": "/contact",
+    "destination": "/contact/index.html"
+   },
+    {
+     "source": "/api/skins",
+     "destination": "/api/catalog?kind=skins"
   },
   {
    "source": "/api/skins/",
