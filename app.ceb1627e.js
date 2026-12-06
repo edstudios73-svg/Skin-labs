@@ -1,5 +1,5 @@
 (() => {
-const WA = '233558362423', PRICE = 3, CUR = 'GH₵', SITE = 'https://shop.baidencreatives.org/';
+const WA = '233508818758', IG = 'skin_labs26', TT = 'skin_labs26', PRICE = 3, CUR = 'GH₵', SITE = 'https://shop.baidencreatives.org/';
 const D = window.SL, $ = s => document.querySelector(s), app = $('#app');
 const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
 const base = framed ? SITE : location.origin + location.pathname;
@@ -220,11 +220,11 @@ function openCart(focus) {
       <div class="myt"><span class="lbl">Your singles sheet</span><b>${esc(who.name ? who.name.split(' ')[0] + "'s picks" : 'My picks')}</b><span id="c-pinfo">${nSingles()} sticker${nSingles() === 1 ? '' : 's'} · ${PICK_CM} cm each</span><span class="pr">${CUR}${nSingles() * PRICE}</span></div></div>
       <div class="grp">Single stickers · ${CUR}${PRICE} each</div><div class="rows">${items.map(([c, q]) => `<div class="row"><div class="th">${spr(CODE[c].p, CODE[c].it, 50)}</div><div class="nm"><b>${c}</b><span>${esc(CODE[c].p.nice)}</span></div>
       <div class="qty"><button type="button" data-q="${c}" data-d="-1" aria-label="One less ${c}">−</button><span>${q}</span><button type="button" data-q="${c}" data-d="1" aria-label="One more ${c}">+</button></div></div>`).join('')}</div>` : ''}
-    ${FREE.length ? `<div class="grp">Your free sticker · pick 1</div>${dsgFree() ? `<p class="small" style="margin:4px 0 10px">Your free sticker is already on your laptop design.</p>` : `<div class="fl fl2">${FREE.map(x => `<button type="button" class="fc ${x.code === freePick ? 'on' : ''}" data-free="${x.code}" aria-label="${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}</div>`}` : ''}
+    ${FREE.length ? `<div class="grp">Optional · free sticker (skip if you don't want one)</div>${dsgFree() ? `<p class="small" style="margin:4px 0 10px">Your free sticker is already on your laptop design.</p>` : `<div class="fl fl2">${FREE.map(x => `<button type="button" class="fc ${x.code === freePick ? 'on' : ''}" data-free="${x.code}" aria-label="Choose ${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}<button type="button" class="fc ${freePick ? '' : 'on'}" data-free="skip" aria-label="Skip free sticker"><span aria-hidden="true" style="font-size:22px">×</span><i>SKIP</i></button></div>`}` : ''}
     ${singlesShort() ? `<div class="minbar" role="status"><b>Add ${CUR}${singlesShort()} more to check out</b><span>Single stickers start from ${CUR}${MIN_SINGLES} an order (that's ${Math.ceil(MIN_SINGLES / PRICE)} stickers), because your picks print on a sheet of their own. Add ${Math.ceil(singlesShort() / PRICE)} more sticker${Math.ceil(singlesShort() / PRICE) > 1 ? 's' : ''}, or a full pack.</span><i style="--p:${Math.round(singlesSub() / MIN_SINGLES * 100)}%"></i></div>` : ''}
     ${cartAlso()}<div class="sum" aria-label="Payment summary"><span class="lbl">Payment summary</span>
       <div class="sline"><span>Products</span><span>${CUR}${money()}</span></div>
-      <div class="sline"><span>Free sticker</span><span>${(() => { const f = FREE.find(x => x.code === (dsgFree() || freeCode())); return f ? esc(f.name) + ' · FREE' : 'pick one below'; })()}</span></div>
+      <div class="sline"><span>Optional free sticker</span><span>${(() => { const f = FREE.find(x => x.code === (dsgFree() || freeCode())); return f ? esc(f.name) + ' · FREE' : 'skipped'; })()}</span></div>
       <div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
       <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>${PAY ? 'Pay now' : 'Total'}</span><span>${priceTxt(money(), dsgSkins())}</span></div><div class="small"><span>${PAY ? 'Secure payment with Mobile Money or card (Paystack). Delivery is not included and is agreed with you before we send.' : 'Pay with MoMo when we confirm · delivery agreed with you'}</span></div></div>
     <form class="ck" id="ck" novalidate>
@@ -283,8 +283,8 @@ async function placeOrder() {
   const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: money(), laptop: (myLap() || {}).n || '',
     packs: pk.map(([k, q]) => { const o = pkOf(k); return { key: k, label: o.skin ? `${o.label} (${o.fit})` : `${o.p.nice} · ${SZ[o.size]}`, size: o.size, n: o.n, q, price: o.price }; }),
     singles: items.map(([c, q]) => ({ code: c, q, pack: CODE[c].p.nice, img: new URL(stickerSrc(c), location.href).href })),
-    free: (() => { const c = dsgFree() || freeCode(), x = FREE.find(f => f.code === c); return x ? { code: c, name: x.name, img: new URL(`free/${c}.webp`, location.href).href, onDesign: !!dsgFree() } : null; })(),
-    picks: items.length || freeCode() ? await singlesSheet(who.name).then(r => r && { sheet: r.img, size: r.size, n: r.n, scaled: r.scaled, layout: r.layout }).catch(() => null) : null,
+    ...(dsgFree() || freeCode() ? { free: (() => { const c = dsgFree() || freeCode(), x = FREE.find(f => f.code === c); return x ? { code: c, name: x.name, img: new URL(`free/${c}.webp`, location.href).href, onDesign: !!dsgFree() } : null; })() } : {}),
+    picks: items.length ? await singlesSheet(who.name).then(r => r && { sheet: r.img, size: r.size, n: r.n, scaled: r.scaled, layout: r.layout }).catch(() => null) : null,
     design: dg ? { line: dsgLine(dg), laptop: dg.laptop || dg.name, packName: dg.packName, size: dg.sheetSize || '', n: Object.values(dg.items).flat().length, skins: Object.entries(dg.skin || {}).filter(([, v]) => v).map(([k, id]) => (k === 'pad' ? 'Trackpad: ' : '') + skinName(id)), skinSize: dsgSkins() ? (dg.skinSize || 'M') : '', skinPrice: dsgSkins() ? SKINP[dg.skinSize || 'M'].price : 0,
       layout: dg.layout || [], scaled: !!dg.scaled, sheet: dg.sheet || null, mock: dg.thumb || null, raw: dsgPack(dg), art } : null };
   try {
@@ -317,22 +317,21 @@ function buyNow(k) {
   if (!PAY) return orderNow([[k, 1]], []);
   const o = pkOf(k); if (!o) return;
   let box = $('#qb'); if (!box) { box = document.createElement('div'); box.id = 'qb'; box.className = 'sheet'; document.body.appendChild(box); box.addEventListener('click', e => { if (e.target === box) box.hidden = true; }); }
-  if (FREE.length && !freeCode()) pickFree(FREE[0].code, true);
   const thumb = sh(o.img, 'sheets-sm');
   box.innerHTML = `<div class="in" role="dialog" aria-label="Buy now"><div class="grab"></div><h3>Buy now <button type="button" class="chip" id="qb-x">Close</button></h3>
     <div class="row" style="border:0;padding:0 0 6px"><div class="th"><img src="${thumb}" alt="" style="height:64px;width:auto;border-radius:3px" onerror="this.style.display='none'"></div><div class="nm"><b style="font-family:var(--body)">${esc((o.skin || o.decal) ? o.label : `${o.p.nice} · ${SZ[o.size]}`)}</b><span>${(o.skin || o.decal) ? o.fit : `${o.n} stickers`}</span></div><b style="font-size:20px">${CUR}${o.price}</b></div>
-    ${FREE.length ? `<div class="grp">Your free sticker · pick 1</div><div class="fl" id="qb-fr" style="margin-bottom:12px;flex-shrink:0">${FREE.map(x => `<button type="button" class="fc ${x.code === freeCode() ? 'on' : ''}" data-free="${x.code}" aria-label="${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}</div>` : ''}
+    ${FREE.length ? `<div class="grp">Optional · free sticker (skip if you don't want one)</div><div class="fl" id="qb-fr" style="margin-bottom:12px;flex-shrink:0">${FREE.map(x => `<button type="button" class="fc ${x.code === freeCode() ? 'on' : ''}" data-free="${x.code}" aria-label="${x.code === freeCode() ? 'Remove' : 'Choose'} ${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}<button type="button" class="fc ${freeCode() ? '' : 'on'}" data-free="skip" aria-label="Skip free sticker"><span aria-hidden="true" style="font-size:22px">×</span><i>SKIP</i></button></div>` : ''}
     <form class="ck" id="qb-f" novalidate>
       <div class="fld" id="qf-name"><label for="q-name">Name</label><input id="q-name" autocomplete="name" placeholder="e.g. Ama Mensah" value="${esc(who.name || '')}"></div>
       <div class="fld" id="qf-phone"><label for="q-phone">WhatsApp number</label><input id="q-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 024 123 4567" value="${esc(who.phone || '')}"></div>
       <div class="fld"><label for="q-loc">Location</label><input id="q-loc" autocomplete="address-level2" placeholder="e.g. East Legon" value="${esc(who.loc || '')}"></div>
       <div class="sum" aria-label="Payment summary"><span class="lbl">Payment summary</span><div class="sline"><span>${esc(o.skin || o.decal ? o.label : `${o.p.nice} · ${SZ[o.size]}`)}</span><span>${CUR}${o.price}</span></div>
-        <div class="sline"><span>Free sticker</span><span id="qb-fn">${(() => { const f = FREE.find(x => x.code === freeCode()); return f ? esc(f.name) + ' · FREE' : '–'; })()}</span></div><div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
+        <div class="sline"><span>Optional free sticker</span><span id="qb-fn">${(() => { const f = FREE.find(x => x.code === freeCode()); return f ? esc(f.name) + ' · FREE' : 'skipped'; })()}</span></div><div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
         <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>Pay now</span><span>${CUR}${o.price}</span></div></div>
       <button class="btn y" type="submit" id="qb-go">Pay ${CUR}${o.price} securely</button>
       <p class="small ckn">You'll pay on Paystack, then come straight back here to see your order. We WhatsApp you about delivery.</p></form></div>`;
   $('#qb-x').onclick = () => box.hidden = true;
-  if ($('#qb-fr')) $('#qb-fr').onclick = e => { const b = e.target.closest('[data-free]'); if (!b) return; pickFree(b.dataset.free, true); box.querySelectorAll('#qb-fr .fc').forEach(x => x.classList.toggle('on', x.dataset.free === freeCode())); const f = FREE.find(x => x.code === freeCode()); if ($('#qb-fn')) $('#qb-fn').textContent = f ? f.name + ' · FREE' : '–'; };
+  if ($('#qb-fr')) $('#qb-fr').onclick = e => { const b = e.target.closest('[data-free]'); if (!b) return; pickFree(b.dataset.free, true); box.querySelectorAll('#qb-fr .fc').forEach(x => x.classList.toggle('on', x.dataset.free === freeCode() || x.dataset.free === 'skip' && !freeCode())); const f = FREE.find(x => x.code === freeCode()); if ($('#qb-fn')) $('#qb-fn').textContent = f ? f.name + ' · FREE' : 'skipped'; };
   $('#qb-f').onsubmit = async e => { e.preventDefault();
     who = { ...who, name: $('#q-name').value.trim(), phone: $('#q-phone').value.trim(), loc: $('#q-loc').value.trim() }; store.set('sl-who', who);
     const qerr = (f, m) => { $('#qf-' + f).classList.toggle('err', !!m); let el = $('#qe-' + f); if (!el) { el = Object.assign(document.createElement('small'), { className: 'fe', id: 'qe-' + f }); $('#qf-' + f).appendChild(el); $('#q-' + f).setAttribute('aria-describedby', 'qe-' + f); } el.textContent = m || ''; };
@@ -384,9 +383,9 @@ const route = () => decodeURIComponent(location.hash.slice(1));
 const footer = `<footer>
   <div class="fbig">Stick it. <em>Love it.</em></div>
   <div class="fgrid"><div><span class="lbl">Studio</span>Skin Lab is a sticker shop by Baiden Creatives in Accra. Questions, custom ideas or bulk orders for your class or office, just message us.</div>
-  <div><span class="lbl">WhatsApp / Call</span><a class="num" href="https://wa.me/${WA}" target="_blank" rel="noopener">055 836 2423</a></div>
-  <div><span class="lbl">Instagram</span><a class="num" href="https://www.instagram.com/baidencreatives/" target="_blank" rel="noopener">@baidencreatives</a></div></div>
-  <div class="fhelp"><a href="#help">Help centre</a><a href="#help">Track an order</a><a href="/care/">Care guide</a><a href="#saved">Saved</a><a href="#search">Search</a></div>
+  <div><span class="lbl">WhatsApp / Call</span><a class="num" href="https://wa.me/${WA}" target="_blank" rel="noopener">050 881 8758</a></div>
+  <div><span class="lbl">Social</span><a class="num" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener" aria-label="Instagram ${IG}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg> @${IG}</a><a class="num" href="https://www.tiktok.com/@${TT}" target="_blank" rel="noopener" aria-label="TikTok ${TT}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M19.6 7.1a5.7 5.7 0 0 1-3.8-1.5v8.1a5.7 5.7 0 1 1-5-5.65v3.05a2.7 2.7 0 1 0 2 2.6V2.5h3a5.6 5.6 0 0 0 3.8 2.8z"/></svg> @${TT}</a></div></div>
+  <div class="fhelp"><a href="/contact/">Contact Skin Lab</a><a href="#help">Help centre</a><a href="#help">Track an order</a><a href="/care/">Care guide</a><a href="#saved">Saved</a><a href="#search">Search</a></div>
   <a class="bc" href="https://www.baidencreatives.org" target="_blank" rel="noopener"><span>A Baiden Creatives company</span><span>baidencreatives.org →</span></a></footer>`;
 const HERO = [['p1-hacker-mode', 4, 6, 30], ['g1-gta-rockstar', 33, 3, 26], ['m2-spider-verse', 62, 5, 30], ['k1-sneakerhead-1', 8, 40, 24], ['v2-jdm-and-euro', 36, 34, 30], ['an1-anime-legends', 70, 38, 24],
   ['gen-z-girlies', 3, 70, 26], ['f1-club-crests-i', 30, 66, 26], ['p2-ai-vibe-coding', 57, 66, 30], ['d1-dark-street-art-1', 82, 72, 18], ['b1-moto-bike-life-1', 86, 10, 18], ['c1-marvel-chibis', 48, 18, 16]];
@@ -408,12 +407,12 @@ function lastOrder() {
   return `<button type="button" class="again" id="again"><span class="ic">↻</span><span><b>Order again</b><small>${esc(label)}</small></span><span class="go">Open</span></button>`;
 }
 // newest packs first on the home page, so nobody misses them
-function pickFree(c, quiet) { freePick = freePick === c && !quiet ? '' : c; store.set('sl-free', freePick); buzz(); updBar();
-  document.querySelectorAll('[data-free]').forEach(b => b.classList.toggle('on', b.dataset.free === freePick));
-  if (!quiet) toast(freePick ? 'Free sticker picked. It comes with your order.' : 'Free sticker removed'); }
+function pickFree(c, quiet) { freePick = c === 'skip' ? '' : freePick === c && !quiet ? '' : c; store.set('sl-free', freePick); buzz(); updBar();
+  document.querySelectorAll('[data-free]').forEach(b => b.classList.toggle('on', b.dataset.free === freePick || b.dataset.free === 'skip' && !freePick));
+  if (!quiet) toast(freePick ? 'Free sticker picked. It comes with your order.' : 'Free sticker skipped'); }
 function freeStrip() { if (!FREE.length) return '';
-  return `<div class="frees"><div class="fh"><span><b>Free sticker</b> with every order</span><span class="lbl">pick 1 · ${CUR}0</span></div>
-    <div class="fl">${FREE.map(x => `<button type="button" class="fc ${x.code === freePick ? 'on' : ''}" data-free="${x.code}" aria-label="${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}</div></div>`; }
+  return `<div class="frees"><div class="fh"><span><b>Optional free sticker</b> if you'd like one</span><span class="lbl">free · or skip</span></div>
+    <div class="fl">${FREE.map(x => `<button type="button" class="fc ${x.code === freePick ? 'on' : ''}" data-free="${x.code}" aria-label="Choose ${esc(x.name)}, free"><img src="free/${x.code}-s.webp" alt="" loading="lazy"><i>FREE</i></button>`).join('')}<button type="button" class="fc ${freePick ? '' : 'on'}" data-free="skip" aria-label="Skip free sticker"><span aria-hidden="true" style="font-size:22px">×</span><i>SKIP</i></button></div></div>`; }
 function newDrops() {
   const TOP = ['p12-code-and-chaos', 'gz2-girls-who-code', 'an7-my-hero-academia', 'p11-database-backend', 'fc-lamine-yamal', 'fc-barca-crests', 'fc-messi', 'v5-bmw-m', 'an2-itachi', 'fc-hala-madrid', 'gr5-boss-girl', 'g7-pubg', 'an4-monkey-d-luffy', 'm3-spider-man', 'fc-madrid-squad', 'k3-nba-classics', 'q2-gen-z-ghana', 'q3-nasa-space'];
   const ps = [...D.packs.filter(p => p.drop), ...TOP.map(id => PK[id])].filter(Boolean);
