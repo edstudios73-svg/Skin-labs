@@ -143,7 +143,7 @@ export default async function handler(req, res) {
   const o = f.order, job = await ensureJob(o);
   if (req.method === 'GET' && q.a === 'job') {
     const order = { id: o.id, at: o.at, name: o.name, loc: o.loc, note: o.note, packs: o.packs, singles: o.singles, free: o.free, picks: o.picks ? { ...o.picks, layout: undefined } : null,
-      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null, designs: (o.designs||[]).map(d=>({laptop:d.laptop,packName:d.packName,size:d.size,n:d.n,skins:d.skins,sheet:d.sheet,mock:d.mock,art:d.art,skinSize:d.skinSize})),
+      design: o.design ? { laptop: o.design.laptop, packName: o.design.packName, size: o.design.size, n: o.design.n, skins: o.design.skins, sheet: o.design.sheet, sheets:o.design.sheets, sheetSizes:o.design.sheetSizes, mock: o.design.mock, art: o.design.art, skinSize: o.design.skinSize } : null, designs: (o.designs||[]).map(d=>({laptop:d.laptop,packName:d.packName,size:d.size,n:d.n,skins:d.skins,sheet:d.sheet,sheets:d.sheets,sheetSizes:d.sheetSizes,mock:d.mock,art:d.art,skinSize:d.skinSize})),
       paid: { at: o.paid.at, channel: o.paid.channel, ...(isPrinter ? {} : { amount: o.paid.amount }) }, ...(isPrinter ? {} : { phone: o.phone, total: o.total }), status: o.status };
     const plan = await surfacePlan(req, job).catch(e => ({ error: e.message, surfaces: {} }));
     return json(res, 200, { job: isPrinter ? job : forGeneral(job), order, plan, names: STAGE_NAME, stages: STAGES });
