@@ -118,7 +118,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .md{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94)}.md button{height:34px;padding:0 13px;font-size:12.5px;color:#555;font-weight:500}.md button.on{background:#111;color:#fff}
 .shots{display:flex;gap:8px;margin:12px 0 4px;align-items:center;overflow-x:auto;scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots button{flex:none;width:76px;height:58px;background:#fff;display:grid;place-items:center;opacity:.6}.shots button.on{opacity:1;outline:1px solid #fff;outline-offset:2px}.shots img{max-width:88%;max-height:88%}.shots .lbl{margin-left:6px;white-space:nowrap}
 .row .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}
+.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.sharebox{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.78);display:grid;place-items:end center;padding:12px;backdrop-filter:blur(6px)}.sharebox[hidden]{display:none}.sharecard{width:min(720px,100%);max-height:90dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);padding:16px;display:grid;gap:12px}.sharehead{display:flex;align-items:center;justify-content:space-between;gap:12px}.sharegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.shareitem{display:grid;gap:6px;color:#bbb;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.shareitem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f4f4f4}.sharelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sharelinks .btn{width:100%}.sharemsg{min-height:1.4em;color:#bbb;font-size:13px}@media (min-width:700px){.sharebox{place-items:center}}
 .stage.fs{position:fixed!important;inset:0!important;top:0!important;height:100dvh!important;margin:0!important;z-index:200;border-radius:0}
 .stage.fs .ovl.t{top:calc(12px + env(safe-area-inset-top,0px))}
 .bomb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;margin-bottom:8px;background:linear-gradient(90deg,#fff,#e9e9e9);color:#000;text-align:left;font-weight:600;font-size:14px}
@@ -136,8 +136,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .pkc{width:min(560px,100%);max-height:94dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);padding:16px var(--gut) calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
 @media (min-width:700px){.pk{place-items:center}}
 .pkh{display:flex;justify-content:space-between;align-items:center}.pkh button{width:40px;height:40px;font-size:18px}
+.topjump{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:60;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.04) 38%,rgba(255,255,255,.2) 53%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.72);box-shadow:inset 1px 1px 2px rgba(255,255,255,.7),inset -1px -2px 4px rgba(0,0,0,.28),0 6px 20px rgba(0,0,0,.28);backdrop-filter:blur(2px) saturate(1.45);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}.topjump.on{opacity:1;pointer-events:auto;transform:none}.topjump svg{width:21px;height:21px}
+.btn,.fsb,.views button,.seg>*{border-radius:12px!important}.btn.y{border-radius:999px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 4px 12px rgba(0,0,0,.16)}.views button,.fsb{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));backdrop-filter:blur(3px) saturate(1.25);box-shadow:inset 1px 1px 1px rgba(255,255,255,.35),inset -1px -1px 2px rgba(0,0,0,.16)}
 .pkn{display:grid;gap:6px}.pkn input{height:50px;background:none;border:1px solid var(--line2);color:#fff;font:16px var(--body);padding:0 14px;outline:none}
-.pki{min-height:200px;display:grid;place-items:center;background:#151515}.pki img{width:100%;display:block}
+ .pki{min-height:200px;display:grid;place-items:center;background:#151515}.pki img{width:100%;display:block}.sheet-preview{position:relative;width:min(100%,380px);margin:0 auto;transform-origin:center top}.sheet-preview img{width:100%;display:block;box-shadow:0 12px 30px #0006}.sheet-preview figcaption{font:10px var(--mono);letter-spacing:.1em;color:#bbb;padding:6px 0 12px;text-transform:uppercase}.sheet-preview.arrive{animation:sheet-arrive .36s cubic-bezier(.2,.8,.2,1) both}.sheet-preview.arrive img{animation:sheet-zoom .4s ease both}.sheet-preview .fly-sticker{position:absolute;z-index:2;width:var(--sw);height:var(--sh);left:var(--sx);top:var(--sy);object-fit:contain;opacity:0;animation:sticker-fly var(--duration,.48s) cubic-bezier(.16,.84,.28,1) var(--delay) both;pointer-events:none}.sheet-preview .sheet-art{position:relative;z-index:1;opacity:0;animation:sheet-reveal .25s ease var(--reveal,0s) both}@keyframes sheet-arrive{from{transform:translateY(12px) scale(.94);opacity:.4}to{transform:none;opacity:1}}@keyframes sheet-zoom{from{transform:scale(1.05)}to{transform:scale(1)}}@keyframes sheet-reveal{to{opacity:1}}@keyframes sticker-fly{0%{opacity:0;transform:translate(var(--from-x),var(--from-y)) rotate(var(--from-r)) scale(.72)}55%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(var(--to-r,0deg)) scale(1)}}@media(prefers-reduced-motion:reduce){.sheet-preview.arrive,.sheet-preview.arrive img,.sheet-preview .fly-sticker,.sheet-preview .sheet-art{animation:none!important;opacity:1!important;transform:none!important}}
 .skpart{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}.skpart button{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:transparent;color:inherit;min-width:0}.skpart button b{font-size:13px}.skpart button small{font-size:11px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skpart button.on{border-color:#FFD21F;background:rgba(255,210,31,.1)}
 .skz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.skz button{display:grid;gap:1px;text-align:left;padding:10px 12px;border:1px solid var(--line2)}.skz button.on{background:#fff;color:#000;border-color:#fff}.skz b{font-size:14.5px;font-weight:600}.skz small{font-size:11px;opacity:.7}.skz i{font-style:normal;font-weight:700;font-size:15px;margin-top:3px}
 
@@ -797,8 +799,57 @@ function thumb(w = 420) {   // picture of the side with the design, then the cam
   const p0 = cam.position.clone(), t0 = ctl.target.clone(), a0 = lidA, [hp, ht] = viewPos(sv); cam.position.copy(hp); ctl.target.copy(ht); cam.lookAt(ht); setLid(VIEWS[sv][1]);
   const tf = $('#tf'); if (tf) tf.hidden = true; R.render(scene, cam); const t = thumbOf(w); cam.position.copy(p0); ctl.target.copy(t0); cam.lookAt(t0); setLid(a0); kick(); return t; }
 function thumbOf(w) { const c = document.createElement('canvas'), src = R.domElement; c.width = w; c.height = Math.round(w * src.height / src.width);
-  const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72); }
-const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, li: L.i, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
+  const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82); }
+function hasDesign(s) { return !!(items[s]?.length || skin[s]) || (s === 'kb' && !!skin.pad); }
+function renderShareSide(side, width = 1280) {
+  const previous = { position: cam.position.clone(), target: ctl.target.clone(), angle: lidA, view: curView, idle, selected: sel, surface: surf, enabled: ctl.enabled, damping: ctl.enableDamping, overlay: $('#tf')?.hidden };
+  try {
+    const [p, target] = viewPos(side); cam.position.copy(p); ctl.target.copy(target); cam.lookAt(target); setLid(VIEWS[side][1]); curView = side; idle = false; sel = -1;
+    const overlay = $('#tf'); if (overlay) overlay.hidden = true;
+    const enabled = ctl.enabled, damping = ctl.enableDamping; ctl.enabled = false; ctl.enableDamping = false; ctl.update(); R.render(scene, cam); ctl.enabled = enabled; ctl.enableDamping = damping;
+    const scale = Math.min(1, width / R.domElement.width), w = Math.max(1, Math.round(R.domElement.width * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = Math.max(1, Math.round(R.domElement.height * scale));
+    const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, c.width, c.height); g.drawImage(R.domElement, 0, 0, c.width, c.height);
+    return c;
+  } finally {
+    cam.position.copy(previous.position); ctl.target.copy(previous.target); cam.lookAt(previous.target); ctl.enabled = previous.enabled; ctl.enableDamping = previous.damping; const overlay = $('#tf'); if (overlay) overlay.hidden = previous.overlay; setLid(previous.angle); curView = previous.view; idle = previous.idle; sel = previous.selected; surf = previous.surface; kick();
+  }
+}
+function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Could not export this view as an image')), 'image/jpeg', .9)); }
+async function shareImages() {
+  const sides = ['lid', 'kb', 'bot'].filter(hasDesign);
+  if (!sides.length) return toast('Add a skin or sticker first');
+  const btn = $('#share'), grid = $('#sharegrid'), links = $('#sharelinks'), msg = $('#sharemsg'), box = $('#sharebox');
+  grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); btn.disabled = true; msg.textContent = 'Preparing images…'; box.hidden = false; grid.innerHTML = ''; links.innerHTML = '';
+  try {
+    const files = [];
+    for (const side of sides) {
+      const canvas = renderShareSide(side), blob = await canvasBlob(canvas); canvas.width = canvas.height = 0;
+      const filename = `${lapKey(L.brand, L.name)}-${side === 'kb' ? 'keyboard-trackpad' : side}.jpg`;
+      files.push({ side, filename, blob, file: new File([blob], filename, { type: 'image/jpeg' }) });
+    }
+    grid.innerHTML = files.map(x => { const url = URL.createObjectURL(x.blob); return `<a class="shareitem" href="${url}" download="${esc(x.filename)}"><img src="${url}" alt="${esc(SN[x.side] || 'Keyboard and trackpad')} design preview"><span>${esc(SN[x.side] || 'Keyboard + trackpad')} · tap to save</span></a>`; }).join('');
+    if (navigator.canShare && navigator.canShare({ files: files.map(x => x.file) })) {
+      const share = document.createElement('button'); share.type = 'button'; share.className = 'btn y'; share.textContent = 'Share images'; share.onclick = async () => { try { await navigator.share({ files: files.map(x => x.file), title: `${lapTitle(L)} laptop design`, text: 'My Skin Lab laptop design' }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'Sharing was unavailable. Tap each image to save it.'; } };
+      links.appendChild(share);
+    }
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Done'; close.onclick = () => { box.hidden = true; grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); };
+    links.appendChild(close); msg.textContent = files.length === 1 ? 'One designed side is ready to share.' : `${files.length} designed sides are ready. Share them together or tap each image to save it.`;
+  } catch (e) { box.hidden = true; toast(e && e.name === 'SecurityError' ? 'A design image could not be exported. Check image access and try again.' : (e.message || 'Could not prepare share images')); }
+  finally { btn.disabled = false; }
+}
+const EDIT = (() => { const p = new URLSearchParams(location.search); return p.get('edit') || ''; })();
+const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, laptop: `${L.brand} ${L.name}`, li: L.i, scr: L.scr, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
+const designCartKey=d=>JSON.stringify({laptop:d.laptop||d.name||'',packName:String(d.packName||'').trim().toLowerCase(),col:d.col||'',skin:d.skin||{},skinSize:d.skinSize||'',artT:d.artT||{},items:Object.fromEntries(Object.keys(d.items||{}).sort().map(k=>[k,(d.items[k]||[]).map(o=>[o.c,+o.s||0,+o.r||0,+o.x||0,+o.y||0]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))) ]))});
+function saveDesignToCart(d){
+  const saved=store.get('sl-designs',[]),designs=Array.isArray(saved)?saved.filter(x=>x&&x.id&&x.d):[],legacy=store.get('sl-dsg',null);
+  if(!designs.length&&legacy&&legacy.items)designs.push({id:'legacy',q:1,d:legacy});
+  const id=EDIT,existing=id?designs.findIndex(x=>x.id===id):-1;
+  if(id&&existing<0){toast('That cart design is no longer available. Return to your cart and try again.');return false;}
+  if(existing>=0)designs[existing]={...designs[existing],q:Math.max(1,+designs[existing].q||1),d};
+  else{const key=designCartKey(d),duplicate=designs.findIndex(x=>designCartKey(x.d)===key);if(duplicate>=0){designs[duplicate]={...designs[duplicate],q:Math.min(99,Math.max(1,+designs[duplicate].q||1)+1)};toast('Same design: added one more copy.');}else designs.push({id:`d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,q:1,d});}
+  const next=designs.slice(-20);try{store.set('sl-designs',next);store.set('sl-dsg',next[0]?.d||null);return true;}catch(e){toast('Your browser storage is full. Remove an old design or free phone storage, then try again.');return false;}
+}
 let redo = [];
 const snap = () => { hist.push(JSON.stringify({ items, skin, artT })); if (hist.length > 60) hist.shift(); redo = []; };
 
@@ -809,11 +860,12 @@ const mode = '3d', realSet = () => null, phLayout = () => {}, phLid = () => {};
 const C0 = D.cats.find(c => !['xl', 'mix'].includes(c.id)) || D.cats[0];   // open on a full category, not the one-sticker lid centrepieces
 let tab = 'skins', ccat = C0.id, cpack = C0.packs[0];
 async function vEditor() {
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   syncSize();
   if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}…</div></div>`; await loadGL(); }
-  app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}…</div>
+  app.innerHTML = `${steps(2)}<a class="studio-return" href="/" aria-label="Return to shop">← Shop</a><div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}…</div>
       <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
-        <div class="ovr"><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
       <span class="hint" id="hint">Drag to turn · pinch to zoom</span>
       <div class="tf" id="tf" hidden><svg class="tfs"><polygon id="tfp"/><line id="tfl"/></svg><i class="hd" data-h="0"></i><i class="hd" data-h="1"></i><i class="hd" data-h="2"></i><i class="hd" data-h="3"></i>
         <i class="hr" data-h="r"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></i>
@@ -829,11 +881,13 @@ async function vEditor() {
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
       <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y" id="cart">Add to cart</button></div></div>
-    </aside></div>`;
+     </aside></div><div class="studio-dock"><small id="dock-count">Your design</small><button type="button" class="btn y" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>`;
   PT('editor-html'); if (!R) initGL($('#stage')); else { $('#stage').appendChild(R.domElement); RO.disconnect(); RO.observe($('#stage')); resize(); }
   PT('initGL'); $('#stage .load').remove(); build(); PT('build'); const [hp, ht] = viewPos('hero'); cam.position.copy(hp); ctl.target.copy(ht); setLid(110); idle = true;
-  const fs = on => { const st = $('#stage'); st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
+  let fullSaved=null;const fs = on => { const st = $('#stage'); if(on&&!st.classList.contains('fs')){fullSaved={position:cam.position.clone(),target:ctl.target.clone(),idle};const dir=cam.position.clone().sub(ctl.target),factor=innerWidth<700?1.38:1.12;cam.position.copy(ctl.target.clone().add(dir.multiplyScalar(factor)));cam.lookAt(ctl.target);ctl.update();}else if(!on&&fullSaved){cam.position.copy(fullSaved.position);ctl.target.copy(fullSaved.target);cam.lookAt(fullSaved.target);idle=fullSaved.idle;ctl.update();fullSaved=null;}st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
   $('#fsb').onclick = () => fs(!$('#stage').classList.contains('fs')); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stage')?.classList.contains('fs')) fs(false); });
+  const topjump=$('#topjump'),scrollCheck=()=>topjump?.classList.toggle('on',scrollY>320&&!$('#stage')?.classList.contains('fs'));addEventListener('scroll',scrollCheck,{passive:true});scrollCheck();topjump.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('#dock-cart').onclick=()=>$('#cart').click();
+  $('#share').onclick = shareImages; $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
   const tf = $('#tf'); tf.addEventListener('pointerdown', tfDown); addEventListener('pointermove', tfMove, { passive: false }); addEventListener('pointerup', tfUp); addEventListener('pointercancel', tfUp);
   $('#tbar').onclick = e => { const b = e.target.closest('[data-a]'); if (b) tfAct(b.dataset.a); };
   // the stage lets the page scroll with one finger up/down; it keeps the touch for sticker drags, pinches and the edit handles
@@ -884,17 +938,39 @@ function bomb(pk) { snap(); const s = surf, rnd = (a, b) => a + Math.random() * 
   items[s].push(...add); sel = -1; refresh(); popIn(add, s, 45); if (!toPhotoOrGL()) go(s); toast(`${add.length} stickers on the ${SN[s].toLowerCase()}`); }
 // ---------- your own pack: the stickers from the laptop laid out on a Skin Lab sheet, sized A5 / A4 / A3 ----------
 const SHEETS = [['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420]];
-function layoutSheet(list) {   // list: [{c, w, h}] in mm (real size on the laptop). Shelf packing, biggest first.
-  const fit = (W, H, k) => { const hd = W * .15, x0 = 6, y0 = hd + 6, x1 = W - 6, y1 = H - 10, g = 2.2; let x = x0, y = y0, row = 0; const out = [];
-    for (const t of [...list].sort((a, b) => b.h - a.h || b.w - a.w)) { const w = t.w * k, h = t.h * k;
-      if (w > x1 - x0) return null; if (x + w > x1) { x = x0; y += row + g; row = 0; } if (y + h > y1) return null;
-      out.push({ c: t.c, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), h: +h.toFixed(1) }); x += w + g; row = Math.max(row, h); }
-    // centre the block
-    const bx = Math.max(...out.map(o => o.x + o.w)), by = Math.max(...out.map(o => o.y + o.h)), dx = (x1 - bx - x0 + x0) / 2 + 0, dy = (y1 - by) / 2;
-    out.forEach(o => { o.x = +(o.x + (x1 - bx) / 2).toFixed(1); o.y = +(o.y + dy).toFixed(1); }); return out; };
-  for (const [n, W, H] of SHEETS) { const r = fit(W, H, 1); if (r) return { size: n, W, H, items: r, scaled: false }; }
-  for (let k = .95; k > .2; k -= .05) { const r = fit(297, 420, k); if (r) return { size: 'A3', W: 297, H: 420, items: r, scaled: true }; }
-  return null; }
+function layoutSheet(list) {   // Preserve edited sticker sizes; test alternate orders before choosing paper.
+  const angles = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90];
+  const bounds = (w,h,a) => { const r=a*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r)); return {w:w*c+h*s,h:w*s+h*c}; };
+  const fitOnce = (source,W,H,sorted) => {
+    const x0=6, y0=W*.15+6, x1=W-6, y1=H-10, gap=2.2, free=[{x:x0,y:y0,w:x1-x0,h:y1-y0}], out=[], overflow=[];
+    for(const t of sorted){let best=null;
+      for(let i=0;i<free.length;i++)for(const angle of angles){const f=free[i],q=bounds(t.w,t.h,angle),w=q.w+gap,h=q.h+gap;if(w<=f.w+.001&&h<=f.h+.001){const score=Math.min(f.w-w,f.h-h)*10000+Math.max(f.w-w,f.h-h)+Math.abs(angle)*.01;if(!best||score<best.score)best={i,x:f.x,y:f.y,w,h,bw:q.w,bh:q.h,angle,score};}}
+      if(!best){overflow.push(t);continue;}const f=free.splice(best.i,1)[0];out.push({c:t.c,x:+best.x.toFixed(2),y:+best.y.toFixed(2),w:t.w,h:t.h,boxW:best.bw,boxH:best.bh,angle:best.angle});
+      const right={x:best.x+best.bw+gap,y:f.y,w:f.w-best.bw-gap,h:best.bh+gap},bottom={x:f.x,y:best.y+best.bh+gap,w:f.w,h:f.h-best.bh-gap};if(right.w>1&&right.h>1)free.push(right);if(bottom.w>1&&bottom.h>1)free.push(bottom);
+      for(let i=free.length-1;i>=0;i--)for(let j=0;j<free.length;j++)if(i!==j){const a=free[i],b=free[j];if(a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h){free.splice(i,1);break;}}
+    }
+    if(out.length){const minX=Math.min(...out.map(o=>o.x)),maxX=Math.max(...out.map(o=>o.x+o.boxW)),minY=Math.min(...out.map(o=>o.y)),maxY=Math.max(...out.map(o=>o.y+o.boxH)),dx=(x0+x1-minX-maxX)/2,dy=(y0+y1-minY-maxY)/2;out.forEach(o=>{o.x=+(o.x+dx).toFixed(2);o.y=+(o.y+dy).toFixed(2);});}
+    return {items:out,overflow};
+  };
+  const fit=(source,W,H)=>{
+    const orders=[
+      [...source].sort((a,b)=>b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>b.w-a.w||b.h-a.h),
+      [...source].sort((a,b)=>b.h-a.h||b.w-a.w),
+      [...source].sort((a,b)=>Math.min(b.w,b.h)-Math.min(a.w,a.h)||b.w*b.h-a.w*a.h),
+      [...source].sort((a,b)=>a.w*a.h-b.w*b.h),
+    ];
+    let best=null;for(const order of orders){const r=fitOnce(source,W,H,order),area=r.items.reduce((n,x)=>n+x.w*x.h,0);if(!best||r.items.length>best.items.length||r.items.length===best.items.length&&area>best.area)best={...r,area};if(!r.overflow.length)return r;}return best;
+  };
+  // First try the entire arrangement on the smallest possible sheet.
+  for(const [size,W,H] of SHEETS){const r=fit(list,W,H);if(!r.overflow.length)return {size,W,H,items:r.items,pages:[{size,W,H,items:r.items}],scaled:false};}
+  // If it needs more paper, give every overflow page its smallest fit; once A3 is reached, overflow pages stay A3.
+  const pages=[];let pending=[...list],guard=0,a3Started=false;
+  while(pending.length&&guard++<=list.length){let chosen=null;for(const [size,W,H] of SHEETS){if(a3Started&&size!=='A3')continue;const r=fit(pending,W,H);if(r.items.length){chosen={size,W,H,...r};break;}}if(!chosen)return null;chosen.items.forEach(o=>o.sheet=pages.length);pages.push(chosen);if(chosen.size==='A3')a3Started=true;pending=chosen.overflow;}
+  if(pending.length||!pages.length)return null;
+  return {size:pages.length===1?pages[0].size:'Mixed',W:pages[0].W,H:pages[0].H,items:pages[0].items,pages,scaled:false};
+}
 function stickerImg(c) { const m = HDM[c]; if (m && m.userData.ok) return { im: m.map.image, sx: 0, sy: 0, sw: m.map.image.width, sh: m.map.image.height };
   const { p, it } = CODE[c], im = ready[p.id]; return im ? { im, sx: it[1], sy: it[2], sw: it[3], sh: it[4] } : null; }
 async function drawSheet(name) {
@@ -903,7 +979,8 @@ async function drawSheet(name) {
   await new Promise(r => setTimeout(r, 60));
   const list = all.map(o => { const { it } = CODE[o.c], L_ = cmOf(o) * 10, a = it[3] / it[4]; return { c: o.c, w: a >= 1 ? L_ : L_ * a, h: a >= 1 ? L_ / a : L_ }; });
   const lay = layoutSheet(list); if (!lay) return null;
-  const PX = 1240, k = PX / lay.W, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(lay.H * k); const g = cv.getContext('2d'), W = cv.width, H = cv.height, hd = lay.W * .15 * k;
+  const renderPage = async (page, pageIdx) => {
+  const PX = 1240, k = PX / page.W, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(page.H * k); const g = cv.getContext('2d'), W = cv.width, H = cv.height, hd = page.W * .15 * k;
   g.fillStyle = '#efefef'; g.fillRect(0, 0, W, H); g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, hd);
   const m = W * .04; g.strokeStyle = '#fff'; g.lineWidth = W * .004; rr(g, m, hd * .17, W - 2 * m, hd * .66, hd * .14); g.stroke();
   g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `800 ${hd * .26}px Geist, Arial, sans-serif`; g.fillText('SKIN', m * 1.6, hd * .44); const sw = g.measureText('SKIN ').width;
@@ -912,30 +989,53 @@ async function drawSheet(name) {
   g.fillStyle = '#fff'; g.font = `800 ${hd * .17}px Geist, Arial, sans-serif`; let t = (name || 'My pack').toUpperCase(); while (g.measureText(t).width > W - tx - m * 1.6 && t.length > 4) t = t.slice(0, -2) + '…'; g.fillText(t, tx, hd * .38);
   g.font = `500 ${hd * .085}px Geist, Arial, sans-serif`; g.fillStyle = '#cfcfcf'; g.fillText(`custom pack · ${lapTitle(L)}`, tx, hd * .55);
   let cx = tx; g.font = `700 ${hd * .07}px Geist, Arial, sans-serif`;
-  for (const c of [`${all.length} STICKERS`, `${lay.size} SHEET`, 'PEEL • STICK • FLEX']) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; rr(g, cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
-  for (const o of lay.items) { const s = stickerImg(o.c); if (!s) continue; g.imageSmoothingQuality = 'high'; g.drawImage(s.im, s.sx, s.sy, s.sw, s.sh, o.x * k, o.y * k, o.w * k, o.h * k); }
+  for (const c of [`${page.items.length} STICKERS`, `${page.size} SHEET`, 'PEEL • STICK • FLEX']) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; rr(g, cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
+  for (const o of page.items) { const s = stickerImg(o.c); if (!s) continue; g.imageSmoothingQuality = 'high'; g.save(); const cx=(o.x+o.boxW/2)*k,cy=(o.y+o.boxH/2)*k;g.translate(cx,cy);g.rotate(o.angle*Math.PI/180);g.drawImage(s.im,s.sx,s.sy,s.sw,s.sh,-o.w*k/2,-o.h*k/2,o.w*k,o.h*k);g.restore(); }
+  await new Promise(resolve=>{const qr=new Image();qr.onload=()=>{const q=hd*.52,x=W-m-q,y=hd*.24;g.fillStyle='#fff';g.fillRect(x-2,y-2,q+4,q+4);g.drawImage(qr,x,y,q,q);resolve();};qr.onerror=resolve;qr.src='/design/contact-qr.svg';});
   g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.textAlign = 'left'; g.fillText('SKIN LAB', m, H - W * .022); g.textAlign = 'right'; g.font = `500 ${W * .011}px Geist, Arial, sans-serif`; g.fillStyle = '#555';
-  g.fillText(`${lay.size} · ${lay.scaled ? 'scaled to fit A3' : 'real size'} · printed in Accra`, W - m, H - W * .022); g.textAlign = 'left';
-  return { img: cv.toDataURL('image/jpeg', .86), size: lay.size, scaled: lay.scaled, layout: lay.items, n: all.length };
+  g.fillText(`${page.size} · REAL SIZE${lay.pages.length>1?` · SHEET ${pageIdx+1}/${lay.pages.length}`:''} · PRINTED IN ACCRA`, W - m - W*.085, H - W * .022); g.textAlign = 'left';
+  const sx=W*.27,sy=H-W*.018,icon=W*.02;g.strokeStyle='#111';g.lineWidth=Math.max(1,W*.0017);g.beginPath();g.roundRect(sx,sy-icon,icon,icon,W*.003);g.stroke();g.beginPath();g.arc(sx+icon*.5,sy-icon*.5,icon*.22,0,Math.PI*2);g.stroke();g.beginPath();g.arc(sx+icon*.78,sy-icon*.78,icon*.05,0,Math.PI*2);g.fill();const tikx=sx+W*.03;g.beginPath();g.moveTo(tikx+W*.01,sy-W*.018);g.lineTo(tikx+W*.01,sy-W*.005);g.quadraticCurveTo(tikx+W*.01,sy+W*.002,tikx+W*.002,sy);g.quadraticCurveTo(tikx-W*.003,sy-W*.003,tikx,sy-W*.010);g.quadraticCurveTo(tikx+W*.002,sy-W*.016,tikx+W*.01,sy-W*.012);g.fill();g.fillStyle='#111';g.font=`700 ${W*.012}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',tikx+W*.02,sy-W*.004);
+  return { img: cv.toDataURL('image/jpeg', .86), size: page.size, page:pageIdx+1, layout:page.items, n: page.items.length };
+  };
+  const previews=[];for(let i=0;i<lay.pages.length;i++)previews.push(await renderPage(lay.pages[i],i));const layout=lay.pages.flatMap((page,sheet)=>page.items.map(o=>({c:o.c,img:hdSrc(o.c),x:o.x,y:o.y,w:o.w,h:o.h,angle:o.angle,sheet,W:page.W,H:page.H})));
+  return {img:previews[0].img,images:previews.map(p=>p.img),sheets:previews.map(({img,...p})=>p),size:previews.length>1?'Mixed':previews[0].size,sheetSizes:previews.map(p=>p.size),scaled:false,layout,n:all.length};
 }
 async function packSheet() {
-  const who = store.get('sl-who', {}) || {}, first = (who.name || '').split(' ')[0];
+  const who = store.get('sl-who', {}) || {}, first = (who.name || '').split(' ')[0],savedPack=EDIT&&fromLink&&fromLink.packName||'';
   let box = $('#pk'); if (!box) { box = document.createElement('div'); box.id = 'pk'; box.className = 'pk'; document.body.appendChild(box); }
   box.innerHTML = `<div class="pkc"><div class="pkh"><span class="lbl">Your own pack</span><button id="pkx" aria-label="Close">✕</button></div>
-    <label class="pkn"><span class="lbl">Name your pack</span><input id="pkname" maxlength="28" value="${esc(first ? first + "'s Pack" : '')}" placeholder="e.g. Ama's Pack"></label>
+    <label class="pkn"><span class="lbl">Name your pack</span><input id="pkname" maxlength="28" value="${esc(savedPack|| (first ? first + "'s Pack" : ''))}" placeholder="e.g. Ama's Pack"></label>
     <div class="pki" id="pki"><span class="lbl">Laying out your stickers…</span></div><p class="lbl" id="pks"></p>
     <button class="btn y" id="pkgo" disabled>Add to cart</button></div>`;
   box.hidden = false; document.body.style.overflow = 'hidden';
   const close = () => { box.hidden = true; document.body.style.overflow = ''; }; $('#pkx').onclick = close; box.onclick = e => { if (e.target === box) close(); };
   let res = null, tm = 0; const gen = async () => { res = await drawSheet($('#pkname').value.trim()); const n = Object.values(items).flat().length;
-    if (res) { $('#pki').innerHTML = `<img src="${res.img}" alt="Your sticker sheet">`; $('#pks').textContent = `${res.size} sheet · ${res.n} stickers${res.scaled ? ' · scaled to fit' : ' · real size'}`; }
-    else $('#pki').innerHTML = `<span class="lbl">${n ? 'Could not lay out the stickers' : 'Skin only, no sticker sheet'}</span>`;
+    if (res) { $('#pki').innerHTML = res.images.map((src,i)=>`<figure class="sheet-preview"><img class="sheet-art" src="${src}" alt="${res.sheetSizes[i]} sticker sheet ${i+1}"><figcaption>${res.sheetSizes[i]} · sheet ${i+1}/${res.images.length}</figcaption></figure>`).join(''); $('#pks').textContent = `${res.n} stickers · ${res.images.length} sheet${res.images.length===1?'':'s'} · unchanged sizes`; }
+    else $('#pki').innerHTML = `<span class="lbl">${n ? 'Could not fit all stickers on A3 sheets without changing their size' : 'Skin only, no sticker sheet'}</span>`;
     $('#pkgo').disabled = false; };
   $('#pkname').oninput = () => { clearTimeout(tm); tm = setTimeout(gen, 350); }; await gen();
-  $('#pkgo').onclick = () => { const d = v3(), name = $('#pkname').value.trim(); d.thumb = thumb(640); d.packName = name || 'My pack'; d.laptop = `${L.brand} ${L.name}`;
+  $('#pkgo').onclick = async () => { const go=$('#pkgo');if(go.disabled)return; const d = v3(), name = $('#pkname').value.trim(); d.thumb = thumb(640); d.packName = name || 'My pack'; d.laptop = `${L.brand} ${L.name}`;
     d.n = Object.values(items).flat().length; d.price = d.n * 3;
-    if (res) { d.sheet = res.img; d.sheetSize = res.size; d.layout = res.layout; d.scaled = res.scaled; }
-    store.set('sl-dsg', d); const m = { ...d }; delete m.sheet; saveMine(m); location.href = '/#cart'; };
+    if (res) { d.sheet=res.img; d.sheets=res.images; d.sheetSizes=res.sheetSizes; d.sheetSize=res.size; d.layout=res.layout; d.scaled=false; }
+    go.disabled=true;go.textContent='Saving to cart…';const saved=saveDesignToCart(d);if(!saved){go.disabled=false;go.textContent='Add to cart';return;}go.disabled=true;go.textContent='Added · watch your sheets';await animateSheetArrival(res);location.href='/#cart'; };
+}
+async function animateSheetArrival(res){
+  if(!res||!res.images?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const figures=[...document.querySelectorAll('.sheet-preview')],stage=$('#stage'),stageRect=stage?.getBoundingClientRect();
+  for(let page=0;page<res.images.length;page++){
+    const fig=figures[page],layout=res.layout.filter(x=>x.sheet===page);if(!fig)continue;
+    fig.querySelectorAll('.fly-sticker').forEach(x=>x.remove());fig.classList.remove('arrive');fig.offsetWidth;fig.classList.add('arrive');
+    const art=fig.querySelector('.sheet-art'),rect=art?.getBoundingClientRect();if(art&&rect&&stageRect){art.style.opacity='0';
+      for(const [i,o] of layout.entries()){
+        const clone=document.createElement('img');clone.className='fly-sticker';clone.src=o.img;
+        clone.style.setProperty('--sw',`${Math.max(14,rect.width*o.w/o.W)}px`);clone.style.setProperty('--sh',`${Math.max(14,rect.height*o.h/o.H)}px`);
+        clone.style.setProperty('--sx',`${rect.width*o.x/o.W}px`);clone.style.setProperty('--sy',`${rect.height*o.y/o.H}px`);
+        clone.style.setProperty('--from-x',`${stageRect.left+stageRect.width/2-rect.left-rect.width/2}px`);clone.style.setProperty('--from-y',`${stageRect.top+stageRect.height/2-rect.top-rect.height/2}px`);
+        clone.style.setProperty('--from-r',`${Math.round(Math.random()*36-18)}deg`);clone.style.setProperty('--to-r',`${o.angle||0}deg`);clone.style.setProperty('--duration',`${(.34+Math.random()*.38).toFixed(2)}s`);clone.style.setProperty('--delay',`${Math.min(.3,i*.025+Math.random()*.12)}s`);fig.appendChild(clone);
+      }
+      await new Promise(r=>setTimeout(r,Math.min(1700,600+layout.length*35)));art.style.opacity='1';fig.classList.remove('arrive');fig.querySelectorAll('.fly-sticker').forEach(x=>x.remove());
+    }else await new Promise(r=>setTimeout(r,300));
+  }
 }
 function saveMine(d) { const mine = store.get('sl-mine', []).filter(m => m.id !== saveMine.id); saveMine.id ||= Date.now().toString(36);
   mine.unshift({ id: saveMine.id, at: Date.now(), name: d.name, d, thumb: d.thumb || thumb() }); store.set('sl-mine', mine.slice(0, 12)); }
@@ -978,16 +1078,18 @@ function pane() {
   }
 }
 window.__lab = { get mode() { return mode; }, sched: s => schedule(s), sync: s => syncStickers(s), R: () => R, pick: i => { L = LAPS[i]; col = L.cols[0]; vEditor(); }, items, skin, go, setLid, set s(v) { surf = v; }, paint, LAPS, refresh, get idle() { return idle; }, set idle(v) { idle = v; }, cam: () => cam };
-// a design opened from an order link: show it, never overwrite this phone's own saved design
+// Cart edit links contain the complete saved design in the URL hash so drafts remain local.
 let fromLink = null; if (location.hash.startsWith('#d-')) try { fromLink = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) {}
 const LL = fromLink && LAPS.find(l => `${l.brand} ${l.name}` === fromLink.n);
-const st = LL ? null : store.get('sl-design3', null);
+const st = fromLink || store.get('sl-design3', null);
 if (st && st.skin) Object.assign(skin, st.skin);
 if (st && st.artT) Object.assign(artT, st.artT);
 if (st && st.skinSize === 'C') skinSize = 'C';
 if (LL) { L = LL; col = L.cols.includes(fromLink.c) ? fromLink.c : L.cols[0]; for (const k in items) items[k] = ((fromLink.i || {})[k] || []).filter(o => CODE[o[0]]).map(([c, x, y, sz, r]) => ({ c, x, y, s: sz, r }));
-  Object.assign(skin, { lid: '', kb: '', bot: '', pad: '', ...(fromLink.k || {}) }); vEditor(); toast('Design from an order'); } else if (st && LAPS[st.i] && location.hash !== '#pick') { L = LAPS[st.i]; col = L.cols.includes(st.col) ? st.col : L.cols[0];
-  for (const k in items) items[k] = (st.items && st.items[k] || []).filter(o => CODE[o.c]); Object.assign(skin, st.skin || {}); vEditor(); } else { vPick(); warmGL(); } warmGL();
+  Object.assign(skin, { lid: '', kb: '', bot: '', pad: '', ...(fromLink.k || {}) }); if(fromLink.artT)Object.assign(artT,fromLink.artT); vEditor(); toast('Design from an order'); }
+else if (fromLink && LAPS[fromLink.li]) { L=LAPS[fromLink.li];col=L.cols.includes(fromLink.col)?fromLink.col:L.cols[0];for(const k in items)items[k]=(fromLink.items&&fromLink.items[k]||[]).filter(o=>CODE[o.c]);Object.assign(skin,{lid:'',kb:'',bot:'',pad:'',...(fromLink.skin||{})});if(fromLink.artT)Object.assign(artT,fromLink.artT);skinSize=fromLink.skinSize||skinFor(L.scr);vEditor(); }
+else if (st && LAPS[st.i] && location.hash !== '#pick') { L = LAPS[st.i]; col = L.cols.includes(st.col) ? st.col : L.cols[0];
+  for (const k in items) items[k] = (st.items && st.items[k] || []).filter(o => CODE[o.c]); Object.assign(skin, st.skin || {});if(st.artT)Object.assign(artT,st.artT);vEditor(); } else { vPick(); warmGL(); } warmGL();
 addEventListener('hashchange', () => { if (location.hash === '#pick') vPick(); });
 (() => { const n = Object.values(store.get('sl-packs', {}) || {}).reduce((a, b) => a + b, 0) + Object.values(store.get('sl-cart', {}) || {}).reduce((a, b) => a + b, 0) + (store.get('sl-dsg', null) ? 1 : 0); const b = $('#hbd'); if (b && n) { b.hidden = false; b.textContent = n; } })();
 fetch('/free/free.json').then(r => r.ok ? r.json() : null).then(f => { if (!f) return; try { localStorage.setItem('sl-free-cat', JSON.stringify(f)); } catch (e) {} addFree(f); }).catch(() => {});

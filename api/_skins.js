@@ -7,7 +7,7 @@
 // POST (owner)   {a: add | update | publish | unpublish | delete | list}
 import sharp from 'sharp';
 import { put, del, list, putPrivate, getPrivate } from './_blob.js';
-import { json, isAdmin, limited, saveDoc, loadDocs, rid } from './_lib.js';
+import { json, isAdmin, limited, saveDoc, loadDoc, loadDocs, rid } from './_lib.js';
 import PR from './_prices.js';
 
 export const TAGS = { heroes: 'Marvel & heroes', anime: 'Anime', code: 'Coding', cars: 'Cars', girly: 'Girly', street: 'Street', art: 'Art & nature' };
@@ -21,7 +21,7 @@ const dropOne = async s => { const { blobs } = await list({ prefix: `skins-db/${
 const str = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'skin';
 
-// ---------- picture analysis: colours, light, detail -> a name and a category to start from ----------
+// ---------- picture analysis: preserve meaningful character/theme words from filenames, then add visual descriptors ----------
 const HUES = [[0, 'Red'], [18, 'Ember'], [32, 'Orange'], [45, 'Gold'], [58, 'Lemon'], [80, 'Lime'], [120, 'Green'], [160, 'Jade'], [185, 'Teal'], [200, 'Sky'], [220, 'Blue'], [240, 'Cobalt'], [262, 'Indigo'], [280, 'Violet'], [300, 'Purple'], [322, 'Magenta'], [338, 'Pink'], [352, 'Rose'], [361, 'Red']];
 function hueName(h, s, l) {
   if (s < .14) return l < .18 ? 'Black' : l > .82 ? 'White' : l > .6 ? 'Silver' : 'Grey';
@@ -40,18 +40,33 @@ async function analyse(buf) {
   return { light: L, sat: S, detail: edge, colours: top.slice(0, 3) };
 }
 function suggest(a, file, taken) {
-  const fromFile = String(file || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
-  const camera = /^(img|dsc|pxl|screenshot|whatsapp|image|photo|wp|fb|ig|mvimg|signal)\b|^\d|[0-9a-f]{8}-|^[\w]{20,}$/i.test(fromFile) || !/[a-z]{3}/i.test(fromFile);
+  const fromFile = String(file || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const camera = /^(img|dsc|pxl|screenshot|whatsapp|image|photo|wp|fb|ig|mvimg|signal|received|download)\b|^\d|[0-9a-f]{8}-|^[\w]{20,}$/i.test(fromFile) || !/[a-z]{3}/i.test(fromFile);
+  const words = fromFile.split(/\s+/).filter(w => w.length > 1), keep = new Set(['spider', 'man', 'miles', 'morales', 'peter', 'parker', 'batman', 'joker', 'harley', 'quinn', 'superman', 'wonder', 'woman', 'naruto', 'sasuke', 'itachi', 'gojo', 'satoru', 'luffy', 'zoro', 'tanjiro', 'nezuko', 'demon', 'slayer', 'anime', 'marvel', 'avengers', 'anime', 'dragon', 'ball', 'goku', 'vegeta', 'one', 'piece', 'attack', 'titan', 'jujutsu', 'kaisen', 'pokemon', 'pikachu', 'hello', 'kitty', 'stitch', 'mickey', 'barbie', 'porsche', 'bmw', 'mercedes', 'amg', 'ferrari', 'lamborghini', 'nike', 'adidas', 'gucci', 'vuitton', 'floral', 'flower', 'butterfly', 'rose', 'skull', 'graffiti', 'retro', 'vintage', 'galaxy', 'space', 'neon', 'chrome', 'marble', 'camouflage', 'camo', 'racing', 'racer', 'football', 'soccer', 'ghana', 'black', 'pink', 'blue', 'red', 'gold', 'silver', 'green', 'purple', 'white']);
+  const subject = words.filter(w => keep.has(w.toLowerCase())).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).slice(0, 4).join(' ');
+  const meaningful = !camera && words.length >= 1 && (subject || words.some(w => w.length >= 4));
   let name;
-  if (!camera && fromFile.length >= 3) name = fromFile.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 34);
-  else {
-    const [c1, c2] = a.colours, noun = a.detail > .09 ? (a.sat > .45 ? 'Burst' : 'Collage') : a.detail > .05 ? (a.light < .3 ? 'Night' : 'Pattern') : a.light < .28 ? 'Shadow' : a.sat < .15 ? 'Mono' : 'Flow';
-    const pair = c2 && c2 !== c1 && !(c1 === 'Black' && noun === 'Night') ? `${c1} & ${c2}` : c1;
+  if (meaningful) {
+    const title = words.slice(0, 5).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    name = subject && !title.toLowerCase().includes(subject.toLowerCase()) ? `${subject} ${title}` : title;
+    name = name.replace(/\b(Design|Artwork|Image|Photo|Copy|Final|New)\b/gi, '').replace(/\s+/g, ' ').trim().slice(0, 34);
+  } else {
+    const [c1, c2] = a.colours, noun = a.detail > .09 ? (a.sat > .45 ? 'Character Collage' : 'Illustration Collage') : a.detail > .05 ? (a.light < .3 ? 'Night Artwork' : 'Graphic Pattern') : a.light < .28 ? 'Dark Artwork' : a.sat < .15 ? 'Mono Artwork' : 'Colour Flow';
+    const pair = c2 && c2 !== c1 && !(c1 === 'Black' && noun.startsWith('Night')) ? `${c1} & ${c2}` : c1;
     name = `${pair} ${noun}`;
   }
-  let n = name, i = 2; while (taken.has(n.toLowerCase())) n = `${name} ${['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII'][i++] || i}`; return n;
+  let n = name, i = 2; while (taken.has(n.toLowerCase())) n = `${name.slice(0, 29)} ${['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII'][i++] || i}`; return n;
 }
-const guessTag = a => (a.colours.slice(0, 2).some(c => ['Pink', 'Blush', 'Rose', 'Pastel', 'Magenta'].includes(c)) && a.light > .45 ? 'girly' : 'art');
+const guessTag = (a, file = '') => {
+  const text = String(file).toLowerCase();
+  if (/spider|batman|marvel|avengers|superman|joker|hero/.test(text)) return 'heroes';
+  if (/naruto|anime|gojo|luffy|tanjiro|pokemon|goku|manga/.test(text)) return 'anime';
+  if (/code|coding|program|computer|developer/.test(text)) return 'code';
+  if (/car|bmw|porsche|amg|racing|jdm/.test(text)) return 'cars';
+  if (/flower|nature|space|galaxy|art|paint|marble/.test(text)) return 'art';
+  if (/street|graffiti|skate/.test(text)) return 'street';
+  return a.colours.slice(0, 2).some(c => ['Pink', 'Blush', 'Rose', 'Pastel', 'Magenta'].includes(c)) && a.light > .45 ? 'girly' : 'art';
+};
 
 // ---------- shaping: every picture becomes a 3:2 laptop lid ----------
 async function cover32(img) { const m = await sharp(img).metadata(); let w = m.width, h = Math.round(w * 2 / 3); if (h > m.height) { h = m.height; w = Math.round(h * 1.5); }
@@ -95,21 +110,31 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     if (!CACHE || Date.now() - CACHED > 20e3) { CACHE = await load(); CACHED = Date.now(); }
+    const published=CACHE.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),selected=Array.isArray(saved?.ids)?saved.ids.filter(id=>published.some(s=>s.id===id)).slice(0,10):[];
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
-    return json(res, 200, { skins: CACHE.skins.filter(s => s.published).map(pub) });
+    return json(res, 200, { skins:published.map(pub),featured:selected.length?selected:published.slice(0,10).map(s=>s.id),featuredAuto:!selected.length });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
   const b = req.body || {}, c = b.a === 'add' ? null : await load(), find = () => c.skins.find(s => s.id === b.id);
   const reply = s => json(res, 200, { skin: s, prices: prices(), tags: TAGS, fits: FITS });
-  if (b.a === 'list') return json(res, 200, { skins: c.skins, prices: prices(), tags: TAGS, fits: FITS });
+  if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
+  if (b.a === 'home-featured') {
+    const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,10):[];
+    if(req.method==='POST'){
+      const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(x=>str(x,80)).filter(id=>live.some(s=>s.id===id)))].slice(0,10):[];
+      await saveDoc('settings/home-featured-skins', { id:'home-featured-skins', ids, at:Date.now() }); CACHE=null;
+      return json(res,200,{ok:true,ids});
+    }
+    return json(res,200,{ids:valid.length?valid:live.slice(0,10).map(s=>s.id),automatic:!valid.length});
+  }
   if (b.a === 'add') {
     const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || '')); if (!m) return json(res, 400, { error: 'Send a JPG, PNG or WebP picture' });
     const src = Buffer.from(m[2], 'base64'); if (src.length > 4.2e6) return json(res, 413, { error: 'Picture too big' });
     let meta; try { meta = await sharp(src).metadata(); } catch (e) { return json(res, 400, { error: 'That file is not a picture we can read' }); }
     if (Math.min(meta.width, meta.height) < 300) return json(res, 400, { error: `Too small (${meta.width} × ${meta.height}). Use a picture at least 1200 pixels wide` });
     const a = await analyse(src), taken = new Set((await load()).skins.map(s => s.name.toLowerCase())), name = str(b.name, 40) || suggest(a, b.file, taken);
-    const s = { id: `sk-${slug(name)}-${rid(4).toLowerCase()}`, name, tag: TAGS[b.tag] ? b.tag : guessTag(a), fit: FITS[b.fit] ? b.fit : 'auto', colours: a.colours, file: str(b.file, 80),
+    const s = { id: `sk-${slug(name)}-${rid(4).toLowerCase()}`, name, tag: TAGS[b.tag] ? b.tag : guessTag(a, b.file), fit: FITS[b.fit] ? b.fit : 'auto', colours: a.colours, file: str(b.file, 80),
       srcW: meta.width, srcH: meta.height, published: false, at: Date.now() };
     await putPrivate(`skin-src/${s.id}.jpg`, await sharp(src).rotate().jpeg({ quality: 94 }).toBuffer(), 'image/jpeg');
     await render(s, src); if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }

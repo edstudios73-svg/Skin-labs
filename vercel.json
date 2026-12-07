@@ -97,6 +97,10 @@
    "destination": "/api/paystack"
   },
   {
+   "source": "/contact",
+   "destination": "/contact/index.html"
+  },
+  {
    "source": "/api/skins",
    "destination": "/api/catalog?kind=skins"
   },

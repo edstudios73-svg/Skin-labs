@@ -44,9 +44,20 @@ export default async function handler(req, res) {
   }
   if (b.action === 'sheet') {
     const p = cat.packs.find(x => x.id === b.packId); if (!p) return json(res, 404, { error: 'No such pack' });
-    const im = dataImg(b.img, 3e6); if (!im) return json(res, 400, { error: 'No sheet picture' });
-    const old = p.sheet; p.sheet = (await put(`drops/${p.id}.${im.ext}`, im.b, { access: 'public', addRandomSuffix: true, contentType: im.type })).url; p.sw = +b.w || 1000; p.sh = +b.h || 1414;
-    await save(cat); if (old) await del(old).catch(() => {}); return json(res, 200, { ok: true, pack: p });
+    const sources=Array.isArray(b.sheets)&&b.sheets.length?b.sheets.slice(0,20):[b.img],urls=[];
+    for(let i=0;i<sources.length;i++){const im=dataImg(sources[i],3e6);if(!im)return json(res,400,{error:'One sheet picture is invalid'});urls.push((await put(`drops/${p.id}-sheet-${i+1}.${im.ext}`,im.b,{access:'public',addRandomSuffix:true,contentType:im.type})).url);}
+    const old=[...(p.sheets||[]),p.sheet].filter(Boolean);p.sheets=urls;p.sheet=urls[0];p.sheetSizes=Array.isArray(b.sheetSizes)?b.sheetSizes.slice(0,20):[];p.layouts=Array.isArray(b.layouts)?b.layouts.slice(0,20):[];p.sw=+b.w||1000;p.sh=+b.h||1414;
+    await save(cat);if(old.length)await del(old).catch(()=>{});return json(res,200,{ok:true,pack:p});
+  }
+  if(b.action==='sheet-page'){
+    const p=cat.packs.find(x=>x.id===b.packId);if(!p)return json(res,404,{error:'No such pack'});
+    const page=Math.max(0,Math.min(19,+b.page||0)),im=dataImg(b.img,3e6);if(!im)return json(res,400,{error:'No sheet picture'});
+    const url=(await put(`drops/${p.id}-sheet-${page+1}.${im.ext}`,im.b,{access:'public',addRandomSuffix:true,contentType:im.type})).url;
+    p.sheets||=[];p.sheetSizes||=[];p.layouts||=[];const old=p.sheets[page]||(page===0?p.sheet:null);p.sheets[page]=url;p.sheetSizes[page]=['A5','A4','A3'].includes(b.size)?b.size:'A3';p.layouts[page]=Array.isArray(b.layout)?b.layout.slice(0,300):[];p.sheet=p.sheets[0];p.sw=+b.w||1000;p.sh=+b.h||1414;
+    await save(cat);if(old)await del(old).catch(()=>{});return json(res,200,{ok:true,page,pack:p});
+  }
+  if(b.action==='sheets-finish'){
+    const p=cat.packs.find(x=>x.id===b.packId);if(!p)return json(res,404,{error:'No such pack'});const count=Math.max(1,Math.min(20,+b.count||1)),old=(p.sheets||[]).slice(count).filter(Boolean);p.sheets=(p.sheets||[]).slice(0,count);p.sheetSizes=(p.sheetSizes||[]).slice(0,count);p.layouts=(p.layouts||[]).slice(0,count);p.sheet=p.sheets[0]||p.sheet||'';await save(cat);if(old.length)await del(old).catch(()=>{});return json(res,200,{ok:true,pack:p});
   }
   if (b.action === 'del-sticker') {
     for (const p of cat.packs) { const i = p.items.findIndex(s => s.code === b.code); if (i >= 0) { const [s] = p.items.splice(i, 1); await del([s.url, s.small]).catch(() => {}); } }
@@ -54,7 +65,7 @@ export default async function handler(req, res) {
   }
   if (b.action === 'del-pack') {
     const i = cat.packs.findIndex(x => x.id === b.packId); if (i < 0) return json(res, 404, { error: 'No such pack' });
-    const [p] = cat.packs.splice(i, 1); await del([...p.items.flatMap(s => [s.url, s.small]), ...(p.sheet ? [p.sheet] : [])]).catch(() => {});
+    const [p] = cat.packs.splice(i, 1); await del([...p.items.flatMap(s => [s.url, s.small]), ...(p.sheets||[]), ...(p.sheet ? [p.sheet] : [])]).catch(() => {});
     await save(cat); return json(res, 200, { ok: true, packs: cat.packs });
   }
   if (b.action === 'list') return json(res, 200, { packs: cat.packs });

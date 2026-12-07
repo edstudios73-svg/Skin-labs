@@ -33,14 +33,16 @@ export async function printerCost(o) {
       else if (/^kb~/.test(k)) add(p.label || 'Keyboard skin', 34, 23);
       else if (/^(tp|ms)~/.test(k)) add(p.label || 'Trackpad skin', 12, 8);
       else if (/^dc~/.test(k)) add(p.label || 'Laptop Art', 20, 20, 1, 'decal');
+      else if(p.sheetSizes&&p.sheetSizes.length){for(const [i,size]of p.sheetSizes.entries())add(`${p.label||'Sticker pack'} · sheet ${i+1} (${size})`,...SHEET[size]);}
       else { const size = /~5$/.test(k) ? 'A5' : SHEET[p.size] ? p.size : 'A4'; add(`${p.label || 'Sticker pack'} (${size})`, ...SHEET[size]); } } }
   const singles = (o.singles || []).filter(x => !/^XQV-/.test(x.code)).reduce((a, x) => a + (+x.q || 1), 0);
-  if (singles) { const size = o.picks && SHEET[o.picks.size] ? o.picks.size : null; if (size) add(`${singles} single stickers on one ${size} sheet`, ...SHEET[size]); else add(`${singles} single stickers`, 5.5, 5.5, singles); }
-  const d = o.design; if (d) {
-    if (d.n) add(`${d.packName || 'Custom pack'} (${d.size || 'A4'} sheet)`, ...(SHEET[d.size] || SHEET.A4));
-    const k = (d.raw && d.raw.k) || {}, z = SKIN[d.skinSize] ? d.skinSize : 'M';
-    if (k.lid || (!d.raw && (d.skins || []).length)) add(`Lid skin (${z})`, ...SKIN[z]);
-    if (k.kb) add('Keyboard skin', 34, 23); if (k.bot) add(`Bottom skin (${z})`, ...SKIN[z]); if (k.pad) add('Trackpad skin', 12, 8); }
+  if (singles) { const pages=o.picks&&Array.isArray(o.picks.sheetSizes)?o.picks.sheetSizes.filter(x=>SHEET[x]):[];if(pages.length)pages.forEach((size,i)=>add(`${singles} single stickers · sheet ${i+1} (${size})`,...SHEET[size]));else{const size=o.picks&&SHEET[o.picks.size]?o.picks.size:null;if(size)add(`${singles} single stickers on one ${size} sheet`,...SHEET[size]);else add(`${singles} single stickers`,5.5,5.5,singles);} }
+  for (const d of (o.designs || (o.design ? [o.design] : []))) {
+    const copies=Math.max(1,Math.min(99,+d.q||1));
+    if (d.n) for(let copy=0;copy<copies;copy++)add(`${d.packName || 'Custom pack'} (${d.size || 'A4'} sheet)`, ...(SHEET[d.size] || SHEET.A4));
+    const k=(d.raw&&d.raw.k)||{},z=SKIN[d.skinSize]?d.skinSize:'M';
+    for(let copy=0;copy<copies;copy++){if(k.lid||(!d.raw&&(d.skins||[]).length))add(`Lid skin (${z})`,...SKIN[z]);if(k.kb)add('Keyboard skin',34,23);if(k.bot)add(`Bottom skin (${z})`,...SKIN[z]);if(k.pad)add('Trackpad skin',12,8);}
+  }
   const total = Math.round(lines.reduce((a, l) => a + l.cost, 0) * 100) / 100;
   return { total, lines };
 }
