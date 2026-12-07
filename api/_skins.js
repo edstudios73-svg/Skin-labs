@@ -110,9 +110,9 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     if (!CACHE || Date.now() - CACHED > 20e3) { CACHE = await load(); CACHED = Date.now(); }
-    const published=CACHE.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),selected=Array.isArray(saved?.ids)?saved.ids.filter(id=>published.some(s=>s.id===id)).slice(0,9):[];
+    const published=CACHE.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),selected=Array.isArray(saved?.ids)?saved.ids.filter(id=>published.some(s=>s.id===id)).slice(0,10):[];
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
-    return json(res, 200, { skins:published.map(pub),featured:selected.length?selected:published.slice(0,9).map(s=>s.id),featuredAuto:!selected.length });
+    return json(res, 200, { skins:published.map(pub),featured:selected.length?selected:published.slice(0,10).map(s=>s.id),featuredAuto:!selected.length });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
@@ -120,13 +120,13 @@ export default async function handler(req, res) {
   const reply = s => json(res, 200, { skin: s, prices: prices(), tags: TAGS, fits: FITS });
   if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
   if (b.a === 'home-featured') {
-    const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,9):[];
+    const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,10):[];
     if(req.method==='POST'){
-      const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(x=>str(x,80)).filter(id=>live.some(s=>s.id===id)))].slice(0,9):[];
+      const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(x=>str(x,80)).filter(id=>live.some(s=>s.id===id)))].slice(0,10):[];
       await saveDoc('settings/home-featured-skins', { id:'home-featured-skins', ids, at:Date.now() }); CACHE=null;
       return json(res,200,{ok:true,ids});
     }
-    return json(res,200,{ids:valid.length?valid:live.slice(0,9).map(s=>s.id),automatic:!valid.length});
+    return json(res,200,{ids:valid.length?valid:live.slice(0,10).map(s=>s.id),automatic:!valid.length});
   }
   if (b.a === 'add') {
     const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || '')); if (!m) return json(res, 400, { error: 'Send a JPG, PNG or WebP picture' });
