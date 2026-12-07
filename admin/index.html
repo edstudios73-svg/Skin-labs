@@ -132,6 +132,7 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .tblw{overflow-x:auto;margin:0 calc(-1*16px);padding:0 16px}.tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}.tbl th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500;padding:8px 8px 8px 0;border-bottom:1px solid var(--line2)}
 .tbl td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td small{display:block;color:var(--mute);font-size:11.5px}.tbl td.ok{color:var(--g)}.tbl td.lo{color:var(--o)}
 .fb p{font-size:14px;line-height:1.55;color:#d4d4d8;margin-top:10px}.fb p:first-child{margin-top:0}.fb b{color:#fff}
+.home-featured{margin:18px 0;padding:16px;border:1px solid var(--line);background:#111;border-radius:10px}.home-feature-list{display:grid;gap:7px}.home-feature-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;background:#191918;border:1px solid #34312a;border-radius:7px}.home-feature-row img{width:42px;height:32px;object-fit:cover;border-radius:4px}.home-feature-row b{flex:1;font-size:13px}.home-feature-row .ib{min-width:36px;padding:7px}.home-feature-row .ib:disabled{opacity:.35}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -553,6 +554,8 @@ async function payoutsView() {
 
 // ---------- skins (owner only): drop in any number of pictures; the server shapes, sizes, names and prices each one ----------
 let SKS = null, SKQ = [];
+const activeHomeSkinIds=()=>{const ids=Array.isArray(SKS?.featured)?SKS.featured:[];return ids.length?ids:SKS.skins.filter(s=>s.published).slice(0,10).map(s=>s.id);};
+async function saveHomeSkinIds(ids){const r=await skPost({a:'home-featured',ids});SKS.featured=r.ids||[];SKS.featuredAuto=!SKS.featured.length;drawSkins();}
 async function skinsView() {
   view = 'skins'; app.innerHTML = `${topbar('skins')}<div class="w"><span class="lbl">Laptop skins</span><h1>Add <em>skins.</em></h1><div id="skv" class="lbl" style="margin-top:20px">Loading your skins…</div></div>`; wireTop();
   try { SKS = await api('/api/skins/', { method: 'POST', body: JSON.stringify({ a: 'list' }) }); } catch (e) { $('#skv').textContent = e.message; return; }
@@ -561,6 +564,7 @@ async function skinsView() {
 const skPrice = () => `${cedi(SKS.prices.S)} · ${cedi(SKS.prices.M)} · ${cedi(SKS.prices.L)}`;
 function skCard(s) {
   const q = { good: 'Prints sharp', ok: 'Prints fine', low: 'May print soft' }[s.quality] || '';
+  const featured=activeHomeSkinIds(),featureIndex=featured.indexOf(s.id);
   return `<div class="skc ${s.published ? 'live' : ''}" data-id="${s.id}">
     <a class="lapm" href="${esc(s.big)}" target="_blank" rel="noopener" title="Open full size"><img src="${esc(s.thumb)}" alt="${esc(s.name)}" loading="lazy"></a>
     <div class="skm"><span class="pill ${s.published ? 'paid' : 'new'}">${s.published ? '● Live in the shop' : 'Draft'}</span><span class="qual ${s.quality}" title="${s.w} × ${s.h} px · about ${s.dpi} dpi on a 17″ lid">${q} · ${s.dpi} dpi</span></div>
@@ -568,7 +572,7 @@ function skCard(s) {
     <label class="lbl">Category<select class="skt">${Object.entries(SKS.tags).map(([k, n]) => `<option value="${k}" ${k === s.tag ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div><span class="lbl">How it fits the lid${s.published ? ' · unpublish to change' : ''}</span><div class="fits">${Object.entries(SKS.fits).map(([k, n]) => `<button data-fit="${k}" class="${(s.fit === k) ? 'on' : ''}" ${s.published ? 'disabled' : ''} title="${k === 'auto' ? 'Chosen: ' + (SKS.fits[s.mode] || s.mode) : ''}">${n}${k === 'auto' && s.fit === 'auto' ? ` · ${esc((SKS.fits[s.mode] || s.mode).toLowerCase())}` : ''}</button>`).join('')}</div></div>
     <div class="skm"><span>Price by laptop size (S · M · L)</span><b style="color:var(--fg)">${skPrice()}</b></div>
-    <div class="skb">${s.published ? `<button class="ib" data-sk="unpublish">Hide</button><a class="ib" href="/#skin-${s.id}" target="_blank" rel="noopener">See in shop ↗</a>` : `<button class="ib" data-sk="publish" style="background:var(--fg);color:#000;grid-column:span 2">Publish</button>`}<a class="ib" href="/design/?skin=${s.id}" target="_blank" rel="noopener">Try in 3D ↗</a><button class="ib" data-sk="delete" style="color:var(--r);flex:0">✕</button></div></div>`;
+     <div class="skb">${s.published ? `<button class="ib" data-sk="unpublish">Hide</button><a class="ib" href="/#skin-${s.id}" target="_blank" rel="noopener">See in shop ↗</a><button class="ib" data-home-feature="${s.id}">${featureIndex>=0?`Home pick #${featureIndex+1} · Remove`:'Feature on home'}</button>` : `<button class="ib" data-sk="publish" style="background:var(--fg);color:#000;grid-column:span 2">Publish</button>`}<a class="ib" href="/design/?skin=${s.id}" target="_blank" rel="noopener">Try in 3D ↗</a><button class="ib" data-sk="delete" style="color:var(--r);flex:0">✕</button></div></div>`;
 }
 function drawSkins() {
   const box = $('#skv'); if (!box) return; const live = SKS.skins.filter(s => s.published), drafts = SKS.skins.filter(s => !s.published);
@@ -578,7 +582,8 @@ function drawSkins() {
       <div class="opts"><label class="ck"><input type="checkbox" id="skp"> Publish straight away</label><label class="ck">Category <select id="skd"><option value="">Let the system choose</option>${Object.entries(SKS.tags).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label></div>
       <div class="q" id="skq">${SKQ.map(x => `<div><span>${esc(x.f)}</span><span>${esc(x.st)}</span></div>`).join('')}</div></div>
     ${drafts.length ? `<div class="skh"><h3>Drafts · ${drafts.length} <span class="lbl">only you can see these</span></h3><button class="ib" id="pa" style="background:var(--fg);color:#000">Publish all ${drafts.length}</button></div><div class="skg">${drafts.map(skCard).join('')}</div>` : ''}
-    <div class="skh"><h3>Live in the shop · ${live.length}</h3><span class="lbl">Newest first · shown right after the Top picks</span></div>
+     <div class="home-featured"><div class="skh"><h3>Home skin wheel · ${activeHomeSkinIds().length}/10</h3><span class="lbl">${SKS.featuredAuto?'Automatic: newest skins first':'Drag order with arrows · saved to homepage'}</span></div><div class="home-feature-list">${activeHomeSkinIds().map((id,i)=>{const s=SKS.skins.find(x=>x.id===id);return s?`<div class="home-feature-row"><img src="${esc(s.thumb)}" alt=""><b>${esc(s.name)}</b><button type="button" class="ib" data-home-move="${i}" data-delta="-1" aria-label="Move ${esc(s.name)} up" ${i===0?'disabled':''}>↑</button><button type="button" class="ib" data-home-move="${i}" data-delta="1" aria-label="Move ${esc(s.name)} down" ${i===activeHomeSkinIds().length-1?'disabled':''}>↓</button><button type="button" class="ib" data-home-remove="${esc(id)}">Remove</button></div>`:'';}).join('')}</div></div>
+     <div class="skh"><h3>Live in the shop · ${live.length}</h3><span class="lbl">Tap “Feature on home” to add or remove a skin</span></div>
     ${live.length ? `<div class="skg">${live.map(skCard).join('')}</div>` : '<p class="lbl">Nothing published yet.</p>'}`;
   const drop = $('#drop'); ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -590,9 +595,12 @@ function drawSkins() {
     c.querySelector('.skn').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, name: e.target.value })).skin); toast('Renamed'); } catch (x) { toast(x.message); e.target.value = s.name; } };
     c.querySelector('.skt').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, tag: e.target.value })).skin); toast('Category saved'); } catch (x) { toast(x.message); } };
     c.querySelectorAll('[data-fit]').forEach(b => b.onclick = async () => { if (b.dataset.fit === s.fit) return; c.style.opacity = .5; try { Object.assign(s, (await skPost({ a: 'update', id: s.id, fit: b.dataset.fit })).skin); } catch (x) { toast(x.message); } drawSkins(); });
-    c.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => { const a = b.dataset.sk;
+     c.querySelectorAll('[data-home-feature]').forEach(b=>b.onclick=async()=>{const ids=[...activeHomeSkinIds()],at=ids.indexOf(s.id);if(at>=0)ids.splice(at,1);else if(ids.length<10)ids.push(s.id);else return toast('Home wheel has 10 slots. Remove one first.');b.disabled=true;try{await saveHomeSkinIds(ids);toast(at>=0?'Removed from home picks':'Added to home picks');}catch(e){toast(e.message);b.disabled=false;}});
+     c.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => { const a = b.dataset.sk;
       if (a === 'delete' && !confirm(`Delete “${s.name}”? It leaves the shop and its files are removed.`)) return;
-      b.disabled = true; try { const r = await skPost({ a, id: s.id }); if (a === 'delete') SKS.skins = SKS.skins.filter(x => x !== s); else Object.assign(s, r.skin); toast(a === 'publish' ? 'Live in the shop' : a === 'unpublish' ? 'Hidden from the shop' : 'Deleted'); } catch (x) { toast(x.message); } drawSkins(); }); });
+       b.disabled = true; try { const r = await skPost({ a, id: s.id }); if (a === 'delete') SKS.skins = SKS.skins.filter(x => x !== s); else Object.assign(s, r.skin);if(['delete','unpublish'].includes(a)&&SKS.featured)SKS.featured=SKS.featured.filter(id=>id!==s.id); toast(a === 'publish' ? 'Live in the shop' : a === 'unpublish' ? 'Hidden from the shop' : 'Deleted'); } catch (x) { toast(x.message); } drawSkins(); }); });
+  box.querySelectorAll('[data-home-remove]').forEach(b=>b.onclick=()=>saveHomeSkinIds(activeHomeSkinIds().filter(id=>id!==b.dataset.homeRemove)).catch(e=>toast(e.message)));
+  box.querySelectorAll('[data-home-move]').forEach(b=>b.onclick=()=>{const ids=[...activeHomeSkinIds()],i=+b.dataset.homeMove,j=i+(+b.dataset.delta);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];saveHomeSkinIds(ids).catch(e=>toast(e.message));});
 }
 const skPost = body => api('/api/skins/', { method: 'POST', body: JSON.stringify(body) }).catch(e => { throw new Error(/JSON|Unexpected|fetch|network|load failed/i.test(e.message) ? 'The server took too long or the connection dropped' : e.message); });
 async function skPrep(f) {   // phones send huge photos: keep up to 2600 px on the long side (sharp enough for a 17" lid), as a JPG

@@ -7,7 +7,7 @@
 // POST (owner)   {a: add | update | publish | unpublish | delete | list}
 import sharp from 'sharp';
 import { put, del, list, putPrivate, getPrivate } from './_blob.js';
-import { json, isAdmin, limited, saveDoc, loadDocs, rid } from './_lib.js';
+import { json, isAdmin, limited, saveDoc, loadDoc, loadDocs, rid } from './_lib.js';
 import PR from './_prices.js';
 
 export const TAGS = { heroes: 'Marvel & heroes', anime: 'Anime', code: 'Coding', cars: 'Cars', girly: 'Girly', street: 'Street', art: 'Art & nature' };
@@ -110,14 +110,24 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     if (!CACHE || Date.now() - CACHED > 20e3) { CACHE = await load(); CACHED = Date.now(); }
+    const published=CACHE.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),selected=Array.isArray(saved?.ids)?saved.ids.filter(id=>published.some(s=>s.id===id)).slice(0,10):[];
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
-    return json(res, 200, { skins: CACHE.skins.filter(s => s.published).map(pub) });
+    return json(res, 200, { skins:published.map(pub),featured:selected.length?selected:published.slice(0,10).map(s=>s.id),featuredAuto:!selected.length });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
   const b = req.body || {}, c = b.a === 'add' ? null : await load(), find = () => c.skins.find(s => s.id === b.id);
   const reply = s => json(res, 200, { skin: s, prices: prices(), tags: TAGS, fits: FITS });
-  if (b.a === 'list') return json(res, 200, { skins: c.skins, prices: prices(), tags: TAGS, fits: FITS });
+  if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
+  if (b.a === 'home-featured') {
+    const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,10):[];
+    if(req.method==='POST'){
+      const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(x=>str(x,80)).filter(id=>live.some(s=>s.id===id)))].slice(0,10):[];
+      await saveDoc('settings/home-featured-skins', { id:'home-featured-skins', ids, at:Date.now() }); CACHE=null;
+      return json(res,200,{ok:true,ids});
+    }
+    return json(res,200,{ids:valid.length?valid:live.slice(0,10).map(s=>s.id),automatic:!valid.length});
+  }
   if (b.a === 'add') {
     const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || '')); if (!m) return json(res, 400, { error: 'Send a JPG, PNG or WebP picture' });
     const src = Buffer.from(m[2], 'base64'); if (src.length > 4.2e6) return json(res, 413, { error: 'Picture too big' });
