@@ -896,13 +896,14 @@ function sizeForCap(ctx, weight, family, cap, sample = "0") {
 
 function paintCard(cv, card, family) {
   const w = cv.width;
-  if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#3b3b44'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
+  if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2e2e38'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
   const h = cv.height;
   const ctx = cv.getContext("2d");
   if (!ctx) return;
   const k = w / CW;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
   paintMesh(ctx, w, h, card.mesh);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textBaseline = "alphabetic";
@@ -1244,11 +1245,11 @@ void main(){
   float halfH = 0.5 * uRes.y / uUnit;
   vec3 col = render(pu, halfH, 0);
   if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
-  float aa = clamp(max(max(col.r,col.g),col.b)*1.6, 0.0, 1.0); outColor = vec4(col, aa);
+  outColor = vec4(col, 1.0);
 }`;
 
 function createGL(canvas) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: false });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
   if (!gl) return null;
   const sh = (type, src) => {
     const s = gl.createShader(type);
@@ -1795,7 +1796,7 @@ function vHome() {
   $('#g-q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   $('#g-x').onclick = () => { $('#g-q').value = ''; SHOPQ = ''; $('#g-x').hidden = true; shopGrid(); $('#g-q').focus(); };
   glassCleanup=initGlassHero(document.querySelector('#glass-backdrop-canvas'));
-  const HERO_CARDS=[{title:'Pink & Red Colour Flow',image:`skins/sk-pink-red-colour-flow-47q4-s.${IX}`},{title:'Ember & Red Graphic Pattern',image:`skins/sk-ember-red-graphic-pattern-s29t-s.${IX}`},{title:'Pink & Black Dark Artwork',image:`skins/sk-pink-black-dark-artwork-7l7t-s.${IX}`},{title:'Sky & Teal Night Artwork',image:`skins/sk-sky-teal-night-artwork-4pxh-s.${IX}`}];try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:HERO_CARDS,autoplay:true,interval:3.6667,step:2,background:'rgba(0,0,0,0)'});}catch(e){console.error('warp',e);}
+  const HERO_CARDS=[{title:'Pink & Red Colour Flow',image:`skins/sk-pink-red-colour-flow-47q4-s.${IX}`},{title:'Ember & Red Graphic Pattern',image:`skins/sk-ember-red-graphic-pattern-s29t-s.${IX}`},{title:'Pink & Black Dark Artwork',image:`skins/sk-pink-black-dark-artwork-7l7t-s.${IX}`},{title:'Sky & Teal Night Artwork',image:`skins/sk-sky-teal-night-artwork-4pxh-s.${IX}`}];try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:HERO_CARDS,autoplay:true,interval:3.6667,step:2,background:'#000000'});}catch(e){console.error('warp',e);}
   app.querySelectorAll('.skin-cosmos-actions [data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();setF(b.dataset.f);$('#explore').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
   try{homeSkinWheelCleanup=wireHomeSkinWheel();}catch(e){console.error('wheel',e);}
   app.querySelectorAll('.srow-all[data-f]').forEach(b => b.onclick = () => { setF(b.dataset.f); $('#explore').scrollIntoView({ behavior: 'smooth' }); });
