@@ -896,7 +896,7 @@ function sizeForCap(ctx, weight, family, cap, sample = "0") {
 
 function paintCard(cv, card, family) {
   const w = cv.width;
-  if (card.image) { ctx.fillStyle='#151517'; ctx.fillRect(0,0,w,h); const im=(window.IMGCACHE||{})[card.image]; if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.052)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>26)tt=tt.slice(0,25)+'…'; ctx.fillText(tt,w*.06,h*.875); } return; }
+  if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#3b3b44'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
   const h = cv.height;
   const ctx = cv.getContext("2d");
   if (!ctx) return;
