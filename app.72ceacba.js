@@ -896,6 +896,7 @@ function sizeForCap(ctx, weight, family, cap, sample = "0") {
 
 function paintCard(cv, card, family) {
   const w = cv.width;
+  if (card.image) { ctx.fillStyle='#151517'; ctx.fillRect(0,0,w,h); const im=(window.IMGCACHE||{})[card.image]; if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.052)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>26)tt=tt.slice(0,25)+'…'; ctx.fillText(tt,w*.06,h*.875); } return; }
   const h = cv.height;
   const ctx = cv.getContext("2d");
   if (!ctx) return;
@@ -1606,6 +1607,7 @@ function mountWarpCarousel(host, opt = {}) {
   }
   gls = createGL(canvas);
   if (!gls) ctx2d = canvas.getContext('2d');
+  const HIMGS=list.map(c=>c.image).filter(Boolean);if(HIMGS.length){const C=window.IMGCACHE||(window.IMGCACHE={});let pend=HIMGS.length;HIMGS.forEach(u=>{const im=new Image();im.onload=()=>{if(--pend===0){texW=0;resize();draw(performance.now()/1000);}};im.onerror=()=>{if(--pend===0){resize();draw(performance.now()/1000);}};C[u]=im;im.src=u;});}
   resize();
   const ro = new ResizeObserver(() => {
     resize();
@@ -1794,7 +1796,7 @@ function vHome() {
   $('#g-q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   $('#g-x').onclick = () => { $('#g-q').value = ''; SHOPQ = ''; $('#g-x').hidden = true; shopGrid(); $('#g-q').focus(); };
   glassCleanup=initGlassHero(document.querySelector('#glass-backdrop-canvas'));
-  try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:WARP_CAROUSEL_CARDS,autoplay:true,interval:3.6667,step:2,background:'#eceff3'});}catch(e){console.error('warp',e);}
+  const HERO_CARDS=[{title:'Pink & Red Colour Flow',image:`skins/sk-pink-red-colour-flow-47q4-s.${IX}`},{title:'Ember & Red Graphic Pattern',image:`skins/sk-ember-red-graphic-pattern-s29t-s.${IX}`},{title:'Pink & Black Dark Artwork',image:`skins/sk-pink-black-dark-artwork-7l7t-s.${IX}`},{title:'Sky & Teal Night Artwork',image:`skins/sk-sky-teal-night-artwork-4pxh-s.${IX}`}];try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:HERO_CARDS,autoplay:true,interval:3.6667,step:2,background:'#0b0b0c'});}catch(e){console.error('warp',e);}
   app.querySelectorAll('.skin-cosmos-actions [data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();setF(b.dataset.f);$('#explore').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
   try{homeSkinWheelCleanup=wireHomeSkinWheel();}catch(e){console.error('wheel',e);}
   app.querySelectorAll('.srow-all[data-f]').forEach(b => b.onclick = () => { setF(b.dataset.f); $('#explore').scrollIntoView({ behavior: 'smooth' }); });
