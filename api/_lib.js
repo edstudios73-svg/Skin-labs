@@ -115,7 +115,7 @@ export async function startPayment(o, base) {
   if (recent) return { url: recent.url, ref: recent.ref, reused: true };
   const ref = newRef(o);
   const j = await moolre('/embed/link', { type: 1, amount: o.total.toFixed(2), email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: ref, currency: 'GHS', reusable: '0', expiration_time: 60,
-    redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre`, metadata: { shop: 'Skin Labs', order: o.id, items: itemsLine(o).slice(0, 200), name: String(o.name || '').slice(0, 60) } });
+    redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre/`, metadata: { shop: 'Skin Labs', order: o.id, items: itemsLine(o).slice(0, 200), name: String(o.name || '').slice(0, 60) } });
   if (j.status != 1 || !j.data || !j.data.authorization_url) throw new Error((Array.isArray(j.message) ? j.message.join(' ') : j.message) || 'Moolre could not start the payment');
   (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url: j.data.authorization_url }); o.attempts = o.attempts.slice(-12);
   return { url: j.data.authorization_url, ref };
