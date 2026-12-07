@@ -62,7 +62,7 @@ export function newJob(o, by = 'System') {
 export async function ensureJob(o) {
   if (!o || !o.paid) return null;                       // only paid orders ever become production jobs
   const j = await loadDoc(`production/${o.id}`); if (j) return j;
-  const nj = newJob(o, 'Paystack'); await saveDoc(`production/${o.id}`, nj); return nj;
+  const nj = newJob(o, o.paid && o.paid.provider === 'moolre' ? 'Moolre' : 'Paystack'); await saveDoc(`production/${o.id}`, nj); return nj;
 }
 // the General Administrator sees that files exist and pass their checks, never where they are
 const forGeneral = j => ({ ...j, files: (j.files || []).map(({ path, url, ...f }) => f), downloads: (j.downloads || []).map(({ ip, ...d }) => d) });
