@@ -1,17 +1,17 @@
 // GET /o/<id> : the customer's order page: payment state, progress with real timestamps, what was bought, help and reviews.
-// Coming back from Paystack (?reference=...) the payment is checked with Paystack first; success is only shown once verified.
-import { findOrder, findCheckout, esc, SITE, payOn, confirmPayment, FLOW } from './_lib.js';
+// Coming back from Moolre (?reference=...) the payment is checked with Moolre first; success is only shown once verified.
+import { findOrder, findCheckout, esc, SITE, payOn, confirmPayment, FLOW, refId } from './_lib.js';
 
 const LBL = { new: 'Order received', confirmed: 'Payment confirmed', artwork: 'Preparing artwork', printing: 'Printing', qc: 'Quality check', ready: 'Ready for pickup / dispatch', 'on-the-way': 'Out for delivery', delivered: 'Delivered',
   clarify: 'We need a quick word with you', hold: 'On hold', 'failed-delivery': 'Delivery unsuccessful', cancelled: 'Cancelled', 'refund-review': 'Refund in progress', refunded: 'Refunded' };
 const NEXT = { new: 'Pay to send it to print. We WhatsApp you about delivery.', confirmed: 'We are getting your artwork ready for print.', artwork: 'Your artwork is being prepared and checked.', printing: 'Your stickers are on the printer right now.',
   qc: 'We check every sticker and cut before it leaves.', ready: 'Packed and ready. We will WhatsApp you to arrange pickup or delivery.', 'on-the-way': 'Your order is on its way. We will call when we are close.', delivered: 'Enjoy! Show us your laptop.',
   clarify: 'We have a question about your order. Check WhatsApp, or tap Chat with Skin Lab below.', hold: 'Your order is paused for now. We will message you.', 'failed-delivery': 'We could not deliver this time. We will WhatsApp you to try again.',
-  cancelled: 'This order was cancelled.', 'refund-review': 'Your refund has been sent to Paystack. It shows here as Refunded once Paystack confirms it.', refunded: 'Your refund has been processed by Paystack.' };
+  cancelled: 'This order was cancelled.', 'refund-review': 'Your refund is being sent to your Mobile Money. It shows here as Refunded once it arrives.', refunded: 'Your refund has been sent to your Mobile Money.' };
 const fmt = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
 export default async function handler(req, res) {
   const id = String(req.query.id || '').toUpperCase(), ref = String(req.query.reference || req.query.trxref || ''), tries = Math.min(9, +req.query.n || 0);
-  if (ref.startsWith(id + '-')) await confirmPayment(ref).catch(() => null);   // back from Paystack: ask Paystack, never trust the browser
+  if (refId(ref) === id) await confirmPayment(ref).catch(() => null);   // back from Moolre: ask Moolre, never trust the browser
   const f = await findOrder(id);
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
   if (!f) { const c = await findCheckout(id); if (c) return res.end(pendingPage(c.ck, ref, tries)); }
@@ -24,9 +24,9 @@ export default async function handler(req, res) {
   const closed = ['cancelled', 'refunded', 'refund-review'].includes(o.status), canPay = payOn() && !o.paid && o.total > 0 && !closed;
   if (o.paid) pay = ref ? `<div class="ok"><span class="tick">✓</span><div><b>Payment successful!</b><span>Thank you for shopping with Skin Lab. GH₵${o.paid.amount} paid${o.paid.channel === 'mobile_money' ? ' with Mobile Money' : o.paid.channel === 'card' ? ' by card' : ''}.</span></div></div>`
     : `<p class="paid">✓ Paid GH₵${o.paid.amount}${o.paid.channel === 'mobile_money' ? ' with Mobile Money' : o.paid.channel === 'card' ? ' by card' : ''} · ${fmt(o.paid.at)}</p>`;
-  else if (o.payIssue && ref) pay = `<div class="warn"><b>We could not confirm this payment</b><span>Paystack reported an amount that does not match your order. Nothing is marked paid. Please chat with us and quote ${esc(o.id)}.</span></div>`;
-  else if (ref && att && ['abandoned', 'failed', 'reversed'].includes(att.status)) pay = `<div class="warn"><b>${att.status === 'failed' ? 'Payment failed' : 'Payment not completed'}</b><span>${att.status === 'failed' ? esc(att.msg || 'Paystack could not take the payment.') + ' ' : 'The Paystack page was closed before paying. '}Nothing was charged. You can try again below.</span></div>`;
-  else if (ref && canPay) pay = tries < 6 ? `<div class="chk"><span class="spin"></span><div><b>Checking your payment…</b><span>We're confirming your transaction securely with Paystack.</span></div></div>`
+  else if (o.payIssue && ref) pay = `<div class="warn"><b>We could not confirm this payment</b><span>Moolre reported an amount that does not match your order. Nothing is marked paid. Please chat with us and quote ${esc(o.id)}.</span></div>`;
+  else if (ref && att && ['abandoned', 'failed', 'reversed'].includes(att.status)) pay = `<div class="warn"><b>${att.status === 'failed' ? 'Payment failed' : 'Payment not completed'}</b><span>${att.status === 'failed' ? esc(att.msg || 'Moolre could not take the payment.') + ' ' : 'The Moolre page was closed before paying. '}Nothing was charged. You can try again below.</span></div>`;
+  else if (ref && canPay) pay = tries < 6 ? `<div class="chk"><span class="spin"></span><div><b>Checking your payment…</b><span>We're confirming your transaction securely with Moolre.</span></div></div>`
     : `<div class="chk"><div><b>Still confirming</b><span>MoMo payments can take a minute. Tap Check again: it never charges you twice.</span></div></div><a class="btn" href="/o/${esc(o.id)}/?reference=${esc(ref)}&n=0">Check again</a>`;
   const refresh = ref && canPay && tries < 6 && !(att && ['abandoned', 'failed', 'reversed'].includes(att.status)) ? `<meta http-equiv="refresh" content="4;url=/o/${esc(o.id)}/?reference=${encodeURIComponent(ref)}&n=${tries + 1}">` : '';
   const when = s => { const h = (o.history || []).find(x => x.s === s || (s === 'confirmed' && x.s === 'paid')); return h ? fmt(h.at) : ''; };
@@ -73,7 +73,7 @@ ${pay}
 <p style="margin-top:10px;color:#cfcfcf">${esc(NEXT[o.status] || '')}</p>
 ${exc ? `<div class="exc"><b>${esc(LBL[o.status])}</b><br>${esc(NEXT[o.status] || '')}</div>` : `<ol class="tl" aria-label="Order progress">${steps}</ol>`}
 ${o.custNote ? `<div class="note"><span class="lbl">Message from Skin Lab</span><br>${esc(o.custNote)}</div>` : ''}
-${canPay ? `<button class="btn y" id="pay" type="button">Pay GH₵${o.total} securely · MoMo or card</button><p class="lbl" style="margin-top:8px">Secure payment by Paystack. Delivery is agreed with you on WhatsApp and is not included.</p>` : ''}
+${canPay ? `<button class="btn y" id="pay" type="button">Pay GH₵${o.total} securely · Mobile Money</button><p class="lbl" style="margin-top:8px">Secure payment by Moolre. Delivery is agreed with you on WhatsApp and is not included.</p>` : ''}
 ${d ? `<div class="pics">${d.sheet ? `<a href="${esc(d.sheet)}"><img src="${esc(d.sheet)}" alt="Your sticker sheet"></a>` : ''}${d.mock ? `<a href="${esc(d.mock)}"><img src="${esc(d.mock)}" alt="Your laptop design"></a>` : ''}</div>
 <p><b>${esc(d.packName || 'Your custom pack')}</b> · ${esc(d.size)} sheet · ${d.n} stickers<br><small>${esc(d.laptop)}${d.skins.length ? ` · ${esc(d.skins.join(', '))} skin${d.skinSize ? ' (' + ({ S: 'Small', M: 'Medium', L: 'Large', C: 'Custom' }[d.skinSize] || '') + ')' : ''}` : ''}</small></p>` : ''}
 ${pk && pk.sheet ? `<div class="pics"><a href="${esc(pk.sheet)}"><img src="${esc(pk.sheet)}" alt="Your singles sheet"></a></div><p><b>Your singles sheet</b> · ${esc(pk.size)} · ${pk.n} stickers</p>` : ''}
@@ -86,7 +86,7 @@ ${review}
 <a class="btn g" href="https://wa.me/?text=${encodeURIComponent(`Just got my laptop stickers from Skin Lab 🔥 Stickers from GH₵3 and a free one with every order: ${SITE}/`)}">Show your friends on WhatsApp</a>
 <a class="btn o" href="/">Back to the shop</a></div>
 <script>
-${canPay ? `document.getElementById('pay').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.textContent='Opening Paystack…';try{const r=await fetch('/api/pay/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:${JSON.stringify(o.id)}})}),j=await r.json();if(j.url)return location.href=j.url;if(j.paid)return location.reload();throw new Error(j.error)}catch(x){b.disabled=false;b.textContent='Try paying again';alert((x&&x.message)||'No connection')}};` : ''}
+${canPay ? `document.getElementById('pay').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.textContent='Opening Moolre…';try{const r=await fetch('/api/pay/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:${JSON.stringify(o.id)}})}),j=await r.json();if(j.url)return location.href=j.url;if(j.paid)return location.reload();throw new Error(j.error)}catch(x){b.disabled=false;b.textContent='Try paying again';alert((x&&x.message)||'No connection')}};` : ''}
 ${review ? `(()=>{let R=0;const st=[...document.querySelectorAll('.stars button')];st.forEach(b=>b.onclick=()=>{R=+b.dataset.r;st.forEach(x=>{const on=+x.dataset.r<=R;x.classList.toggle('on',on);x.setAttribute('aria-checked',+x.dataset.r===R)})});
 const small=f=>new Promise(ok=>{if(!f)return ok(null);const i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};i.onerror=()=>ok(null);i.src=URL.createObjectURL(f)});
 document.getElementById('rvf').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('rvm'),b=document.getElementById('rvb');if(!R){m.textContent='Pick a star rating first';return}b.disabled=true;b.textContent='Sending…';
@@ -96,14 +96,14 @@ document.getElementById('rvf').innerHTML='<p style="margin-top:12px"><b>Thank yo
 </script></body></html>`);
 }
 
-// A checkout that is not paid (yet). No order exists for the shop until Paystack confirms the payment.
+// A checkout that is not paid (yet). No order exists for the shop until Moolre confirms the payment.
 function pendingPage(ck, ref, tries) {
   const att = ref ? (ck.attempts || []).find(a => a.ref === ref) : null, st = att && att.status, failed = ['abandoned', 'failed', 'reversed'].includes(st);
   const checking = ref && !failed && st !== 'success' && tries < 6 && ck.status !== 'payment-mismatch';
-  const box = ck.status === 'payment-mismatch' ? `<div class="warn"><b>We could not confirm this payment</b><span>The amount Paystack reported does not match your cart. No order was made. Please chat with us and quote ${esc(ck.id)}.</span></div>`
-    : failed ? `<div class="warn"><b>${st === 'failed' ? 'Payment failed' : 'Payment not completed'}</b><span>${st === 'failed' ? esc(att.msg || 'Paystack could not take the payment.') + ' ' : 'The Paystack page was closed before paying. '}Nothing was charged and no order was made. You can try again.</span></div>`
-    : checking ? `<div class="chk"><span class="spin"></span><div><b>Checking your payment…</b><span>We're confirming your transaction securely with Paystack.</span></div></div>`
-    : `<div class="chk"><div><b>Waiting for payment</b><span>Your order is made as soon as Paystack confirms your payment. MoMo can take a minute.</span></div></div>`;
+  const box = ck.status === 'payment-mismatch' ? `<div class="warn"><b>We could not confirm this payment</b><span>The amount Moolre reported does not match your cart. No order was made. Please chat with us and quote ${esc(ck.id)}.</span></div>`
+    : failed ? `<div class="warn"><b>${st === 'failed' ? 'Payment failed' : 'Payment not completed'}</b><span>${st === 'failed' ? esc(att.msg || 'Moolre could not take the payment.') + ' ' : 'The Moolre page was closed before paying. '}Nothing was charged and no order was made. You can try again.</span></div>`
+    : checking ? `<div class="chk"><span class="spin"></span><div><b>Checking your payment…</b><span>We're confirming your transaction securely with Moolre.</span></div></div>`
+    : `<div class="chk"><div><b>Waiting for payment</b><span>Your order is made as soon as Moolre confirms your payment. MoMo can take a minute.</span></div></div>`;
   const items = [...(ck.packs || []).map(p => `<li><span>${esc(p.label)}</span><b>×${p.q}</b></li>`), ...(ck.design ? [`<li><span>${esc(ck.design.packName || 'Your laptop design')}${(ck.design.art || []).length ? ' · your own artwork' : ''}</span><b>×1</b></li>`] : []),
     ...((ck.singles || []).length ? [`<li><span>Single stickers</span><b>×${ck.singles.reduce((a, x) => a + x.q, 0)}</b></li>`] : [])].join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${checking ? `<meta http-equiv="refresh" content="4;url=/o/${esc(ck.id)}/?reference=${encodeURIComponent(ref)}&n=${tries + 1}">` : ''}
@@ -121,5 +121,5 @@ ul{list-style:none;padding:0;border-top:1px solid #222;margin:18px 0}li{display:
 ${ck.status === 'payment-mismatch' ? '' : `<button class="btn y" id="pay">${failed ? 'Try paying again' : `Pay GH₵${ck.total}`}</button>`}
 <a class="btn" href="/#cart">Back to my cart</a><a class="btn" href="https://wa.me/233558362423?text=${encodeURIComponent(`Hello Skin Lab, I need help paying for ${ck.id}.`)}">Chat with Skin Lab</a>
 <p class="lbl" id="m" role="status" style="margin-top:12px"></p></div>
-<script>const b=document.getElementById('pay');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='Opening Paystack…';try{const r=await fetch('/api/pay/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:${JSON.stringify(ck.id)}})}),j=await r.json();if(j.paid)return location.reload();if(j.url)return location.href=j.url;throw new Error(j.error||'Try again')}catch(e){b.disabled=false;b.textContent='Try again';document.getElementById('m').textContent=e.message}};</script></body></html>`;
+<script>const b=document.getElementById('pay');if(b)b.onclick=async()=>{b.disabled=true;b.textContent='Opening Moolre…';try{const r=await fetch('/api/pay/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:${JSON.stringify(ck.id)}})}),j=await r.json();if(j.paid)return location.reload();if(j.url)return location.href=j.url;throw new Error(j.error||'Try again')}catch(e){b.disabled=false;b.textContent='Try again';document.getElementById('m').textContent=e.message}};</script></body></html>`;
 }

@@ -1,14 +1,26 @@
 // Printer payouts: when an order is paid, the printer's cost for it (from the owner's price calculator, api/_quote.js)
-// is sent to the printer's Mobile Money through Paystack Transfers. Reference = the order number; the rest stays with the shop.
+// is sent to the printer's Mobile Money through Moolre transfers. Reference = the order number; the rest stays with the shop.
 // Money safety: off until the owner turns it on; only orders paid after that are paid automatically; every order is paid at
-// most once (a write-once lock here, and Paystack refuses a second transfer with the same reference).
+// most once (a write-once lock here, and Moolre never pays the same externalref twice).
 import { createHash } from 'crypto';
 import { put } from './_blob.js';
-import { saveDoc, loadDoc, loadDocs, findOrder, saveOrder, paystack, payOn } from './_lib.js';
+import { saveDoc, loadDoc, loadDocs, findOrder, saveOrder, moolre, payOn } from './_lib.js';
 import { settings as priceSettings, cost } from './_quote.js';
 
 const DIR = () => 'settings/payout-' + createHash('sha256').update('payout:' + (process.env.SUPABASE_SERVICE_ROLE_KEY || '')).digest('hex').slice(0, 20);
-export const NETWORKS = { MTN: 'MTN', VOD: 'Telecel (Vodafone)', ATL: 'AirtelTigo' };
+export const NETWORKS = { MTN: 'MTN', VOD: 'Telecel (Vodafone)', ATL: 'AirtelTigo (AT)' };
+const CHANNEL = { MTN: 'MTN', VOD: 'TELECEL', ATL: 'AT' };
+// Ghana Mobile Money network from the number (for refunds to the paying number)
+export const netOf = n => /^0(24|25|53|54|55|59)/.test(n) ? 'MTN' : /^0(20|50)/.test(n) ? 'VOD' : /^0(26|27|56|57)/.test(n) ? 'ATL' : 'MTN';
+const msg = j => (Array.isArray(j.message) ? j.message.join(' ') : j.message) || j.code || 'Moolre error';
+// Send Mobile Money from the Moolre wallet. Moolre never pays the same externalref twice (a repeat returns the original).
+export async function sendMoMo({ to, amount, ref, reason, network }) {
+  const j = await moolre('/open/transact/transfer', { type: 1, channel: CHANNEL[network || netOf(to)] || 'MTN', currency: 'GHS', amount: (+amount).toFixed(2), receiver: to,
+    externalref: ref, reference: String(reason).slice(0, 100), sendername: 'Skin Labs' }, true), d = j.data || {};
+  const final = j.status == 1 && /^(TR08|OBGH01|OTGH01|OM03)$/.test(j.code), tx = +d.txstatus;
+  const status = final || tx === 1 ? 'success' : (j.status == 0 && tx !== 0) || tx === 2 ? (/balance|insufficient|fund/i.test(msg(j)) ? 'waiting' : 'failed') : 'pending';
+  return { status, id: d.transactionid || '', receivername: d.receivername || '', msg: status === 'success' || status === 'pending' ? '' : msg(j), code: j.code };
+}
 export async function payoutSettings() { return (await loadDoc(DIR()).catch(() => null)) || { enabled: false }; }
 const SKIN = { S: [31, 22], M: [36, 25], L: [40, 27], C: [40, 27] }, SHEET = { A5: [14.8, 21], A4: [21, 29.7], A3: [29.7, 42], XL: [21, 29.7] };
 
@@ -33,11 +45,11 @@ export async function printerCost(o) {
   return { total, lines };
 }
 
-async function recipient(set) {   // create the printer as a Paystack transfer recipient once; reused for every payout
+async function recipient(set) {   // the printer's Mobile Money number, checked with Moolre (it returns the registered name)
   if (set.recipient && set.recipientFor === `${set.network}:${set.number}`) return set.recipient;
-  let r; try { r = await paystack('/transferrecipient', { type: 'mobile_money', name: set.name, account_number: set.number, bank_code: set.network, currency: 'GHS', description: 'Skin Lab printer' }); }
-  catch (e) { throw new Error('Paystack did not accept the printer’s Mobile Money details: ' + e.message); }
-  set.recipient = r.recipient_code; set.recipientFor = `${set.network}:${set.number}`; set.verifiedName = (r.details || {}).account_name || ''; await saveDoc(DIR(), set); return set.recipient;
+  const j = await moolre('/open/transact/validate', { type: 1, receiver: set.number, channel: CHANNEL[set.network] || 'MTN', currency: 'GHS' }, true);
+  if (j.status != 1 || !j.data) throw new Error('Moolre could not find that Mobile Money number: ' + msg(j));
+  set.recipient = `${set.network}:${set.number}`; set.recipientFor = set.recipient; set.verifiedName = String(j.data); set.verifiedFor = set.recipient; await saveDoc(DIR(), set); return set.recipient;
 }
 export async function savePayoutSettings(b, by) {
   const cur = await payoutSettings(), number = String(b.number || '').replace(/\D/g, '').replace(/^233/, '0');
@@ -45,19 +57,18 @@ export async function savePayoutSettings(b, by) {
   const set = { ...cur, name: String(b.name ?? cur.name ?? '').slice(0, 60).trim(), network: NETWORKS[b.network] ? b.network : cur.network, number: number || cur.number || '',
     enabled: !!b.enabled, by, at: Date.now() };
   if (set.enabled && !cur.enabled) set.enabledAt = Date.now();   // only orders paid from now on are paid automatically
-  if (set.name && set.network && set.number) await recipient(set);   // checks the details with Paystack straight away
-  if (set.number && set.network && (!set.verifiedName || set.verifiedFor !== `${set.network}:${set.number}`)) {   // the name the network has for this number, shown to the owner before switching on
-    const r = await paystack(`/bank/resolve?account_number=${encodeURIComponent(set.number)}&bank_code=${encodeURIComponent(set.network)}`).catch(() => null); if (r && r.account_name) { set.verifiedName = r.account_name; set.verifiedFor = `${set.network}:${set.number}`; } }
+  if (set.name && set.network && set.number) await recipient(set);   // checks the number with Moolre straight away
+  // (the registered name comes from recipient() above)
   await saveDoc(DIR(), set); return set;
 }
 
-const ref = id => `skinlab-${id.toLowerCase()}`;   // the order number, in Paystack's reference format
+const ref = id => `SkinLabs-${id}-PRINT`;   // the order number, readable in the Moolre statement
 // Pay the printer for one order. auto: only if switched on and the order was paid after that. Never twice.
 export async function payOrder(id, { manual = false, by = 'System' } = {}) {
   if (!payOn()) return { skipped: 'Payments are off' };
   const set = await payoutSettings(); if (!set.enabled && !manual) return { skipped: 'Printer payouts are off' };
   if (!set.recipient) return { skipped: 'No printer Mobile Money details yet' };
-  const f = await findOrder(id); if (!f || !f.order.paid || !f.order.paid.verifiedAt) return { skipped: 'Not a Paystack-verified paid order' };
+  const f = await findOrder(id); if (!f || !f.order.paid || !f.order.paid.verifiedAt) return { skipped: 'Not a verified paid order' };
   const o = f.order; if (['refunded', 'cancelled', 'refund-review'].includes(o.status)) return { skipped: 'Order refunded or cancelled' };
   if (!manual && (!set.enabledAt || o.paid.at < set.enabledAt)) return { skipped: 'Paid before printer payouts were switched on' };
   if (o.payout && ['sent', 'success', 'pending', 'processing'].includes(o.payout.status)) return { skipped: 'Already paid', payout: o.payout };
@@ -66,24 +77,24 @@ export async function payOrder(id, { manual = false, by = 'System' } = {}) {
   // one payout per order, however many times this runs (webhook, browser return, retries)
   try { await put(`locks/payout-${id}.json`, JSON.stringify({ at: Date.now(), by }), { access: 'public', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' }); }
   catch (e) { if (!(o.payout && ['waiting', 'failed', 'needs-otp', 'reversed'].includes(o.payout.status))) return { skipped: 'A payout for this order is already in progress' }; }
-  const n = o.payout && o.payout.code ? (o.payout.tries || 1) + 1 : (o.payout && o.payout.tries) || 1, reference = n > 1 && o.payout && o.payout.code ? `${ref(id)}-r${n}` : ref(id);   // a transfer Paystack already created keeps its reference
-  let td = null, err = ''; try { td = await paystack('/transfer', { source: 'balance', amount: Math.round(pc.total * 100), currency: 'GHS', recipient: set.recipient, reference, reason: `Skin Lab ${id} printing` }); } catch (e) { err = e.message; }
-  const st = td ? (td.status === 'otp' ? 'needs-otp' : td.status === 'success' ? 'success' : 'pending') : /balance|insufficient/i.test(err) ? 'waiting' : 'failed';
+  // a failed transfer is sent again with a new reference; anything else keeps its reference (Moolre then returns the original, never pays twice)
+  const n = o.payout && o.payout.status === 'failed' ? (o.payout.tries || 1) + 1 : (o.payout && o.payout.tries) || 1, reference = n > 1 ? `${ref(id)}-R${n}` : ref(id);
+  let r; try { r = await sendMoMo({ to: set.number, amount: pc.total, ref: reference, reason: `Skin Labs ${id} printing · ${pc.lines.map(l => l.label).join(', ')}`.slice(0, 100), network: set.network }); } catch (e) { r = { status: 'pending', msg: e.message, id: '' }; }
+  const st = r.status, td = { transfer_code: r.id };
   o.payout = { amount: pc.total, lines: pc.lines, ref: reference, tries: n, to: `${set.name} · ${NETWORKS[set.network] || set.network} ${set.number.slice(0, 3)}****${set.number.slice(-3)}`, status: st,
-    code: td ? td.transfer_code : '', msg: td ? (td.status === 'otp' ? 'Paystack asks for an OTP: turn off OTP for transfers in Paystack settings' : '') : String(err).slice(0, 200), at: Date.now(), by, profit: Math.round((o.paid.amount - pc.total - (o.paid.fees || 0)) * 100) / 100 };
+    code: td.transfer_code || '', msg: String(r.msg || '').slice(0, 200) + (/whitelist|IP/i.test(r.msg || '') ? ' (add the server IP in Moolre: API Services → Security → Whitelist IP for Disbursement)' : ''), at: Date.now(), by, profit: Math.round((o.paid.amount - pc.total - (o.paid.fees || 0)) * 100) / 100 };
   (o.history ||= []).push({ s: 'printer-payout', at: Date.now(), by, note: `GH₵${pc.total} to printer: ${st}${o.payout.msg ? ' · ' + o.payout.msg : ''}` });
   await saveOrder(f.dir, o); await saveDoc(`payouts/${id}`, { id, ...o.payout, orderAt: o.paid.at, total: o.paid.amount });
   return { payout: o.payout };
 }
-// Paystack's transfer webhooks: the final word on a payout
-export async function transferEvent(ev) {
-  const r = String((ev.data && ev.data.reference) || ''); if (!/^skinlab-sl-[2-9a-z]{5}(-r\d+)?$/.test(r)) return;
-  const id = r.slice(8, 16).toUpperCase(), f = await findOrder(id); if (!f || !f.order.payout) return;
-  const o = f.order, st = ev.event === 'transfer.success' ? 'success' : ev.event === 'transfer.failed' ? 'failed' : ev.event === 'transfer.reversed' ? 'reversed' : null; if (!st) return;
-  o.payout = { ...o.payout, status: st, doneAt: Date.now(), msg: st === 'success' ? '' : String((ev.data && ev.data.reason) || ev.event).slice(0, 200) };
-  o.history.push({ s: 'printer-payout', at: Date.now(), by: 'Paystack', note: `Printer payout ${st}` }); await saveOrder(f.dir, o);
-  await saveDoc(`payouts/${id}`, { ...(await loadDoc(`payouts/${id}`)) || {}, ...o.payout });
+// The final word on a payout that was still pending: ask Moolre's Transfer Status
+export async function checkPending(limit = 5) {
+  for (const p of (await loadDocs('payouts/')).filter(p => p.status === 'pending').slice(0, limit)) {
+    const j = await moolre('/open/transact/status', { type: 1, idtype: 1, id: p.ref }, true).catch(() => null); const tx = j && j.data ? +j.data.txstatus : -1; if (tx !== 1 && tx !== 2) continue;
+    const f = await findOrder(p.id); if (!f || !f.order.payout) continue; const o = f.order, st = tx === 1 ? 'success' : 'failed';
+    o.payout = { ...o.payout, status: st, doneAt: Date.now(), msg: st === 'success' ? '' : msg(j) }; o.history.push({ s: 'printer-payout', at: Date.now(), by: 'Moolre', note: `Printer payout ${st}` });
+    await saveOrder(f.dir, o); await saveDoc(`payouts/${p.id}`, { ...p, ...o.payout }); }
 }
-// Retry payouts that waited for the Paystack balance (called when new payments arrive and from the admin)
+// Retry payouts that waited for money in the Moolre wallet (called when new payments arrive and from the admin)
 export async function retryWaiting(limit = 5) { const ps = (await loadDocs('payouts/')).filter(p => p.status === 'waiting').slice(0, limit); for (const p of ps) await payOrder(p.id, { manual: true, by: 'System (retry)' }).catch(() => null); return ps.length; }
 export const listPayouts = () => loadDocs('payouts/');

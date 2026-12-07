@@ -1,6 +1,6 @@
 // POST /api/order : a customer checks out. The server prices the cart from its own list and saves it as a CHECKOUT
-// (checkouts/<id>-<secret>/), then starts the Paystack payment. Staff never see a checkout: the order is created in
-// orders/ only after Paystack confirms the payment (confirmPayment in _lib.js), so unpaid carts never reach the admin.
+// (checkouts/<id>-<secret>/), then starts the Moolre payment. Staff never see a checkout: the order is created in
+// orders/ only after Moolre confirms the payment (confirmPayment in _lib.js), so unpaid carts never reach the admin.
 import { put } from './_blob.js';
 import { list } from './_blob.js';
 import { catalogue } from './templates.js';
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
   const ck = { id, at: Date.now(), status: 'pending', name, phone, email, loc, note, laptop: str(b.laptop, 80), packs, singles, picks, free: fr, design, total,
     ...(clientTotal !== total ? { clientTotal } : {}), skinOnDM: false, attempts: [] };
   if (!(total > 0)) return json(res, 400, { error: 'Nothing to pay in this cart' });
-  let pay; try { pay = await startPayment(ck, baseOf(req)); } catch (e) { return json(res, 502, { error: e.message || 'Paystack is not answering, try again' }); }
+  let pay; try { pay = await startPayment(ck, baseOf(req)); } catch (e) { return json(res, 502, { error: e.message || 'Moolre is not answering, try again' }); }
   await saveCheckout(dir, ck);
   return json(res, 200, { id, total, url: pay.url, track: `${SITE}/o/${id}/` });
 }

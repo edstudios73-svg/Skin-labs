@@ -89,6 +89,14 @@
  ],
  "rewrites": [
   {
+   "source": "/api/moolre",
+   "destination": "/api/paystack"
+  },
+  {
+   "source": "/api/moolre/",
+   "destination": "/api/paystack"
+  },
+  {
    "source": "/api/skins",
    "destination": "/api/catalog?kind=skins"
   },

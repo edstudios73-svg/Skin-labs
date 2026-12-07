@@ -205,7 +205,7 @@ function list() {
   <div class="w"><span class="lbl">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span><h1>${n('todo') ? `${n('todo')} to <em>print.</em>` : 'All <em>caught up.</em>'}</h1>
     ${todo.length ? `<div class="sumbox">${Object.entries(cnt).map(([k, v]) => `<div><b>${v}</b><small>${esc(k)}${SHEET[k] ? ' sheet' : ''}</small></div>`).join('')}</div>` : ''}
     <div class="tabs" id="tabs">${TABS.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}<i>${n(k)}</i></button>`).join('')}</div>
-    ${tab === 'wait' ? '<p class="alert">These orders are not paid yet. <b>Don\'t print them</b>; they move to “To print” on their own once Paystack confirms payment.</p>' : ''}
+    ${tab === 'wait' ? '<p class="alert">These orders are not paid yet. <b>Don\'t print them</b>; they move to “To print” on their own once Moolre confirms payment.</p>' : ''}
     <div class="list">${shown.map(o => { const j = jobs(o), im = (j.find(x => x.img) || {}).img;
       return `<button class="card ${stage(o) === 'wait' ? 'wait' : ''}" data-id="${o.id}"><span class="pic" style="${im ? `background-image:url('${esc(im)}')` : ''}">${im ? '' : 'no pic'}</span>
         <span class="body"><span class="meta"><b class="nm">${esc(o.id)} · ${esc(o.name)}</b><span class="pill ${o.status}">${ST[o.status] || o.status}</span></span>

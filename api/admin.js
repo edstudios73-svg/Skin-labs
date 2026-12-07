@@ -6,9 +6,9 @@
 import { list, del } from './_blob.js';
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
-import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, paystack, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc } from './_lib.js';
+import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc } from './_lib.js';
 
-const SL = /^SL-[2-9A-Z]{5}-[a-z0-9]{4,12}$/;
+const SL = /^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/;   // a Skin Labs Moolre reference
 const str = (s, n) => String(s ?? '').trim().slice(0, n);
 export default async function handler(req, res) {
   const who = role(req); if (!who) return (limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Wrong password' }));   // easy passwords: lock a phone out after 8 wrong tries in 15 min
@@ -29,26 +29,22 @@ export default async function handler(req, res) {
       const P = await import('./_payout.js'), set = await P.payoutSettings(), list = await P.listPayouts(), orders = (await allOrders()).filter(o => o.paid && o.paid.verifiedAt && !o.payout && !['refunded', 'cancelled'].includes(o.status)).slice(0, 30);
       const todo = await Promise.all(orders.map(async o => ({ id: o.id, name: o.name, at: o.paid.at, total: o.paid.amount, cost: (await P.printerCost(o)).total })));
       return json(res, 200, { settings: { name: set.name || '', network: set.network || 'MTN', number: set.number ? set.number.slice(0, 3) + '****' + set.number.slice(-3) : '', hasNumber: !!set.number, verifiedName: set.verifiedName || '', enabled: !!set.enabled, enabledAt: set.enabledAt || null, ready: !!set.recipient },
-        networks: P.NETWORKS, payouts: list, todo, balance: await paystack('/balance').then(b => ((b || []).find(x => x.currency === 'GHS') || {}).balance / 100).catch(() => null) }); }
+        networks: P.NETWORKS, payouts: list, todo, balance: await moolre('/open/account/status', { type: 1 }, true).then(j => j.data ? +j.data.balance : null).catch(() => null) }); }
     if (q.a === 'orders') return json(res, 200, { orders: await allOrders(), push: !!process.env.VAPID_PUBLIC, pay: payOn() });
     if (q.a === 'tickets') return json(res, 200, { tickets: await loadDocs('support/') });
     if (q.a === 'reviews') return json(res, 200, { reviews: await loadDocs('reviews/') });
     if (q.a === 'payments') {
       if (!payOn()) return json(res, 200, { enabled: false, payments: [] });
       const all = q.all === '1', out = [];
-      try {
-        for (let page = 1; page <= 4; page++) {
-          const r = await fetch(`https://api.paystack.co/transaction?perPage=100&page=${page}`, { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }, signal: AbortSignal.timeout(15000) });
-          const j = await r.json(); if (!j.status) throw new Error(j.message || 'Paystack error');
-          for (const t of j.data || []) {
-            if (!all && !SL.test(t.reference || '')) continue;
-            const a = t.authorization || {}, c = t.customer || {};
-            out.push({ ref: t.reference, order: SL.test(t.reference || '') ? t.reference.slice(0, 8) : '', amount: t.amount / 100, fees: (t.fees || 0) / 100, currency: t.currency, status: t.status,
-              channel: t.channel || a.channel || '', bank: a.bank || '', last4: a.last4 || '', card: a.card_type || '', mobile: a.mobile_money_number || '',
-              email: /@customers\.skinlab\.shop$/.test(c.email || '') ? '' : c.email || '', at: t.paid_at || t.paidAt || t.created_at || t.createdAt, msg: t.gateway_response || '' });
-          }
-          if (!j.meta || page >= (j.meta.pageCount || 1)) break;
-        }
+      try {   // the Moolre wallet statement (shared with another business: only SkinLabs- references unless all=1)
+        const from = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), j = await moolre('/open/account/status', { type: 2, from, limit: '1000' }, true);
+        if (j.status != 1 && !/ST0[78]/.test(j.code || '')) throw new Error((Array.isArray(j.message) ? j.message.join(' ') : j.message) || 'Moolre error');
+        for (const t of ((j.data || {}).transactions || [])) { const r = String(t.externalref || '');
+          if (!all && !/^SkinLabs-/.test(r)) continue;
+          out.push({ ref: r, order: refId(r), amount: +t.amount || 0, fees: Math.max(0, Math.round(((+t.amount || 0) - (+t.value || +t.amount || 0)) * 100) / 100), currency: 'GHS',
+            status: t.txstatus == 1 ? 'success' : t.txstatus == 2 ? 'failed' : 'pending', channel: t.txtype == 1 ? 'mobile_money' : 'transfer', bank: '', last4: '', card: '', mobile: String(t.payer || '').replace(/^233/, '0'),
+            email: '', at: String(t.ts || '').replace(' ', 'T') + 'Z', msg: t.txtype == 1 ? 'Payment in' : 'Money out' }); }
+        out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       } catch (e) { return json(res, 502, { error: e.message }); }
       return json(res, 200, { enabled: true, payments: out });
     }
@@ -63,9 +59,9 @@ export default async function handler(req, res) {
       return json(res, 200, await P.payOrder(id, { manual: true, by })); } catch (e) { return json(res, 400, { error: e.message }); } }
   if (b.a === 'pricing') { if (who !== 'owner') return json(res, 403, { error: 'Only the owner changes costs' }); return json(res, 200, { settings: await saveSettings(b.settings || {}, by) }); }
   if (b.a === 'push-test') return json(res, 200, { result: await pushAll({ title: 'Skin Lab · test', body: 'Notifications are on. New orders will show up like this.', url: '/admin/', tag: 'test' }) });
-  if (b.a === 'sync') {   // re-check one payment with Paystack (if the webhook was missed)
+  if (b.a === 'sync') {   // re-check one payment with Moolre (if the callback was missed)
     if (!SL.test(String(b.ref || ''))) return json(res, 400, { error: 'Not a Skin Lab payment' });
-    try { const o = await confirmPayment(b.ref); return o && o.paid && o.paid.ref === b.ref ? json(res, 200, { ok: true, order: o }) : json(res, 409, { error: 'Paystack says this payment did not go through (or the amount was wrong)' }); }
+    try { const o = await confirmPayment(b.ref); return o && o.paid && o.paid.ref === b.ref ? json(res, 200, { ok: true, order: o }) : json(res, 409, { error: 'Moolre says this payment did not go through (or the amount was wrong)' }); }
     catch (e) { return json(res, 502, { error: e.message }); }
   }
   if (b.a === 'ticket' || b.a === 'review') {
@@ -91,20 +87,22 @@ export default async function handler(req, res) {
   const o = f.order; o.history ||= [];
   if (b.a === 'status') {
     const s = b.status; if (!STATUSES.includes(s)) return json(res, 400, { error: 'Unknown status' });
-    if (s === 'refunded' && o.paid && o.paid.ref) return json(res, 400, { error: 'This order was paid on Paystack: use Refund, it is marked refunded when Paystack confirms' });
+    if (s === 'refunded' && o.paid && o.paid.provider === 'moolre') return json(res, 400, { error: 'This order was paid with Moolre: use Refund, it sends the money back to the customer’s Mobile Money' });
     if (payOn() && !o.paid && FLOW.indexOf(s) > 1 && !b.force) return json(res, 409, { needConfirm: true, error: `${o.id} is not paid yet. Move it to “${s}” anyway?` });
     o.status = s; o.history.push({ s, at: Date.now(), by, ...(b.note ? { note: str(b.note, 300) } : {}) });
   } else if (b.a === 'note') {
     if (b.kind === 'customer') { o.custNote = str(b.note, 400); o.history.push({ s: 'customer-note', at: Date.now(), by }); }
     else { (o.notes ||= []).push({ t: str(b.note, 800), at: Date.now(), by }); }
-  } else if (b.a === 'refund') {
-    if (!o.paid || !o.paid.ref) return json(res, 400, { error: 'Only orders paid on Paystack can be refunded here' });
+  } else if (b.a === 'refund') {   // Moolre has no refund call: the money goes back to the number that paid, as a transfer from the wallet
+    if (!o.paid || o.paid.provider !== 'moolre') return json(res, 400, { error: 'Only orders paid with Moolre can be refunded here. Refund older Paystack orders in the Paystack dashboard' });
     if (o.refund && ['pending', 'processing', 'processed'].includes(o.refund.status)) return json(res, 409, { error: 'A refund for this order is already in progress' });
-    const amount = b.amount ? Math.min(o.paid.amount, Math.max(1, +b.amount)) : o.paid.amount;
-    try { const r = await paystack('/refund', { transaction: o.paid.ref, amount: Math.round(amount * 100), merchant_note: str(b.reason, 200) || `Skin Lab refund by ${by}` });
-      o.refund = { status: r && r.status || 'pending', amount, at: Date.now(), by, reason: str(b.reason, 200), psId: r && r.id || null };
-    } catch (e) { return json(res, 502, { error: `Paystack did not accept the refund: ${e.message}` }); }
-    o.status = 'refund-review'; o.history.push({ s: 'refund-review', at: Date.now(), by, note: `GH₵${amount} refund sent to Paystack` });
+    const amount = b.amount ? Math.min(o.paid.amount, Math.max(1, +b.amount)) : o.paid.amount, to = String(b.number || o.paid.payer || '').replace(/\D/g, '').replace(/^233/, '0');
+    if (!/^0\d{9}$/.test(to)) return json(res, 400, { error: 'No Mobile Money number for this payment: enter the number to refund to' });
+    const P = await import('./_payout.js'), r = await P.sendMoMo({ to, amount, ref: `SkinLabs-${o.id}-REFUND`, reason: `Skin Labs refund ${o.id}` }).catch(e => ({ status: 'failed', msg: e.message }));
+    if (r.status === 'failed') return json(res, 502, { error: `Moolre did not send the refund: ${r.msg || 'unknown error'}` });
+    o.refund = { status: r.status === 'success' ? 'processed' : 'pending', amount, at: Date.now(), by, reason: str(b.reason, 200), to: to.slice(0, 3) + '****' + to.slice(-3), psId: r.id || null, doneAt: r.status === 'success' ? Date.now() : undefined };
+    if (o.refund.status === 'processed') { o.status = 'refunded'; o.history.push({ s: 'refunded', at: Date.now(), by, note: `GH₵${amount} sent back to ${o.refund.to}` }); }
+    else { o.status = 'refund-review'; o.history.push({ s: 'refund-review', at: Date.now(), by, note: `GH₵${amount} refund sending to ${o.refund.to}` }); }
   } else return json(res, 400, { error: 'Unknown action' });
   await saveOrder(f.dir, o);
   return json(res, 200, { ok: true, order: o });

@@ -2,7 +2,7 @@
 import { list, put, del } from './_blob.js';
 import { timingSafeEqual } from 'crypto';
 
-// Order lifecycle. Payment is never a status staff can set: only a verified Paystack payment marks an order paid.
+// Order lifecycle. Payment is never a status staff can set: only a verified Moolre payment marks an order paid.
 export const FLOW = ['new', 'confirmed', 'artwork', 'printing', 'qc', 'ready', 'on-the-way', 'delivered'];
 export const EXCEPT = ['clarify', 'hold', 'failed-delivery', 'cancelled', 'refund-review', 'refunded'];
 export const STATUSES = [...FLOW, ...EXCEPT];
@@ -96,7 +96,7 @@ export async function allOrders(max = 400) {
   const orders = (await Promise.all(js.map(b => fetch(b.url, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)))).filter(Boolean);
   return orders.sort((a, b) => b.at - a.at);
 }
-// ---------- checkouts: a cart the customer is paying for. Never shown to staff; it only becomes an order once Paystack confirms payment ----------
+// ---------- checkouts: a cart the customer is paying for. Never shown to staff; it only becomes an order once Moolre confirms payment ----------
 // Lives at checkouts/<id>-<secret>/checkout-<time>.json. The paid order then gets the same id and secret under orders/.
 const latestCk = blobs => blobs.filter(b => /\/checkout-\d+\.json$/.test(b.pathname)).sort((a, b) => b.pathname.localeCompare(a.pathname, 'en', { numeric: true }))[0];
 export async function findCheckout(id) {
@@ -110,16 +110,16 @@ export async function saveCheckout(dir, ck) {
   await put(`${dir}/checkout-${Date.now()}.json`, JSON.stringify(ck), { access: 'public', addRandomSuffix: false, contentType: 'application/json' });
   if (old.length) await del(old.map(b => b.url)).catch(() => {});
 }
-// Start (or reuse) a Paystack payment for a checkout or a legacy unpaid order. A payment started in the last 10 minutes is reused.
+// Start (or reuse) a Moolre payment link for a checkout or an unpaid order. A link made in the last 10 minutes is reused.
 export async function startPayment(o, base) {
-  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !['failed', 'abandoned'].includes(a.status)).pop();
+  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !['failed', 'abandoned'].includes(a.status) && /^SkinLabs-/.test(a.ref)).pop();
   if (recent) return { url: recent.url, ref: recent.ref, reused: true };
-  const ref = `${o.id}-${Date.now().toString(36)}`;
-  const t = await paystack('/transaction/initialize', { email: o.email || `${o.phone}@customers.skinlab.shop`, amount: Math.round(o.total * 100), currency: 'GHS',
-    reference: ref, callback_url: `${base}/o/${o.id}/`, channels: ['mobile_money', 'card'],
-    metadata: { order: o.id, custom_fields: [{ display_name: 'Order', variable_name: 'order', value: o.id }, { display_name: 'Name', variable_name: 'name', value: o.name }] } });
-  (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url: t.authorization_url }); o.attempts = o.attempts.slice(-12);
-  return { url: t.authorization_url, ref };
+  const ref = newRef(o);
+  const j = await moolre('/embed/link', { type: 1, amount: o.total.toFixed(2), email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: ref, currency: 'GHS', reusable: '0', expiration_time: 60,
+    redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre`, metadata: { shop: 'Skin Labs', order: o.id, items: itemsLine(o).slice(0, 200), name: String(o.name || '').slice(0, 60) } });
+  if (j.status != 1 || !j.data || !j.data.authorization_url) throw new Error((Array.isArray(j.message) ? j.message.join(' ') : j.message) || 'Moolre could not start the payment');
+  (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url: j.data.authorization_url }); o.attempts = o.attempts.slice(-12);
+  return { url: j.data.authorization_url, ref };
 }
 export const baseOf = req => { const host = req.headers['x-forwarded-host'] || req.headers.host; return host && /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${/^localhost|^127\./.test(host) ? 'http' : 'https'}://${host}` : SITE; };
 // Each save is a new file (order-<time>.json): a fresh URL is never served stale by the CDN. Older versions are removed.
@@ -158,33 +158,50 @@ export async function pushAll(payload) {
   return `${sent}/${blobs.length} devices`;
 }
 
-// ---------- Paystack (Mobile Money + card). Switched on by setting PAYSTACK_SECRET_KEY in Vercel. ----------
-export const payOn = () => !!process.env.PAYSTACK_SECRET_KEY;
-export async function paystack(path, body) {
-  const r = await fetch('https://api.paystack.co' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
-  const j = await r.json().catch(() => ({})); if (!r.ok || !j.status) throw new Error(j.message || 'Paystack error ' + r.status); return j.data;
+// ---------- Moolre (Mobile Money: MTN, Telecel, AT). Switched on by MOOLRE_USER / MOOLRE_PUBKEY / MOOLRE_KEY / MOOLRE_ACCOUNT in Vercel. ----------
+export const payOn = () => !!(process.env.MOOLRE_USER && process.env.MOOLRE_PUBKEY && process.env.MOOLRE_ACCOUNT);
+export const ACCT = () => process.env.MOOLRE_ACCOUNT || '';
+// priv: the private key (balance, statements, transfers); otherwise the public key (payment links, status)
+export async function moolre(path, body, priv = false) {
+  const r = await fetch('https://api.moolre.com' + path, { method: 'POST', signal: AbortSignal.timeout(20000),
+    headers: { 'Content-Type': 'application/json', 'X-API-USER': process.env.MOOLRE_USER || '', ...(priv ? { 'X-API-KEY': process.env.MOOLRE_KEY || '' } : { 'X-API-PUBKEY': process.env.MOOLRE_PUBKEY || '' }) },
+    body: JSON.stringify({ accountnumber: ACCT(), ...body }) });
+  const j = await r.json().catch(() => ({})); if (!j || j.status === undefined) throw new Error('Moolre is not answering (' + r.status + ')'); return j;
 }
-// Ask Paystack (never the browser) whether a payment went through; if it did, mark the order paid once and tell the shop.
+export const refId = ref => (String(ref || '').match(/SL-[2-9A-Z]{5}/) || [])[0] || '';
+// the reference people see in the Moolre wallet next to every payment: SkinLabs-<order>-<what they bought>-<attempt>
+const slug = t => String(t || '').normalize('NFKD').replace(/[^\w ]+/g, ' ').trim().replace(/\s+/g, '-').slice(0, 60);
+export const itemsLine = o => [...(o.packs || []).map(p => String(p.label || p.key || '').split(' · ')[0]), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + (+x.q || 1), 0)} singles` : '',
+  o.design ? (o.design.packName || 'Custom design') : ''].filter(Boolean).join(' + ') || 'Order';
+const newRef = o => `SkinLabs-${o.id}-${slug(itemsLine(o))}-${Date.now().toString(36)}`.replace(/-+/g, '-').slice(0, 120);
+// Moolre's answer for a payment, in one shape: status success | failed | pending | abandoned (not found)
+async function verifyTx(ref) {
+  const j = await moolre('/open/transact/status', { type: 1, idtype: 1, id: ref }), d = j.data || {};
+  const st = d.txstatus === 1 ? 'success' : d.txstatus === 2 ? 'failed' : 'pending';   // 0 pending, 3 not paid yet: both keep waiting (the link expires after 60 minutes)
+  return { status: st, amount: Math.round(+d.amount * 100) || 0, currency: 'GHS', channel: 'mobile_money', id: d.transactionid || null,
+    fees: Math.max(0, Math.round((+d.amount - (+d.value || +d.amount)) * 100)) || 0, gateway_response: d.txstatus === 3 ? 'Not paid yet' : j.message || '', payer: d.payer || '' };
+}
+// Ask Moolre (never the browser) whether a payment went through; if it did, mark the order paid once and tell the shop.
 async function paidCheckout(reference, tx) {
-  const id = reference.slice(0, 8), c = await findCheckout(id); if (!c) return null;
+  const id = refId(reference), c = await findCheckout(id); if (!c) return null;
   const ck = c.ck, rec = { ref: reference, status: tx && tx.status || 'unknown', amount: tx ? tx.amount / 100 : 0, currency: tx && tx.currency || '', channel: tx && tx.channel || '', psId: tx && tx.id || null,
     fees: tx && tx.fees ? tx.fees / 100 : 0, checkedAt: Date.now(), msg: tx && tx.gateway_response || '' };
   const att = (ck.attempts ||= []).find(x => x.ref === reference); if (att) Object.assign(att, { status: rec.status, checkedAt: rec.checkedAt, msg: rec.msg });
   if (!tx || tx.status !== 'success') { ck.status = 'pending'; await saveCheckout(c.dir, ck); return null; }           // abandoned / failed / pending: no order
   if (tx.currency !== 'GHS' || rec.amount + 0.001 < ck.total) {                                                        // wrong amount: recorded on the checkout, no order
     ck.status = 'payment-mismatch'; ck.payIssue = { ...rec, expected: ck.total }; await saveCheckout(c.dir, ck);
-    await pushAll({ title: `⚠ Payment check ${id}`, body: `Paystack says ${rec.currency} ${rec.amount}, checkout is GH₵${ck.total}. No order was created.`, url: '/admin/', tag: id + '-pay' }).catch(() => {});
+    await pushAll({ title: `⚠ Payment check ${id}`, body: `Moolre says ${rec.currency} ${rec.amount}, checkout is GH₵${ck.total}. No order was created.`, url: '/admin/', tag: id + '-pay' }).catch(() => {});
     return null; }
-  // one order per checkout, however many times Paystack (or the customer's browser) reports the payment
+  // one order per checkout, however many times Moolre (or the customer's browser) reports the payment
   try { await put(`locks/paid-${id}.json`, JSON.stringify({ ref: reference, at: Date.now() }), { access: 'public', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' }); }
   catch (e) { for (let i = 0; i < 6; i++) { const f = await findOrder(id); if (f) return f.order; await new Promise(r => setTimeout(r, 500)); } return null; }
   const now = Date.now(), { attempts, status, payIssue, ...base } = ck;
-  const o = { ...base, status: 'confirmed', attempts, paid: { amount: rec.amount, ref: reference, at: now, verifiedAt: now, channel: rec.channel, currency: 'GHS', fees: rec.fees, psId: rec.psId, short: false },
-    history: [{ s: 'checkout', at: ck.at, by: 'Customer' }, { s: 'paid', at: now, by: 'Paystack' }, { s: 'confirmed', at: now, by: 'Paystack' }] };
+  const o = { ...base, status: 'confirmed', attempts, paid: { amount: rec.amount, ref: reference, at: now, verifiedAt: now, channel: rec.channel, currency: 'GHS', fees: rec.fees, psId: rec.psId, payer: tx.payer || '', provider: 'moolre', short: false },
+    history: [{ s: 'checkout', at: ck.at, by: 'Customer' }, { s: 'paid', at: now, by: 'Moolre' }, { s: 'confirmed', at: now, by: 'Moolre' }] };
   await saveOrder(c.dir.replace(/^checkouts\//, 'orders/'), o);
   ck.status = 'paid'; ck.orderAt = now; await saveCheckout(c.dir, ck);
   await import('./production.js').then(m => m.ensureJob(o).then(() => m.kickGenerate(SITE, o.id))).catch(() => null);
-  await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // the production job (and its files) start the moment payment is verified
+  await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); await m.checkPending(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // the production job (and its files) start the moment payment is verified
   const job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '', o.design ? `custom ${o.design.size || ''} pack` : '', (o.design && (o.design.art || []).length) ? 'own artwork' : ''].filter(Boolean).join(' · ');
   await pushAll({ title: `💰 New paid order ${o.id} · GH₵${rec.amount}`, body: `${o.name}${o.loc ? ' · ' + o.loc : ''} · ${rec.channel === 'mobile_money' ? 'MoMo' : rec.channel || ''}\n${job.slice(0, 120)}`, url: `/admin/#${o.id}`, tag: o.id + '-paid',
     image: (o.design && (o.design.sheet || o.design.mock)) || (o.picks && o.picks.sheet) || undefined,
@@ -192,9 +209,9 @@ async function paidCheckout(reference, tx) {
   return o;
 }
 export async function confirmPayment(reference) {
-  if (!payOn() || !/^SL-[2-9A-Z]{5}-[a-z0-9]{4,12}$/.test(reference || '')) return null;
-  const tx = await paystack('/transaction/verify/' + encodeURIComponent(reference));
-  const f = await findOrder(reference.slice(0, 8));
+  if (!payOn() || !/^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/.test(reference || '')) return null;
+  const tx = await verifyTx(reference);
+  const f = await findOrder(refId(reference));
   if (!f) return paidCheckout(reference, tx);
   const o = f.order, rec = { ref: reference, status: tx && tx.status || 'unknown', amount: tx ? tx.amount / 100 : 0, currency: tx && tx.currency || '', channel: tx && tx.channel || '', psId: tx && tx.id || null,
     fees: tx && tx.fees ? tx.fees / 100 : 0, checkedAt: Date.now(), msg: tx && tx.gateway_response || '' };
@@ -202,15 +219,15 @@ export async function confirmPayment(reference) {
   const att = (o.attempts ||= []).find(x => x.ref === reference); if (att) Object.assign(att, { status: rec.status, checkedAt: rec.checkedAt, msg: rec.msg });
   if (!tx || tx.status !== 'success') { await saveOrder(f.dir, o); return o; }        // abandoned / failed / pending: never paid
   if (tx.currency !== 'GHS' || rec.amount + 0.001 < o.total) {                          // wrong amount or currency: recorded, not paid
-    o.payIssue = { ...rec, expected: o.total }; (o.history ||= []).push({ s: 'payment-mismatch', at: Date.now(), by: 'Paystack' }); await saveOrder(f.dir, o);
-    await pushAll({ title: `⚠ Payment check ${o.id}`, body: `Paystack says ${rec.currency} ${rec.amount}, order is GH₵${o.total}. Not marked paid.`, url: `/admin/#${o.id}`, tag: o.id + '-pay' }).catch(() => {});
+    o.payIssue = { ...rec, expected: o.total }; (o.history ||= []).push({ s: 'payment-mismatch', at: Date.now(), by: 'Moolre' }); await saveOrder(f.dir, o);
+    await pushAll({ title: `⚠ Payment check ${o.id}`, body: `Moolre says ${rec.currency} ${rec.amount}, order is GH₵${o.total}. Not marked paid.`, url: `/admin/#${o.id}`, tag: o.id + '-pay' }).catch(() => {});
     return o; }
-  o.paid = { amount: rec.amount, ref: reference, at: Date.now(), verifiedAt: Date.now(), channel: rec.channel, currency: 'GHS', fees: rec.fees, psId: rec.psId, short: false };
-  delete o.payIssue; (o.history ||= []).push({ s: 'paid', at: Date.now(), by: 'Paystack' });
-  if (o.status === 'new') { o.status = 'confirmed'; o.history.push({ s: 'confirmed', at: Date.now(), by: 'Paystack' }); }
+  o.paid = { amount: rec.amount, ref: reference, at: Date.now(), verifiedAt: Date.now(), channel: rec.channel, currency: 'GHS', fees: rec.fees, psId: rec.psId, payer: tx.payer || '', provider: 'moolre', short: false };
+  delete o.payIssue; (o.history ||= []).push({ s: 'paid', at: Date.now(), by: 'Moolre' });
+  if (o.status === 'new') { o.status = 'confirmed'; o.history.push({ s: 'confirmed', at: Date.now(), by: 'Moolre' }); }
   await saveOrder(f.dir, o);
   await import('./production.js').then(m => m.ensureJob(o).then(() => m.kickGenerate(SITE, o.id))).catch(() => null);
-  await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // print files start as soon as payment is verified
+  await import('./_payout.js').then(async m => { await m.payOrder(o.id); await m.retryWaiting(3); await m.checkPending(3); }).catch(() => null);   // the printer's cost goes to the printer (if switched on)   // print files start as soon as payment is verified
   const job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '', o.design ? `custom ${o.design.size || ''} pack` : ''].filter(Boolean).join(' · ');
   await pushAll({ title: `💰 Paid GH₵${rec.amount} · ${o.id}`, body: `${o.name} · ${rec.channel === 'mobile_money' ? 'MoMo' : rec.channel || ''}`, url: `/admin/#${o.id}`, tag: o.id + '-paid',
     printer: { title: `🖨 Ready to print · ${o.id}`, body: job.slice(0, 160), url: `/printer/#${o.id}`, tag: o.id + '-print' } }).catch(() => {});

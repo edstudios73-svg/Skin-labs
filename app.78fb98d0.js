@@ -58,7 +58,7 @@ function pkOf(k) { const ks = String(k);
   const size = a5 ? 'A5' : p.size || 'A4';
   return { k, id, p, a5, size, price: a5 ? p.p5 : p.price, n: a5 ? p.a5.length : p.items.length, img: a5 ? id + '-a5' : id, label: `${p.nice} · ${SZ[size]}` }; }
 Object.keys(packs).forEach(k => { if (!(packs[k] > 0) || (!/^(skin|kb|tp|ms|dc)~/.test(String(k)) && !pkOf(k))) delete packs[k]; });   // skins are checked once the skin list is loaded
-// online payment (Paystack): on once the shop adds its key; asked once per visit
+// online payment (Moolre): on once the shop adds its key; asked once per visit
 let PAY = false; fetch('/api/pay/').then(r => r.json()).then(j => { PAY = !!j.enabled; }).catch(() => {});
 let who = store.get('sl-who', { name: '', loc: '', note: '' });
 const saveCart = () => { store.set('sl-cart', cart); store.set('sl-packs', packs); };
@@ -226,16 +226,16 @@ function openCart(focus) {
       <div class="sline"><span>Products</span><span>${CUR}${money()}</span></div>
       <div class="sline"><span>Free sticker</span><span>${(() => { const f = FREE.find(x => x.code === (dsgFree() || freeCode())); return f ? esc(f.name) + ' · FREE' : 'pick one below'; })()}</span></div>
       <div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
-      <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>${PAY ? 'Pay now' : 'Total'}</span><span>${priceTxt(money(), dsgSkins())}</span></div><div class="small"><span>${PAY ? 'Secure payment with Mobile Money or card (Paystack). Delivery is not included and is agreed with you before we send.' : 'Pay with MoMo when we confirm · delivery agreed with you'}</span></div></div>
+      <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>${PAY ? 'Pay now' : 'Total'}</span><span>${priceTxt(money(), dsgSkins())}</span></div><div class="small"><span>${PAY ? 'Secure payment with Mobile Money (Moolre). Delivery is not included and is agreed with you before we send.' : 'Pay with MoMo when we confirm · delivery agreed with you'}</span></div></div>
     <form class="ck" id="ck" novalidate>
       <div class="grp">Your details</div>
-      <ol class="steps3" aria-label="Checkout steps"><li class="on">Review</li><li class="on">Your details</li><li>Pay on Paystack</li><li>Order confirmed</li></ol>
+      <ol class="steps3" aria-label="Checkout steps"><li class="on">Review</li><li class="on">Your details</li><li>Pay on Moolre</li><li>Order confirmed</li></ol>
       <div class="fld" id="f-name"><label for="c-name">Name</label><input id="c-name" autocomplete="name" placeholder="e.g. Ama Mensah" value="${esc(who.name)}" required aria-describedby="e-name"><small class="fe" id="e-name"></small></div>
       <div class="fld" id="f-phone"><label for="c-phone">WhatsApp number</label><input id="c-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 024 123 4567" value="${esc(who.phone || '')}" required aria-describedby="e-phone"><small class="fe" id="e-phone"></small></div>
       ${PAY ? `<div class="fld"><label for="c-email">Email <span style="opacity:.6">(optional, for your receipt)</span></label><input id="c-email" type="email" inputmode="email" autocomplete="email" placeholder="e.g. ama@gmail.com" value="${esc(who.email || '')}"></div>` : ''}
       <div class="fld"><label for="c-loc">Location</label><input id="c-loc" autocomplete="address-level2" placeholder="e.g. East Legon" value="${esc(who.loc)}"></div>
       <button class="btn y" type="submit" id="c-send"${singlesShort() ? ' disabled aria-disabled="true"' : ''}>${singlesShort() ? `Add ${CUR}${singlesShort()} more to check out` : PAY && money() ? `Pay ${CUR}${money()} securely` : `Place order${money() ? ` · ${CUR}${money()}` : ''}`}</button>
-      <p class="small ckn">${PAY ? 'Secure payment by Paystack (Mobile Money or card). Your order is placed the moment your payment is confirmed.' : 'Online payment is switched off right now. Chat with us on WhatsApp and we will help you order.'}</p>
+      <p class="small ckn">${PAY ? 'Secure Mobile Money payment (MTN, Telecel, AT) by Moolre. Your order is placed the moment your payment is confirmed.' : 'Online payment is switched off right now. Chat with us on WhatsApp and we will help you order.'}</p>
     </form>
     <button class="btn o" type="button" id="c-clear">Empty cart</button>`;
   const keep = () => { who = { ...who, name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim(), loc: $('#c-loc').value.trim(), email: $('#c-email') ? $('#c-email').value.trim() : who.email || '' }; store.set('sl-who', who); };
@@ -290,9 +290,9 @@ async function placeOrder() {
   try {
     const r = await fetch('/api/order/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
     if (!r.ok || !j.id) { if (j.field) ferr(j.field === 'phone' ? 'phone' : 'name', j.error); throw new Error(j.error || 'The order could not be sent'); }
-    // nothing is ordered yet: the cart stays until Paystack confirms the payment (the order page then clears it)
+    // nothing is ordered yet: the cart stays until Moolre confirms the payment (the order page then clears it)
     store.set('sl-pending', { id: j.id, at: Date.now(), total: j.total, last: { packs: { ...packs }, cart: { ...cart }, at: Date.now() } });
-    btn.textContent = 'Opening Paystack…'; location.href = j.url;
+    btn.textContent = 'Opening Moolre…'; location.href = j.url;
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Try again';
     const f = $('#ckfail') || Object.assign(document.createElement('div'), { id: 'ckfail', className: 'ckfail' }); btn.after(f);
@@ -312,7 +312,7 @@ function reorder() { const l = store.get('sl-last', null); if (!l) return; cart 
   Object.entries(l.cart || {}).forEach(([c, q]) => { if (CODE[c]) cart[c] = q; }); Object.entries(l.packs || {}).forEach(([k, q]) => { if (pkOf(k)) packs[k] = q; });
   saveCart(); updBar(); openCart(); }
 // one tap: everything picked goes to WhatsApp as one message; the cart is still there to change amounts
-// Buy now: just this one product (+ the free sticker) -> Paystack -> back to the order page. The cart is left as it is.
+// Buy now: just this one product (+ the free sticker) -> Moolre -> back to the order page. The cart is left as it is.
 function buyNow(k) {
   if (!PAY) return orderNow([[k, 1]], []);
   const o = pkOf(k); if (!o) return;
@@ -330,7 +330,7 @@ function buyNow(k) {
         <div class="sline"><span>Free sticker</span><span id="qb-fn">${(() => { const f = FREE.find(x => x.code === freeCode()); return f ? esc(f.name) + ' · FREE' : '–'; })()}</span></div><div class="sline"><span>Delivery</span><span>to be confirmed on WhatsApp</span></div>
         <div class="big" style="border:0;padding:0;margin:6px 0 0"><span>Pay now</span><span>${CUR}${o.price}</span></div></div>
       <button class="btn y" type="submit" id="qb-go">Pay ${CUR}${o.price} securely</button>
-      <p class="small ckn">You'll pay on Paystack, then come straight back here to see your order. We WhatsApp you about delivery.</p></form></div>`;
+      <p class="small ckn">You'll pay on Moolre, then come straight back here to see your order. We WhatsApp you about delivery.</p></form></div>`;
   $('#qb-x').onclick = () => box.hidden = true;
   if ($('#qb-fr')) $('#qb-fr').onclick = e => { const b = e.target.closest('[data-free]'); if (!b) return; pickFree(b.dataset.free, true); box.querySelectorAll('#qb-fr .fc').forEach(x => x.classList.toggle('on', x.dataset.free === freeCode())); const f = FREE.find(x => x.code === freeCode()); if ($('#qb-fn')) $('#qb-fn').textContent = f ? f.name + ' · FREE' : '–'; };
   $('#qb-f').onsubmit = async e => { e.preventDefault();
@@ -339,7 +339,7 @@ function buyNow(k) {
     qerr('name'); qerr('phone');
     if (!who.name || who.name.length < 2) { qerr('name', 'Add your name so we know whose order it is'); $('#q-name').focus(); return; }
     if (!phoneOk(who.phone || '')) { qerr('phone', 'Use a WhatsApp number like 024 123 4567'); $('#q-phone').focus(); return; }
-    const btn = $('#qb-go'); btn.disabled = true; btn.textContent = 'Opening Paystack…';
+    const btn = $('#qb-go'); btn.disabled = true; btn.textContent = 'Opening Moolre…';
     const fc = freeCode(), fx = FREE.find(f => f.code === fc);
     const body = { name: who.name, phone: phoneIntl(who.phone), email: who.email || '', loc: who.loc, total: o.price, laptop: (myLap() || {}).n || '',
       packs: [{ key: k, label: (o.skin || o.decal) ? `${o.label} (${o.fit})` : `${o.p.nice} · ${SZ[o.size]}`, size: o.size, n: o.n, q: 1, price: o.price }], singles: [],
@@ -1402,10 +1402,10 @@ function alsoLike(title, list) { return list.length ? `<section class="also"><di
 
 // ---------- help centre + support tickets ----------
 const HELP = [
-  ['Ordering', [['How do I order?', 'Tap Buy now on any pack or skin (or add a few things to your cart), pick your free sticker, add your name, WhatsApp number and location, and pay on Paystack. You come straight back to your order page.'],
+  ['Ordering', [['How do I order?', 'Tap Buy now on any pack or skin (or add a few things to your cart), pick your free sticker, add your name, WhatsApp number and location, and pay on Moolre. You come straight back to your order page.'],
     ['Can I pick single stickers?', `Yes. Open any pack, tap the stickers you like (${CUR}${PRICE} each) and check out. We lay them out on one Skin Lab sheet for you.`],
     ['Can I design my own laptop?', 'Yes. In Design, pick your laptop model, then place skins and stickers on the lid, keyboard area and bottom at real size. Add it to the cart when you like it.']]],
-  ['Payments', [['How do I pay?', 'Online with Paystack: Mobile Money (MTN, Telecel, AirtelTigo) or a bank card. Your payment is checked with Paystack before anything is printed.'],
+  ['Payments', [['How do I pay?', 'Online with Moolre: Mobile Money (MTN, Telecel, AT). Your payment is checked with Moolre before anything is printed.'],
     ['I paid but the page says not paid', 'MoMo can take a minute. Open your order page and tap Check again: it never charges you twice. Still stuck? Report a problem below with your order number.'],
     ['Is delivery included?', 'No. You pay for the products online. Delivery or pickup is agreed with you on WhatsApp, and any delivery cost is told to you before we send.']]],
   ['Sizes & products', [['How big are the stickers?', 'Singles are about 5.5 cm. On sheets they are 2.5 to 7.5 cm. A5 is a small sheet, A4 a big sheet, A3 a pick & mix of about 84, and XL is one 18 cm centrepiece for your lid.'],

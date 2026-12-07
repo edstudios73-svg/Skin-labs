@@ -145,7 +145,7 @@ const FLOW = ['new', 'confirmed', 'artwork', 'printing', 'qc', 'ready', 'on-the-
 const EXC = ['clarify', 'hold', 'failed-delivery', 'cancelled', 'refund-review', 'refunded'];
 const ST = { new: 'New', confirmed: 'Confirmed', artwork: 'Artwork', printing: 'Printing', qc: 'Quality check', ready: 'Ready', 'on-the-way': 'Out for delivery', delivered: 'Delivered',
   clarify: 'Needs clarification', hold: 'On hold', 'failed-delivery': 'Delivery failed', cancelled: 'Cancelled', 'refund-review': 'Refund in progress', refunded: 'Refunded',
-  paid: 'Paid (Paystack)', 'payment-mismatch': 'Payment mismatch', 'customer-note': 'Customer note updated', 'refund-failed': 'Refund failed' };
+  paid: 'Paid (Moolre)', 'payment-mismatch': 'Payment mismatch', 'customer-note': 'Customer note updated', 'refund-failed': 'Refund failed' };
 const STAGE = { todo: ['new'], prod: ['confirmed', 'artwork', 'printing', 'qc'], ship: ['ready', 'on-the-way'], done: ['delivered'], issues: ['clarify', 'hold', 'failed-delivery', 'refund-review'], closed: ['cancelled', 'refunded'] };
 let ROLE = 'owner', view = 'orders', orders = [], filter = 'todo', payFilter = '', q = '', PAYON = false, seen = new Set(JSON.parse(ls('sl-admin-seen') || '[]')), timer = 0, tickets = null, reviews = null;
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
@@ -237,7 +237,7 @@ function list() {
       : `<div class="empty">${orders.length ? 'Nothing here right now.' : 'No orders yet. They land here the moment a customer orders.'}</div>`}</div>
   </div>`;
   notifCard(); wireTop();
-  $('#csv').onclick = () => { const qq = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Order', 'Date', 'Status', 'Name', 'WhatsApp', 'Location', 'Items', 'Free sticker', 'Total GHS', 'Paid GHS', 'Paystack ref', 'Paid at']];
+  $('#csv').onclick = () => { const qq = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Order', 'Date', 'Status', 'Name', 'WhatsApp', 'Location', 'Items', 'Free sticker', 'Total GHS', 'Paid GHS', 'Moolre ref', 'Paid at']];
     orders.forEach(o => rows.push([o.id, new Date(o.at).toISOString().slice(0, 16).replace('T', ' '), ST[o.status], o.name, '+' + o.phone, o.loc, what(o), o.free ? o.free.code : '', o.total, o.paid ? o.paid.amount : '', o.paid ? o.paid.ref : '', o.paid ? new Date(o.paid.at).toISOString().slice(0, 16).replace('T', ' ') : '']));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(qq).join(',')).join('\n')], { type: 'text/csv' })); a.download = `skin-lab-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); toast('Downloaded'); };
   $('#tabs').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; list(); } };
@@ -260,8 +260,8 @@ const MSG = {
   hold: o => `Hi ${first(o.name)}, your Skin Lab order ${o.id} is on hold for now: `,
   'failed-delivery': o => `Hi ${first(o.name)}, we couldn't deliver your order ${o.id} today. When is a good time to try again?`,
   cancelled: o => `Hi ${first(o.name)}, about your Skin Lab order ${o.id}: `,
-  'refund-review': o => `Hi ${first(o.name)}, we've sent your refund for order ${o.id} to Paystack. It usually reaches you in a few working days.`,
-  refunded: o => `Hi ${first(o.name)}, Paystack has processed the refund for your order ${o.id}.`,
+  'refund-review': o => `Hi ${first(o.name)}, we're sending your refund for order ${o.id} to your Mobile Money. It usually reaches you in a few working days.`,
+  refunded: o => `Hi ${first(o.name)}, your refund for order ${o.id} has been sent to your Mobile Money.`,
 };
 // ---------- one order ----------
 function open(id) {
@@ -269,10 +269,10 @@ function open(id) {
   if (!seen.has(id)) { seen.add(id); ls('sl-admin-seen', JSON.stringify([...seen].slice(-800))); }
   const d = o.design, nextS = FLOW[FLOW.indexOf(o.status) + 1] || o.status, at = FLOW.indexOf(o.status);
   const printList = [...(d ? (d.layout || []) : []), ...(o.picks ? (o.picks.layout || []) : [])].map(l => `${l.c}  ${(Math.max(l.w, l.h) / 10).toFixed(1)} cm`).join('\n');
-  const pay = o.paid ? `<div class="payst"><span class="pill paid">✓ Paid</span><div><div class="big">${cedi(o.paid.amount)}</div><p class="lbl">${o.paid.restored && !o.paid.verifiedAt ? `Restored by owner · ${when(o.paid.at)} · not verified by Paystack</p><p class="note" style="margin-top:8px">Order from before the move to the new system. Collect any unpaid balance at pickup.` : `${o.paid.channel === 'mobile_money' ? 'Mobile Money' : esc(o.paid.channel || 'Paystack')} · ${when(o.paid.verifiedAt || o.paid.at)} · verified with Paystack`}</p>${o.paid.restored && !o.paid.verifiedAt ? '' : `<p class="lbl">${esc(o.paid.ref)}${o.paid.fees ? ` · fee ${cedi(o.paid.fees)}` : ''}</p>`}</div></div>
-      ${o.paid.restored && !o.paid.verifiedAt ? '' : o.refund ? `<p class="note">Refund ${esc(o.refund.status)} · ${cedi(o.refund.amount)} · by ${esc(o.refund.by || '')} ${when(o.refund.at)}${o.refund.reason ? `<small>${esc(o.refund.reason)}</small>` : ''}</p>` : `<button class="ib bad" id="rf" style="margin-top:10px">Refund via Paystack…</button>`}`
-    : `<div class="payst"><span class="pill unpaid">${o.payIssue ? '⚠ Payment mismatch' : 'Not paid'}</span><div><div class="big">${cedi(o.total)}</div><p class="lbl">${PAYON ? 'Only a verified Paystack payment marks this paid' : 'Payments are off'}</p></div></div>
-      ${o.payIssue ? `<p class="note">Paystack reported ${esc(o.payIssue.currency)} ${o.payIssue.amount} for ${esc(o.payIssue.ref)}, order total ${cedi(o.payIssue.expected)}. Not marked paid.</p>` : ''}
+  const pay = o.paid ? `<div class="payst"><span class="pill paid">✓ Paid</span><div><div class="big">${cedi(o.paid.amount)}</div><p class="lbl">${o.paid.restored && !o.paid.verifiedAt ? `Restored by owner · ${when(o.paid.at)} · not verified by Moolre</p><p class="note" style="margin-top:8px">Order from before the move to the new system. Collect any unpaid balance at pickup.` : `${o.paid.channel === 'mobile_money' ? 'Mobile Money' : esc(o.paid.channel || 'Moolre')} · ${when(o.paid.verifiedAt || o.paid.at)} · verified with Moolre`}</p>${o.paid.restored && !o.paid.verifiedAt ? '' : `<p class="lbl">${esc(o.paid.ref)}${o.paid.fees ? ` · fee ${cedi(o.paid.fees)}` : ''}</p>`}</div></div>
+      ${o.paid.restored && !o.paid.verifiedAt ? '' : o.refund ? `<p class="note">Refund ${esc(o.refund.status)} · ${cedi(o.refund.amount)} · by ${esc(o.refund.by || '')} ${when(o.refund.at)}${o.refund.reason ? `<small>${esc(o.refund.reason)}</small>` : ''}</p>` : `<button class="ib bad" id="rf" style="margin-top:10px">Refund via Moolre…</button>`}`
+    : `<div class="payst"><span class="pill unpaid">${o.payIssue ? '⚠ Payment mismatch' : 'Not paid'}</span><div><div class="big">${cedi(o.total)}</div><p class="lbl">${PAYON ? 'Only a verified Moolre payment marks this paid' : 'Payments are off'}</p></div></div>
+      ${o.payIssue ? `<p class="note">Moolre reported ${esc(o.payIssue.currency)} ${o.payIssue.amount} for ${esc(o.payIssue.ref)}, order total ${cedi(o.payIssue.expected)}. Not marked paid.</p>` : ''}
       ${(o.attempts || []).length ? `<div class="rows" style="margin-top:8px">${o.attempts.slice().reverse().map(a => `<div><span>${esc(a.ref)}<br><small>${when(a.at)}${a.msg ? ' · ' + esc(a.msg) : ''}</small></span><span class="pill ${a.status === 'success' ? 'paid' : a.status}">${esc(a.status)}</span></div>`).join('')}</div>` : ''}`;
   const imgOf = c => /^XQV-/.test(c) ? `/free/${c}.webp` : `/hd/${c}.avif`, heroes = [], seenSrc = new Set(), addHero = (src, cap) => { if (src && !seenSrc.has(src)) { seenSrc.add(src); heroes.push({ src, cap }); } };
   if (o.picks && o.picks.sheet) addHero(o.picks.sheet, `${o.picks.title || 'Single stickers'} · ${o.picks.size} sheet · ${o.picks.n} stickers${o.picks.scaled ? ' · scaled' : ''}`);
@@ -323,12 +323,12 @@ function open(id) {
   [$('#st'), $('#st2')].forEach(el => el.onclick = e => { const b = e.target.closest('[data-s]'); if (b && b.dataset.s !== o.status) { b.textContent = '…'; setStatus(b.dataset.s); } });
   $('#cns').onclick = async () => { try { reopen(await post('note', { id: o.id, kind: 'customer', note: $('#cn').value })); toast('Shown on their order page'); } catch (x) { toast(x.message); } };
   $('#ins').onclick = async () => { const t = $('#inn').value.trim(); if (!t) return; try { reopen(await post('note', { id: o.id, kind: 'internal', note: t })); toast('Note added'); } catch (x) { toast(x.message); } };
-  if ($('#rf')) $('#rf').onclick = async () => { const amt = prompt(`Refund how much? (max ${o.paid.amount})`, o.paid.amount); if (amt === null) return; const reason = prompt('Reason (the customer may see this on Paystack)', 'Order cancelled'); if (reason === null) return;
-    if (!confirm(`Refund GH₵${amt} to ${o.name} through Paystack? It is marked Refunded only when Paystack confirms.`)) return;
-    try { reopen(await post('refund', { id: o.id, amount: +amt, reason })); toast('Refund sent to Paystack'); } catch (x) { toast(x.message); } };
+  if ($('#rf')) $('#rf').onclick = async () => { const amt = prompt(`Refund how much? (max ${o.paid.amount})`, o.paid.amount); if (amt === null) return; const reason = prompt('Reason (the customer may see this on Moolre)', 'Order cancelled'); if (reason === null) return;
+    if (!confirm(`Refund GH₵${amt} to ${o.name} to the Mobile Money number that paid? It is sent from your Moolre wallet straight away.`)) return;
+    try { reopen(await post('refund', { id: o.id, amount: +amt, reason })); toast('Refund sent'); } catch (x) { toast(x.message); } };
 }
 
-// ---------- payments (from Paystack) ----------
+// ---------- payments (from Moolre) ----------
 let pays = null, payF = 'success', payAll = false;
 const PST = { success: 'Paid', abandoned: 'Not completed', failed: 'Failed', reversed: 'Refunded', ongoing: 'In progress', pending: 'Pending', processing: 'Processing', queued: 'Queued' };
 const items = o => !o ? [] : [...(o.design ? [`${o.design.packName || 'Custom pack'} · ${o.design.size || ''} · ${o.design.n} stickers${o.design.skinSize ? ` + ${({ S: 'Small', M: 'Medium', L: 'Large', C: 'Custom' })[o.design.skinSize]} skin` : ''}`] : []),
@@ -336,14 +336,14 @@ const items = o => !o ? [] : [...(o.design ? [`${o.design.packName || 'Custom pa
 const how = t => t.channel === 'mobile_money' ? `${t.bank ? t.bank.toUpperCase() + ' ' : ''}MoMo${t.mobile ? ' · ' + t.mobile : ''}` : t.channel === 'card' ? `${(t.card || 'Card').trim()}${t.last4 ? ' ••' + t.last4 : ''}${t.bank ? ' · ' + t.bank : ''}` : t.channel || '';
 async function payments(refresh) {
   view = 'payments';
-  if (!pays || refresh) { app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Paystack</span><h1>Payments<em>.</em></h1><p class="lbl" style="margin-top:20px" id="pl">Loading payments from Paystack…</p></div>`; wireTop();
-    try { const j = await api('/api/admin/?a=payments' + (payAll ? '&all=1' : '')); if (!j.enabled) { $('#pl').textContent = 'Online payments are off: the Paystack key is not set.'; return; } pays = j.payments; }
+  if (!pays || refresh) { app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre</span><h1>Payments<em>.</em></h1><p class="lbl" style="margin-top:20px" id="pl">Loading payments from Moolre…</p></div>`; wireTop();
+    try { const j = await api('/api/admin/?a=payments' + (payAll ? '&all=1' : '')); if (!j.enabled) { $('#pl').textContent = 'Online payments are off: the Moolre key is not set.'; return; } pays = j.payments; }
     catch (e) { $('#pl').textContent = e.message; return; } }
   const ok = pays.filter(t => t.status === 'success'), now = Date.now(), sum = a => a.reduce((x, t) => x + t.amount, 0), fee = a => a.reduce((x, t) => x + t.fees, 0);
   const td = ok.filter(t => new Date(t.at).toDateString() === new Date().toDateString()), wk = ok.filter(t => now - new Date(t.at) < 7 * 864e5), mo = ok.filter(t => new Date(t.at).getMonth() === new Date().getMonth() && new Date(t.at).getFullYear() === new Date().getFullYear());
   const byId = Object.fromEntries(orders.map(o => [o.id, o])), cnt = { success: ok.length, other: pays.length - ok.length, all: pays.length };
   const show = pays.filter(t => payF === 'all' || (payF === 'success' ? t.status === 'success' : t.status !== 'success'));
-  app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Paystack · ${payAll ? 'all projects' : 'Skin Lab only'}</span><h1>Payments<em>.</em></h1>
+  app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre · ${payAll ? 'all projects' : 'Skin Lab only'}</span><h1>Payments<em>.</em></h1>
     <div class="kpis"><div class="kpi g"><span class="lbl">Today</span><b>${cedi(sum(td))}</b></div><div class="kpi"><span class="lbl">7 days</span><b>${cedi(sum(wk))}</b></div><div class="kpi"><span class="lbl">This month</span><b>${cedi(sum(mo))}</b></div><div class="kpi"><span class="lbl">All paid</span><b>${cedi(sum(ok))}</b><small>${ok.length} payments · fees ${cedi(fee(ok))} · you keep ${cedi(sum(ok) - fee(ok))}</small></div></div>
     <div class="tabs" id="ptabs">${[['success', 'Paid', cnt.success], ['other', 'Not completed', cnt.other], ['all', 'All', cnt.all]].map(([k, n, c]) => `<button class="${k === payF ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('')}</div>
     <div class="pbar"><button class="ib" id="prf">↻ Refresh</button><button class="ib" id="pcsv">Download (CSV)</button><label class="lbl"><input type="checkbox" id="pall" ${payAll ? 'checked' : ''}> Show my other projects</label></div>
@@ -356,11 +356,11 @@ async function payments(refresh) {
   wireTop();
   $('#ptabs').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { payF = b.dataset.f; payments(); } };
   $('#prf').onclick = () => payments(true); $('#pall').onchange = e => { payAll = e.target.checked; payments(true); };
-  $('#pcsv').onclick = () => { const qq = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Date', 'Reference', 'Order', 'Status', 'Amount GHS', 'Paystack fee', 'You keep', 'Paid with', 'Customer', 'WhatsApp', 'Products']];
+  $('#pcsv').onclick = () => { const qq = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Date', 'Reference', 'Order', 'Status', 'Amount GHS', 'Moolre fee', 'You keep', 'Paid with', 'Customer', 'WhatsApp', 'Products']];
     show.forEach(t => { const o = byId[t.order]; rows.push([new Date(t.at).toISOString().slice(0, 16).replace('T', ' '), t.ref, t.order, PST[t.status] || t.status, t.amount, t.fees, t.amount - t.fees, how(t), o ? o.name : '', o ? '+' + o.phone : '', items(o).join(' | ')]); });
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(qq).join(',')).join('\n')], { type: 'text/csv' })); a.download = `skin-lab-payments-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); toast('Downloaded'); };
   app.querySelectorAll('[data-open]').forEach(b => b.onclick = () => open(b.dataset.open));
-  app.querySelectorAll('[data-sync]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Checking with Paystack…';
+  app.querySelectorAll('[data-sync]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Checking with Moolre…';
     try { await post('sync', { ref: b.dataset.sync }); toast('Order marked paid'); await load(); payments(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Mark order paid'; } });
 }
 
@@ -509,25 +509,25 @@ function drawStickers() {
   box.querySelectorAll('[data-sheet]').forEach(b => b.onclick = async () => { const p = drops.find(x => x.id === b.dataset.sheet); b.textContent = 'Making…'; try { const sh = await makeSheet(p); await api('/api/catalog/', { method: 'POST', body: JSON.stringify({ action: 'sheet', packId: p.id, img: sh.img, w: sh.w, h: sh.h }) }); toast('Sheet updated'); stickers(); } catch (x) { toast(x.message); b.textContent = 'Remake sheet'; } });
 }
 
-// ---------- printer payouts (owner only): each paid order's printer cost goes to the printer's Mobile Money via Paystack ----------
+// ---------- printer payouts (owner only): each paid order's printer cost goes to the printer's Mobile Money via Moolre ----------
 const PAYOUT_ST = { success: ['paid', '✓ Sent'], pending: ['new', 'Sending'], processing: ['new', 'Sending'], waiting: ['unpaid', 'Waiting for balance'], failed: ['unpaid', 'Failed'], reversed: ['unpaid', 'Reversed'], 'needs-otp': ['unpaid', 'Needs OTP off'] };
 async function payoutsView() {
-  view = 'payouts'; app.innerHTML = `${topbar('payouts')}<div class="w"><span class="lbl">Paystack transfers</span><h1>Printer <em>pay.</em></h1><div id="po" class="lbl" style="margin-top:20px">Loading…</div></div>`; wireTop();
+  view = 'payouts'; app.innerHTML = `${topbar('payouts')}<div class="w"><span class="lbl">Moolre transfers</span><h1>Printer <em>pay.</em></h1><div id="po" class="lbl" style="margin-top:20px">Loading…</div></div>`; wireTop();
   let d; try { d = await api('/api/admin/?a=payouts'); } catch (e) { $('#po').textContent = e.message; return; }
   const st = d.settings, sent = d.payouts.filter(p => p.status === 'success'), owed = d.payouts.filter(p => ['waiting', 'failed', 'needs-otp', 'reversed'].includes(p.status));
   const sum = a => a.reduce((x, p) => x + (+p.amount || 0), 0), prof = a => a.reduce((x, p) => x + (+p.profit || 0), 0);
   $('#po').className = ''; $('#po').innerHTML = `
-    <p class="sub" style="max-width:70ch">For every paid order, the printer’s cost from your <a href="#pricing" style="color:#fff">price calculator</a> is sent to his Mobile Money through Paystack, with the order number as the reference (“Skin Lab SL-XXXXX printing”). The rest stays with you.</p>
+    <p class="sub" style="max-width:70ch">For every paid order, the printer’s cost from your <a href="#pricing" style="color:#fff">price calculator</a> is sent to his Mobile Money through Moolre, with the order number as the reference (“Skin Lab SL-XXXXX printing”). The rest stays with you.</p>
     <div class="kpis"><div class="kpi g"><span class="lbl">Sent to printer</span><b>${cedi(sum(sent))}</b><small>${sent.length} order${sent.length === 1 ? '' : 's'}</small></div>
-      <div class="kpi"><span class="lbl">Your profit on those</span><b>${cedi(prof(sent))}</b><small>after printer and Paystack fee</small></div>
+      <div class="kpi"><span class="lbl">Your profit on those</span><b>${cedi(prof(sent))}</b><small>after printer and Moolre fee</small></div>
       <div class="kpi ${owed.length ? 'r' : ''}"><span class="lbl">Not sent yet</span><b>${cedi(sum(owed))}</b><small>${owed.length} waiting or failed</small></div>
-      <div class="kpi ${d.balance === 0 ? 'y' : ''}"><span class="lbl">Paystack balance</span><b>${d.balance == null ? '–' : cedi(d.balance)}</b><small>transfers are paid from this</small></div></div>
-    ${d.balance === 0 ? `<div class="alert" style="display:block;margin-top:12px"><b>Your Paystack balance is GH₵0.</b> Customer payments go straight to your bank, so there is nothing to pay the printer from. In Paystack: <b>Settings → Payouts</b> (settlement) choose to keep payments in your <b>Paystack balance</b>, or top up the balance. Payouts wait until there is money, then send by themselves.</div>` : ''}
+      <div class="kpi ${d.balance === 0 ? 'y' : ''}"><span class="lbl">Moolre balance</span><b>${d.balance == null ? '–' : cedi(d.balance)}</b><small>transfers are paid from this</small></div></div>
+    ${d.balance === 0 ? `<div class="alert" style="display:block;margin-top:12px"><b>Your Moolre wallet is at GH₵0.</b> Customer payments land in the wallet, so payouts go out as soon as orders are paid. Payouts that find no money wait, then send by themselves.</div>` : ''}
     <div class="panel" style="margin-top:16px;max-width:620px"><h2>Printer’s Mobile Money</h2>
       <div style="display:grid;gap:10px"><label class="lbl">Name on the MoMo account<input id="pn2" class="pin" value="${esc(st.name)}" placeholder="e.g. Michael ..." maxlength="60"></label>
         <label class="lbl">Network<select id="pnet">${Object.entries(d.networks).map(([k, n]) => `<option value="${k}" ${k === st.network ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="lbl">Mobile Money number<input id="pnum" class="pin" inputmode="numeric" placeholder="${st.hasNumber ? 'saved: ' + esc(st.number) + ' (type to change)' : '024 123 4567'}"></label>
-        ${st.verifiedName ? `<p class="note">Paystack says this number belongs to <b>${esc(st.verifiedName)}</b>.</p>` : ''}
+        ${st.verifiedName ? `<p class="note">Moolre says this number belongs to <b>${esc(st.verifiedName)}</b>.</p>` : ''}
         <label class="ck" style="font-size:15px"><input type="checkbox" id="pon" ${st.enabled ? 'checked' : ''}> Pay the printer automatically for every new paid order</label>
         ${st.enabledAt ? `<p class="lbl">On since ${when(st.enabledAt)}. Earlier orders: use “Pay printer” below.</p>` : ''}
         <button class="btn" id="psave" style="background:var(--fg);color:#000">Save</button></div></div>
@@ -535,8 +535,8 @@ async function payoutsView() {
       return `<div><span><b>${esc(p.id)}</b> · ${cedi(p.amount)} to ${esc(p.to || 'printer')}<br><small>${when(p.at)} · ref ${esc(p.ref)}${p.msg ? ' · ' + esc(p.msg) : ''}${p.lines ? ' · ' + esc(p.lines.map(l => `${l.label} ${cedi(l.cost)}`).join(', ')) : ''}</small></span>
         <span class="pills"><span class="pill ${c}">${t}</span>${['waiting', 'failed', 'needs-otp', 'reversed'].includes(p.status) ? `<button class="ib" data-pay="${esc(p.id)}">Retry</button>` : ''}</span></div>`; }).join('')}</div>` : '<p class="lbl">No payouts yet.</p>'}</div>
     <div class="panel" style="margin-top:16px"><h2>Paid orders not paid out</h2>${d.todo.length ? `<div class="rows">${d.todo.map(o => `<div><span><b>${esc(o.id)}</b> · ${esc(o.name)}<br><small>paid ${cedi(o.total)} ${when(o.at)} · printer cost ${cedi(o.cost)}</small></span><button class="ib" data-pay="${esc(o.id)}" ${o.cost > 0 && st.ready ? '' : 'disabled'}>Pay printer ${cedi(o.cost)}</button></div>`).join('')}</div>` : '<p class="lbl">Every paid order is paid out.</p>'}</div>`;
-  $('#psave').onclick = async () => { const b = $('#psave'); b.disabled = true; b.textContent = 'Checking with Paystack…';
-    try { const r = await post('payout-settings', { name: $('#pn2').value.trim(), network: $('#pnet').value, number: $('#pnum').value.trim(), enabled: $('#pon').checked }); toast(r.verifiedName ? `Saved · Paystack: ${r.verifiedName}` : 'Saved'); payoutsView(); }
+  $('#psave').onclick = async () => { const b = $('#psave'); b.disabled = true; b.textContent = 'Checking with Moolre…';
+    try { const r = await post('payout-settings', { name: $('#pn2').value.trim(), network: $('#pnet').value, number: $('#pnum').value.trim(), enabled: $('#pon').checked }); toast(r.verifiedName ? `Saved · Moolre: ${r.verifiedName}` : 'Saved'); payoutsView(); }
     catch (x) { toast(x.message); b.disabled = false; b.textContent = 'Save'; } };
   $('#po').querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => { const id = b.dataset.pay; if (!confirm(`Send the printer's cost for ${id} to his Mobile Money now?`)) return; b.disabled = true; b.textContent = 'Sending…';
     try { const r = await post('payout', { id }); toast(r.payout ? `${id}: ${(PAYOUT_ST[r.payout.status] || [, r.payout.status])[1]}` : (r.skipped || 'Done')); payoutsView(); } catch (x) { toast(x.message); b.disabled = false; } });
