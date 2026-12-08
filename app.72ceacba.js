@@ -653,14 +653,14 @@ const CR = 10;
 const FOCAL = 734.103;
 
 const HERO_PALETTES = [
-  { mesh: heroMesh(['#04060f','#0e1b4d','#2563eb','#7dd3fc']), glow: '#3b82f6', accent: '#7dd3fc' },
-  { mesh: heroMesh(['#0a0514','#2e1065','#7c3aed','#d8b4fe']), glow: '#8b5cf6', accent: '#d8b4fe' },
-  { mesh: heroMesh(['#12040a','#4c0519','#e11d48','#fda4af']), glow: '#f43f5e', accent: '#fda4af' },
-  { mesh: heroMesh(['#0a0906','#29190a','#d97706','#fde68a']), glow: '#f59e0b', accent: '#fde68a' },
-  { mesh: heroMesh(['#04120b','#064e3b','#10b981','#a7f3d0']), glow: '#10b981', accent: '#a7f3d0' },
+  { mesh: heroMesh(['#021831','#0e1b4d','#2563eb','#7dd3fc']), glow: '#3b82f6', accent: '#7dd3fc' },
+  { mesh: heroMesh(['#2d1837','#4c1d95','#a855f7','#e9d5ff']), glow: '#8b5cf6', accent: '#e9d5ff' },
+  { mesh: heroMesh(['#48001c','#9d174d','#ec4899','#fbcfe8']), glow: '#ec4899', accent: '#fbcfe8' },
+  { mesh: heroMesh(['#140a1b','#78350f','#f59e0b','#fde68a']), glow: '#f59e0b', accent: '#fde68a' },
+  { mesh: heroMesh(['#002800','#064e3b','#10b981','#a7f3d0']), glow: '#10b981', accent: '#a7f3d0' },
   { mesh: heroMesh(['#041312','#134e4a','#14b8a6','#99f6e4']), glow: '#14b8a6', accent: '#99f6e4' },
-  { mesh: heroMesh(['#060514','#1e1b4b','#4f46e5','#bfdbfe']), glow: '#6366f1', accent: '#bfdbfe' },
-  { mesh: heroMesh(['#0b0410','#3b0764','#c026d3','#f5d0fe']), glow: '#d946ef', accent: '#f5d0fe' },
+  { mesh: heroMesh(['#0a0f4c','#1e1b4b','#4f46e5','#bfdbfe']), glow: '#6366f1', accent: '#bfdbfe' },
+  { mesh: heroMesh(['#09090b','#3b0764','#c026d3','#f5d0fe']), glow: '#d946ef', accent: '#f5d0fe' },
 ];
 function heroMesh(stops) {
   const out = [];
@@ -970,10 +970,12 @@ function paintCard(cv, card, family) {
     const im = (window.IMGCACHE || {})[card.image];
     if (im && im.complete) {
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = w * .045; ctx.shadowOffsetY = h * .022;
+      ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = w * .05; ctx.shadowOffsetY = h * .028;
       if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); ctx.drawImage(im, (w - im.width * s) / 2, h * .20, im.width * s, im.height * s); }
       else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); ctx.drawImage(im, card.ix, card.iy, card.iw, card.ih, (w - card.iw * s) / 2, h * .20, card.iw * s, card.ih * s); }
       ctx.restore();
+      if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); const dx = (w - im.width * s) / 2, dy = h * .20, dw = im.width * s, dh = im.height * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
+      else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); const dx = (w - card.iw * s) / 2, dy = h * .20, dw = card.iw * s, dh = card.ih * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
     } else {
       const initials = (card.name || 'SK').split(' ').map(x => x[0]).join('').slice(0, 3).toUpperCase();
       ctx.save();
