@@ -590,6 +590,7 @@ function initWorksWheelSection(opts){
   const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=0.12;
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
+  const MAC_3D_HTML='<div id="wwMac3D" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:auto;cursor:grab;opacity:1;visibility:visible;transition:transform .35s ease;touch-action:none;user-select:none;"></div>';
   const MAC_HTML='<canvas id="wwMacCanvas" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;opacity:1;visibility:visible;cursor:grab;touch-action:none;user-select:none;transition:transform .35s ease;"></canvas>';
   let section=document.getElementById('worksSection');
   if(!section){
@@ -600,7 +601,7 @@ function initWorksWheelSection(opts){
     section.innerHTML=`<header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
   <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
-<div id="wwStage" tabindex="0" role="listbox" aria-label="Skin Lab Top 9" style="position:absolute;inset:0;cursor:grab;outline:none;touch-action:none;user-select:none;"><div id="wwPivot" style="position:absolute;top:50%;left:50%;transform-style:preserve-3d;"></div></div>${MAC_HTML}
+<div id="wwStage" tabindex="0" role="listbox" aria-label="Skin Lab Top 9" style="position:absolute;inset:0;cursor:grab;outline:none;touch-action:none;user-select:none;"><div id="wwPivot" style="position:absolute;top:50%;left:50%;transform-style:preserve-3d;"></div></div>
 <div id="wwRingLabel" style="pointer-events:none;position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:rgba(255,255,255,0.65);text-shadow:0 1px 12px rgba(0,0,0,.8);margin-bottom:4px;">TOP 9 COLLECTION</span><h2 id="wwRingHeading" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1;margin:0;text-shadow:0 6px 28px rgba(0,0,0,0.65);">SKIN LAB</h2></div>
 <div id="wwSideTitle" style="pointer-events:none;position:absolute;top:50%;left:8%;transform:translateY(-50%);z-index:20;max-width:340px;opacity:0;"><span id="wwActiveCat" style="display:block;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:6px;"></span><h3 id="wwActiveTitle" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1.02;margin:0;text-shadow:0 4px 24px rgba(0,0,0,0.75);"></h3><button type="button" id="wwTry3d" class="ww-liquid-glass" style="pointer-events:auto;margin-top:16px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 16px;font-size:11px;font-weight:500;color:#fff;cursor:pointer;"><span>Try in 3D</span></button></div>
 <ol id="wwIndexList" style="list-style:none;margin:0;padding:0;position:absolute;top:7.5%;right:2.5%;z-index:30;text-align:right;line-height:1.75;"></ol>
@@ -610,9 +611,10 @@ function initWorksWheelSection(opts){
     const anchor=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.getElementById('app')||document.body);anchor.insertAdjacentElement('afterend',section);
   }
     let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;const macAnim={id:null,t0:0},macDrag={on:false,startX:0,startRot:0,retTimer:0};let macRot=0,macRotTarget=0,macLastAlpha=-1,macLastSkin=null,macFrameToken=0;
+  const mac3D={ok:false};let mac3DPromise=null,macCanvasEl=null;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
-  if(!section.querySelector('#wwMacCanvas'))section.insertAdjacentHTML('beforeend',MAC_HTML);
-  const macCanvasEl=section.querySelector('#wwMacCanvas');
+  if(!section.querySelector('#wwMac3D'))section.insertAdjacentHTML('beforeend',MAC_3D_HTML);
+  const mac3DEl=section.querySelector('#wwMac3D');
   if(!stageEl||!pivotEl)return{syncItems:()=>{}};
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
@@ -654,6 +656,73 @@ function initWorksWheelSection(opts){
     }catch(err){try{dbg.textContent='ERR '+err.message;dbg.style.background='rgba(255,0,0,.7)';}catch(e){}}
 
   }
+  const makeRoomEnv=T=>{
+    const s=new T.Scene();
+    const pl=(w,h,c,pos,rot)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(pos[0],pos[1],pos[2]);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);s.add(m);return m;};
+    pl(16,16,0xffffff,[0,14,0],[Math.PI/2,0,0]);
+    pl(16,10,0xb9bcc2,[-8,5,0],[0,Math.PI/2,0]);
+    pl(16,10,0xb9bcc2,[8,5,0],[0,-Math.PI/2,0]);
+    pl(16,12,0x8f9298,[0,5,-8],[0,0,0]);
+    pl(16,12,0xd8dade,[0,5,8],[0,Math.PI,0]);
+    pl(16,16,0x2c2c31,[0,0,0],[-Math.PI/2,0,0]);
+    return s;
+  };
+  let macLaps=null;
+  const macLapData=async()=>{if(macLaps)return macLaps;const res=await fetch('/laptops3d.json');const j=await res.json();const ls=j.l||[];const l=ls.find(e=>e&&e[0]==='Apple'&&e[6]==='mac')||ls.find(e=>e&&e[0]==='Apple'&&e[5]==='mac');if(!l)throw new Error('no mac laptop');macLaps={w:l[3],d:l[4],t:l[5],col:(j.cols&&j.cols.silver)||'#c8cbd0'};return macLaps;};
+  const ensureMac3D=()=>{if(mac3DPromise)return mac3DPromise;mac3DPromise=(async()=>{
+    let THREE;
+    try{THREE=await import('/vendor/three/three.module.min.js');}catch(e){return null;}
+    try{
+      const L=await macLapData();
+      const W=L.w,D=L.d,T=L.t/10,tb=T*.58,tl=Math.max(.35,T*.38),r=1.1,SILVER=L.col;
+      const shapeRR=(w,d,r)=>{const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
+      const panel=(w,d,r,map,mat)=>{const g=new THREE.ShapeGeometry(shapeRR(w,d,r),10),p=g.attributes.position,uv=g.attributes.uv;
+        for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setXYZ(i,x,0,z);const m=map(x,z);uv.setXY(i,m[0],1-m[1]);}
+        g.computeVertexNormals();return new THREE.Mesh(g,mat);};
+      const body=(w,d,h,r,mat)=>{const b=Math.min(.12,h/4),g=new THREE.ExtrudeGeometry(shapeRR(w-2*b,d-2*b,Math.max(.1,r-b)),{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:10});
+        g.rotateX(-Math.PI/2);g.translate(0,b,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m;};
+      const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+      R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+      R.toneMapping=THREE.NeutralToneMapping||THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+      R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+      mac3DEl.appendChild(R.domElement);R.domElement.style.cssText='width:100%;height:100%;display:block;';
+      const scene=new THREE.Scene();
+      try{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(makeRoomEnv(THREE),.04).texture;scene.environmentIntensity=1;pm.dispose();}catch(e){}
+      const cam=new THREE.PerspectiveCamera(32,1,.5,800);
+      const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(-18,70,30);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-45,right:45,top:45,bottom:-45});key.shadow.radius=14;key.shadow.blurSamples=20;scene.add(key);
+      scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,.7));
+      const rim=new THREE.DirectionalLight(0xffffff,.45);rim.position.set(40,20,-40);scene.add(rim);
+      const floor=new THREE.Mesh(new THREE.CircleGeometry(50,64),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.06;floor.receiveShadow=true;scene.add(floor);
+      const mat=new THREE.MeshPhysicalMaterial({color:SILVER,metalness:.7,roughness:.38,clearcoat:.3});
+      const lap=new THREE.Group();scene.add(lap);
+      lap.add(body(W,D,tb,r,mat));
+      const lid=new THREE.Group();lid.position.set(0,tb,-D/2);lap.add(lid);
+      const lb=body(W,D,tl,r,mat);lb.position.z=D/2;lid.add(lb);
+      const texC=document.createElement('canvas');texC.width=1024;texC.height=Math.max(2,Math.round(1024*D/W));
+      const tg=texC.getContext('2d');tg.fillStyle=SILVER;tg.fillRect(0,0,texC.width,texC.height);
+      const lidTex=new THREE.CanvasTexture(texC);if(THREE.SRGBColorSpace)lidTex.colorSpace=THREE.SRGBColorSpace;lidTex.anisotropy=4;
+      const lm=new THREE.MeshStandardMaterial({map:lidTex,roughness:.55,metalness:.15,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,transparent:true,opacity:1});
+      const lo=panel(W-.3,D-.3,r*.85,(x,z)=>[(x+W/2-.15)/(W-.3),(D/2-.15-z)/(D-.3)],lm);lo.position.y=tl+.005;lo.geometry.translate(0,0,D/2);lid.add(lo);
+      const sm=new THREE.MeshBasicMaterial({color:0x050505,toneMapped:false,side:THREE.DoubleSide});
+      const sc=panel(W-.3,D-.3,r*.85,(x,z)=>[(x+W/2-.15)/(W-.3),(D/2-.15-z)/(D-.3)],sm);sc.position.y=-.005;sc.geometry.translate(0,0,D/2);lid.add(sc);
+      const fitDist=()=>{const span=Math.max(W,D*1.1),f=Math.tan(cam.fov*Math.PI/360);return span/2/f/Math.min(1,cam.aspect)*1.28;};
+      const placeCam=()=>{cam.aspect=Math.max(.25,(mac3DEl.clientWidth||1)/(mac3DEl.clientHeight||1));cam.updateProjectionMatrix();cam.position.set(0,.4,-1).normalize().multiplyScalar(fitDist());cam.lookAt(0,0,0);};
+      const resize=()=>{const rect=mac3DEl.getBoundingClientRect();if(rect.width<10||rect.height<10)return;R.setSize(Math.round(rect.width),Math.round(rect.height),false);placeCam();};
+      let lastSkin=null;
+      const paintLid=async id=>{
+        if(id){try{const art=await skinArt(id,texC.width,texC.height);tg.clearRect(0,0,texC.width,texC.height);tg.drawImage(art,0,0,texC.width,texC.height);lidTex.needsUpdate=true;return;}catch(e){}
+          tg.fillStyle=SILVER;tg.fillRect(0,0,texC.width,texC.height);
+          try{const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+id+'-s.'+IX;});if(im)tg.drawImage(im,0,0,texC.width,texC.height);}catch(e2){}
+        }else{tg.fillStyle=SILVER;tg.fillRect(0,0,texC.width,texC.height);}
+        lidTex.needsUpdate=true;
+      };
+      const setLidSkin=(id,alpha)=>{if(id!==lastSkin){lastSkin=id;paintLid(id);}lm.opacity=clamp(alpha==null?1:alpha,0,1);};
+      const setYaw=deg=>{lap.rotation.y=rad(deg);};
+      resize();
+      Object.assign(mac3D,{ok:true,R,scene,cam,lap,lid,lm,lidTex,setYaw,setLidSkin,resize});
+      return mac3D;
+    }catch(e){return null;}
+  })();return mac3DPromise;};
   function computeMetrics(){
     if(!stageEl)return;
     const w=stageEl.clientWidth,h=stageEl.clientHeight,isMobile=w<640,count=items.length||9;
@@ -671,6 +740,7 @@ function initWorksWheelSection(opts){
     if(mh)mh.style.display=isMobile?'block':'none';
     if(mr)mr.style.display=isMobile?'flex':'none';
     cardEls.forEach(el=>{el.style.width=`${cardW}px`;el.style.height=`${cardH}px`;el.style.marginLeft=`${-cardW/2}px`;el.style.marginTop=`${-cardH/2}px`;});
+    if(mac3DEl){const h=Math.round(metrics.cardH*1.2),w=Math.round(h*675/900);mac3DEl.style.width=`${w}px`;mac3DEl.style.height=`${h}px`;if(mac3D.ok)mac3D.resize();}
     if(macCanvasEl){macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.width=Math.round(macCanvasEl.height*675/900);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
   }
   const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
@@ -729,15 +799,27 @@ function initWorksWheelSection(opts){
     const near=clamp(Math.round(pos),0,last),isDrum=drum;
     const modeEl=$('wwMode');if(modeEl)modeEl.textContent=isDrum?'DRUM':'RING';
     const ctrEl=$('wwCounter');if(ctrEl)ctrEl.textContent=isDrum?`${String(near+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`:`00 / ${String(count).padStart(2,'0')}`;
-    if(macCanvasEl){
+    if(mac3DEl){
       const macScale=0.55+0.45*Math.min(1,Math.max(0,(m-0.1)/0.55));
       if(!macDrag.on&&Math.abs(macRotTarget-macRot)>=0.05){macRot+=(macRotTarget-macRot)*0.12;if(Math.abs(macRotTarget-macRot)<0.05)macRot=macRotTarget;}
-      macCanvasEl.style.transform=`translate(-50%,-50%) scale(${macScale}) rotateY(${macRot}deg)`;
-      const cur=items[near];
-      if(cur){
-        const now=performance.now(),animOn=macAnim.id===cur.id&&now<macAnim.t0+480;
-        if(animOn){drawMacFrame((now-macAnim.t0)/480);macLastAlpha=-1;}
-        else{const dist=Math.abs(pos-Math.round(pos)),alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(alpha!==macLastAlpha||cur.id!==macLastSkin){macLastAlpha=alpha;macLastSkin=cur.id;drawMacFrame(null);}}
+      if(mac3D.ok){
+        mac3D.setYaw(macRot);
+        mac3DEl.style.transform=`translate(-50%,-50%) scale(${macScale})`;
+        const cur=items[near];
+        if(cur){
+          const now=performance.now(),animOn=macAnim.id===cur.id&&now<macAnim.t0+480;
+          if(animOn){mac3D.setLidSkin(cur.id,(now-macAnim.t0)/480);macLastAlpha=-1;}
+          else{const dist=Math.abs(pos-Math.round(pos)),alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(alpha!==macLastAlpha||cur.id!==macLastSkin){macLastAlpha=alpha;macLastSkin=cur.id;mac3D.setLidSkin(cur.id,alpha);}}
+        }
+        mac3D.R.render(mac3D.scene,mac3D.cam);
+      }else if(macCanvasEl){
+        macCanvasEl.style.transform=`translate(-50%,-50%) scale(${macScale}) rotateY(${macRot}deg)`;
+        const cur=items[near];
+        if(cur){
+          const now=performance.now(),animOn=macAnim.id===cur.id&&now<macAnim.t0+480;
+          if(animOn){drawMacFrame((now-macAnim.t0)/480);macLastAlpha=-1;}
+          else{const dist=Math.abs(pos-Math.round(pos)),alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(alpha!==macLastAlpha||cur.id!==macLastSkin){macLastAlpha=alpha;macLastSkin=cur.id;drawMacFrame(null);}}
+        }
       }
     }
     if(near!==activeIdx){
@@ -755,12 +837,14 @@ function initWorksWheelSection(opts){
   stageEl.addEventListener('pointermove',e=>{if(!stageEl.dataset.drag)return;const d=JSON.parse(stageEl.dataset.drag);to(d.p+(d.y-e.clientY)/DRAG_UNITS);});
   const endDrag=()=>{delete stageEl.dataset.drag;stageEl.style.cursor='grab';if(target>1)to(Math.round(target));};
   stageEl.addEventListener('pointerup',endDrag);stageEl.addEventListener('pointercancel',endDrag);
-  if(macCanvasEl){
-    macCanvasEl.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();macCanvasEl.setPointerCapture?.(e.pointerId);macDrag.on=true;macDrag.startX=e.clientX;macDrag.startRot=macRot;clearTimeout(macDrag.retTimer);macCanvasEl.style.transition='none';macCanvasEl.style.cursor='grabbing';});
-    macCanvasEl.addEventListener('pointermove',e=>{if(!macDrag.on)return;macRot=macDrag.startRot+(e.clientX-macDrag.startX)*0.45;});
-    const endMacDrag=()=>{if(!macDrag.on)return;macDrag.on=false;macRotTarget=0;clearTimeout(macDrag.retTimer);macDrag.retTimer=setTimeout(()=>{macCanvasEl.style.transition='transform .35s ease';macCanvasEl.style.cursor='grab';},400);};
-    macCanvasEl.addEventListener('pointerup',endMacDrag);macCanvasEl.addEventListener('pointercancel',endMacDrag);
-  }
+  const bindMacDrag=el=>{
+    el.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();el.setPointerCapture?.(e.pointerId);macDrag.on=true;macDrag.startX=e.clientX;macDrag.startRot=macRot;clearTimeout(macDrag.retTimer);el.style.transition='none';el.style.cursor='grabbing';});
+    el.addEventListener('pointermove',e=>{if(!macDrag.on)return;macRot=macDrag.startRot+(e.clientX-macDrag.startX)*0.45;});
+    const endMacDrag=()=>{if(!macDrag.on)return;macDrag.on=false;macRotTarget=0;clearTimeout(macDrag.retTimer);macDrag.retTimer=setTimeout(()=>{el.style.transition='transform .35s ease';el.style.cursor='grab';},400);};
+    el.addEventListener('pointerup',endMacDrag);el.addEventListener('pointercancel',endMacDrag);
+  };
+  if(mac3DEl)bindMacDrag(mac3DEl);
+  ensureMac3D().then(ok=>{if(ok){computeMetrics();}else{mac3DEl.style.display='none';if(!section.querySelector('#wwMacCanvas'))section.insertAdjacentHTML('beforeend',MAC_HTML);macCanvasEl=section.querySelector('#wwMacCanvas');if(macCanvasEl)bindMacDrag(macCanvasEl);computeMetrics();}});
   const _btn=(sel,fn)=>{const el=section.querySelector(sel);if(el)el.addEventListener('click',fn);};
   _btn('#wwPrev',()=>to(target<=1?0:Math.round(target)-1));
   _btn('#wwNext',()=>to(target<0.5?1:Math.round(target)+1));
