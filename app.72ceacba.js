@@ -1285,9 +1285,10 @@ vec4 render(vec2 pu){
     float fx = px * max(abs(h1 - h0), 0.02) * blur;
     float S = S0 * (ch == 0 ? 1.0 + e : (ch == 1 ? 1.0 : 1.0 - e));
     vec4 c = shadeCard(uPose[ch], vec2(sg * h, pu.y / S), fx, px / S * fyb, h0);
-    rgbAcc[ch] = min(c.rgb[ch] * gain, c.a);
+    rgbAcc[ch] = c.rgb[ch] * gain;
     aAcc = max(aAcc, c.a);
   }
+  for (int ch = 0; ch < 3; ch++) rgbAcc[ch] = min(rgbAcc[ch], aAcc);
   return vec4(rgbAcc, aAcc);
 }
 
@@ -1505,7 +1506,7 @@ function mountWarpCarousel(host, opt = {}) {
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = Math.min(W / (coarse ? 790 : 720), H / (coarse ? 540 : 410));
+    unit = coarse ? Math.min(W / 790, H / 540) : Math.min(W / 720, (H * 1.35) / 410);
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   }
