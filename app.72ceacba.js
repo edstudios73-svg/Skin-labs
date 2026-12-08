@@ -974,8 +974,6 @@ function paintCard(cv, card, family) {
       if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); ctx.drawImage(im, (w - im.width * s) / 2, h * .20, im.width * s, im.height * s); }
       else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); ctx.drawImage(im, card.ix, card.iy, card.iw, card.ih, (w - card.iw * s) / 2, h * .20, card.iw * s, card.ih * s); }
       ctx.restore();
-      if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); const dx = (w - im.width * s) / 2, dy = h * .20, dw = im.width * s, dh = im.height * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
-      else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); const dx = (w - card.iw * s) / 2, dy = h * .20, dw = card.iw * s, dh = card.ih * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
     } else {
       const initials = (card.name || 'SK').split(' ').map(x => x[0]).join('').slice(0, 3).toUpperCase();
       ctx.save();
