@@ -684,12 +684,15 @@ const HERO_PALETTES = [
 function heroCategoryCards() {
   const out = [];
   const seen = new Set();
+  const REPICK = { mix: -1, marvel: 1, programmers: 1, football: 1 };
   for (const c of D.cats) {
     if (c.free) continue;
     const pid = c.packs.find(id => PK[id] && !PK[id].free);
     if (!pid) continue;
     const pk = PK[pid];
-    const it = pk.items[0];
+    const rk = REPICK[c.id];
+    const idx = rk === undefined ? 0 : (rk < 0 ? pk.items.length - 1 : rk);
+    const it = pk.items[Math.min(idx, pk.items.length - 1)];
     if (!it) continue;
     let cnt = 0;
     for (const id of c.packs) { const p2 = PK[id]; if (p2 && !p2.free) cnt += p2.items.length; }
