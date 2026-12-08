@@ -1091,6 +1091,12 @@ function paintCard(cv, card, family) {
     ctx.beginPath(); ctx.roundRect(w * .06, h * .13, cw, w * .055, w * .014); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.fillText(String(card.count), w * .06 + w * .025, h * .13 + w * .006);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath();
+    ctx.arc(w / 2, h * .46, Math.max(w * .24, h * .30), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     const im = (window.IMGCACHE || {})[card.image];
     if (im && im.complete) {
       ctx.save();
@@ -2038,7 +2044,7 @@ function vHome() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
   if(homeSkinWheelCleanup){homeSkinWheelCleanup();homeSkinWheelCleanup=null;}
-  try{initWorksWheelSection({mountAfterEl:document.getElementById('sticker-wheel'),getAdminSkins:()=>SKINS.filter(s=>s[2]==='photo').slice(0,9).map(s=>({id:s[0],title:s[1],category:(SKTAG[s[0]]||'art'),image:`skins/${s[0]}-s.${IX}`,slug:s[0]})),onOpenSkin3D:it=>{location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});}catch(e){console.error('works',e);}
+  try{initWorksWheelSection({mountAfterEl:document.getElementById('sticker-wheel'),getAdminSkins:()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1],category:(SKTAG[s[0]]||'art'),image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));},onOpenSkin3D:it=>{location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});}catch(e){console.error('works',e);}
   SHOPF = 'all'; SHOPQ = '';   // the shop always opens on everything
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
   const chips = [['all', 'All'], ['packs', 'Sticker packs'], ['skins', 'Laptop skins'], ['art', ART], ['singles', 'Single stickers'], ...cats.map(c => [c.id, c.name]), ...skinThemes().map(([k, n]) => ['skin:' + k, `${n} skins`])];
