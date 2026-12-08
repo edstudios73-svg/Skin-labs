@@ -1929,14 +1929,13 @@ function vHome() {
   app.innerHTML = `<nav class="ux-rail" aria-label="Quick shop navigation"><a href="#explore">Shop stickers</a><a href="#stickers">Build a pack</a><a href="/design/">Design your laptop</a><a href="#inspo">Get ideas</a><a href="#contact">Contact</a></nav><section class="warp-host" aria-label="Skin Lab">
     <div id="hero-warp-root"></div>
     <div class="hero-headline-top"><h1 class="hero-headline">Your Laptop <em>· Your Story</em></h1></div>
-<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p></div></section>
-    <div class="hero-caption">
+<div class="hero-caption">
       <span class="kente" aria-hidden="true"></span><span class="warp-eyebrow">SKIN LAB · MADE IN ACCRA</span><span class="kente" aria-hidden="true"></span>
       <p class="hero-sub">Characters you love. Teams you back. Inside jokes only your friends get. Make your laptop feel like yours.</p>
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
   </section>
-     ${skinWheelShowcase(featureSkins)}${stickerWheel(wheelPacks)}${myOrders()}${lastOrder()}
+     ${skinWheelShowcase(featureSkins)}${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p></div></section>${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
         <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search stickers, skins, Laptop Art… e.g. anime, Messi, code"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
