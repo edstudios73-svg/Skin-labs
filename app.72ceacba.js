@@ -590,7 +590,7 @@ function initWorksWheelSection(opts){
   const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=0.12;
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
-  const MAC_HTML='<canvas id="wwMacCanvas" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s ease, transform .4s ease;"></canvas>';
+  const MAC_HTML='<canvas id="wwMacCanvas" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;opacity:1;visibility:visible;cursor:grab;touch-action:none;user-select:none;transition:transform .35s ease;"></canvas>';
   let section=document.getElementById('worksSection');
   if(!section){
     section=document.createElement('section');
@@ -601,7 +601,7 @@ function initWorksWheelSection(opts){
   <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
 <div id="wwStage" tabindex="0" role="listbox" aria-label="Skin Lab Top 9" style="position:absolute;inset:0;cursor:grab;outline:none;touch-action:none;user-select:none;"><div id="wwPivot" style="position:absolute;top:50%;left:50%;transform-style:preserve-3d;"></div></div>${MAC_HTML}
-<div id="wwRingLabel" style="pointer-events:none;position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:rgba(255,255,255,0.65);margin-bottom:4px;">TOP 9 COLLECTION</span><h2 id="wwRingHeading" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1;margin:0;text-shadow:0 6px 28px rgba(0,0,0,0.65);">SKIN LAB</h2></div>
+<div id="wwRingLabel" style="pointer-events:none;position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:rgba(255,255,255,0.65);text-shadow:0 1px 12px rgba(0,0,0,.8);margin-bottom:4px;">TOP 9 COLLECTION</span><h2 id="wwRingHeading" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1;margin:0;text-shadow:0 6px 28px rgba(0,0,0,0.65);">SKIN LAB</h2></div>
 <div id="wwSideTitle" style="pointer-events:none;position:absolute;top:50%;left:8%;transform:translateY(-50%);z-index:20;max-width:340px;opacity:0;"><span id="wwActiveCat" style="display:block;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:6px;"></span><h3 id="wwActiveTitle" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1.02;margin:0;text-shadow:0 4px 24px rgba(0,0,0,0.75);"></h3><button type="button" id="wwTry3d" class="ww-liquid-glass" style="pointer-events:auto;margin-top:16px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 16px;font-size:11px;font-weight:500;color:#fff;cursor:pointer;"><span>Try in 3D</span></button></div>
 <ol id="wwIndexList" style="list-style:none;margin:0;padding:0;position:absolute;top:7.5%;right:2.5%;z-index:30;text-align:right;line-height:1.75;"></ol>
 <div id="wwMobileHud" style="display:none;pointer-events:none;position:absolute;left:16px;right:16px;bottom:126px;z-index:30;opacity:0;"><div class="ww-liquid-glass" style="pointer-events:auto;border-radius:16px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="min-width:0;"><span id="wwMobCat" style="display:block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(255,255,255,0.65);"></span><h3 id="wwMobTitle" style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;color:#fff;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></h3></div><button type="button" id="wwMobTry3d" class="ww-liquid-glass" style="flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:500;color:#fff;cursor:pointer;"><span>Try in 3D</span></button></div></div>
@@ -609,7 +609,7 @@ function initWorksWheelSection(opts){
 <footer style="position:relative;z-index:30;padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;"><div style="pointer-events:auto;display:inline-flex;align-items:center;gap:12px;"><button type="button" id="wwPrev" aria-label="Previous laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">‹</button><div class="ww-liquid-glass" style="border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#fff;"><span id="wwCounter">00 / 09</span><span style="width:4px;height:4px;border-radius:999px;background:rgba(255,255,255,0.4);"></span><span id="wwMode" style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.65);">RING</span></div><button type="button" id="wwNext" aria-label="Next laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">›</button></div><div style="text-align:center;max-width:440px;"><p style="margin:0;font-size:12.5px;color:rgba(228,228,231,0.9);line-height:1.5;">Nine laptop skins, one by one. Turn the wheel to open the drum, or tap any skin to try it on your laptop in 3D.</p></div></footer>`;
     const anchor=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.getElementById('app')||document.body);anchor.insertAdjacentElement('afterend',section);
   }
-    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0,macShown=false;
+    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;const macAnim={id:null,t0:0},macDrag={on:false,startX:0,startRot:0,retTimer:0};let macRot=0,macRotTarget=0,macLastAlpha=-1,macLastSkin=null,macFrameToken=0;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
   if(!section.querySelector('#wwMacCanvas'))section.insertAdjacentHTML('beforeend',MAC_HTML);
   const macCanvasEl=section.querySelector('#wwMacCanvas');
@@ -673,7 +673,22 @@ function initWorksWheelSection(opts){
     cardEls.forEach(el=>{el.style.width=`${cardW}px`;el.style.height=`${cardH}px`;el.style.marginLeft=`${-cardW/2}px`;el.style.marginTop=`${-cardH/2}px`;});
     if(macCanvasEl){macCanvasEl.width=Math.round(metrics.cardW*1.15);macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
   }
-  const paintMac=async(skinId)=>{try{const c=macCanvasEl;if(!c)return;const g=c.getContext('2d');let col='silver';try{if(LCOLS&&LCOLS.silver)col='silver';else if(LCOLS){const k=Object.keys(LCOLS).find(x=>String(LCOLS[x][0]).toLowerCase().includes('silver'));if(k)col=k;}}catch(e){}await paintSurf(g,'lid',c.width,c.height,{col,lap:{b:'Apple',m:0},skin:{lid:skinId||''}});}catch(e){};};
+  const silverCol=(()=>{try{if(LCOLS&&LCOLS.silver)return'silver';if(LCOLS){const k=Object.keys(LCOLS).find(x=>String(LCOLS[x][0]).toLowerCase().includes('silver'));if(k)return k;}}catch(e){}return'silver';})();
+  const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
+  const macLogoOverlay=(g,W,H)=>{g.fillStyle='rgba(0,0,0,.07)';g.beginPath();g.arc(W/2,H/2,W*.04,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(1,W/300);g.stroke();};
+  const drawMacFrame=async p=>{
+    const c=macCanvasEl;if(!c)return;const token=++macFrameToken;const g=c.getContext('2d'),W=c.width,H=c.height;
+    try{await paintSurf(g,'lid',W,H,{col:silverCol,lap:{b:'Apple',m:0},skin:{lid:''}});}catch(e){}
+    if(token!==macFrameToken)return;
+    let alpha=0,yOff=0,id=null;
+    if(p!=null){id=macAnim.id;const eo=easeOut(p);yOff=(1-eo)*H;alpha=1;}
+    else{const pos=Math.max(0,turn-1),dist=Math.abs(pos-Math.round(pos)),near=clamp(Math.round(pos),0,Math.max(items.length-1,0));alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(items[near])id=items[near].id;}
+    if(id&&alpha>0.01){
+      try{const art=await skinArt(id,W,H);if(token!==macFrameToken)return;g.save();rr(g,0,0,W,H,Math.min(W,H)*.045);g.clip();g.globalAlpha=alpha;g.drawImage(art,0,yOff,W,H);g.restore();g.globalAlpha=1;}catch(e){}
+    }
+    macLogoOverlay(g,W,H);
+  };
+  const paintMac=skinId=>{const now=performance.now();macAnim.id=skinId;macAnim.t0=now;macLastAlpha=-1;drawMacFrame(0);};
   window.addEventListener('wheel',e=>{
     const count=items.length;if(!count)return;const last=count-1,rect=section.getBoundingClientRect(),vh=window.innerHeight,dy=e.deltaY;
     if(dy>0&&rect.top>0&&rect.top<vh*0.55&&target<last+0.99){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);return;}
@@ -700,7 +715,17 @@ function initWorksWheelSection(opts){
     const near=clamp(Math.round(pos),0,last),isDrum=drum;
     const modeEl=$('wwMode');if(modeEl)modeEl.textContent=isDrum?'DRUM':'RING';
     const ctrEl=$('wwCounter');if(ctrEl)ctrEl.textContent=isDrum?`${String(near+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`:`00 / ${String(count).padStart(2,'0')}`;
-    if(macCanvasEl){const on=drum&&metrics.h;macCanvasEl.style.opacity=on?'1':'0';macCanvasEl.style.visibility=on?'visible':'hidden';macCanvasEl.style.transform=on?'translate(-50%,-50%) scale(1)':'translate(-50%,-50%) scale(.6)';if(on&&!macShown){macShown=true;if(items[near])paintMac(items[near].id);}else if(!on)macShown=false;}
+    if(macCanvasEl){
+      const macScale=0.55+0.45*Math.min(1,Math.max(0,(m-0.1)/0.55));
+      if(!macDrag.on&&Math.abs(macRotTarget-macRot)>=0.05){macRot+=(macRotTarget-macRot)*0.12;if(Math.abs(macRotTarget-macRot)<0.05)macRot=macRotTarget;}
+      macCanvasEl.style.transform=`translate(-50%,-50%) scale(${macScale}) rotateY(${macRot}deg)`;
+      const cur=items[near];
+      if(cur){
+        const now=performance.now(),animOn=macAnim.id===cur.id&&now<macAnim.t0+480;
+        if(animOn){drawMacFrame((now-macAnim.t0)/480);macLastAlpha=-1;}
+        else{const dist=Math.abs(pos-Math.round(pos)),alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(alpha!==macLastAlpha||cur.id!==macLastSkin){macLastAlpha=alpha;macLastSkin=cur.id;drawMacFrame(null);}}
+      }
+    }
     if(near!==activeIdx){
       activeIdx=near;const item=items[activeIdx],label=`${(item.category||'SKIN').toUpperCase()} · ${String(activeIdx+1).padStart(2,'0')}`;
       const ac=$('wwActiveCat'),at=$('wwActiveTitle'),mc=$('wwMobCat'),mt=$('wwMobTitle');
@@ -716,6 +741,12 @@ function initWorksWheelSection(opts){
   stageEl.addEventListener('pointermove',e=>{if(!stageEl.dataset.drag)return;const d=JSON.parse(stageEl.dataset.drag);to(d.p+(d.y-e.clientY)/DRAG_UNITS);});
   const endDrag=()=>{delete stageEl.dataset.drag;stageEl.style.cursor='grab';if(target>1)to(Math.round(target));};
   stageEl.addEventListener('pointerup',endDrag);stageEl.addEventListener('pointercancel',endDrag);
+  if(macCanvasEl){
+    macCanvasEl.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();macCanvasEl.setPointerCapture?.(e.pointerId);macDrag.on=true;macDrag.startX=e.clientX;macDrag.startRot=macRot;clearTimeout(macDrag.retTimer);macCanvasEl.style.transition='none';macCanvasEl.style.cursor='grabbing';});
+    macCanvasEl.addEventListener('pointermove',e=>{if(!macDrag.on)return;macRot=clamp(macDrag.startRot+(e.clientX-macDrag.startX)*0.45,-160,160);});
+    const endMacDrag=()=>{if(!macDrag.on)return;macDrag.on=false;macRotTarget=0;clearTimeout(macDrag.retTimer);macDrag.retTimer=setTimeout(()=>{macCanvasEl.style.transition='transform .35s ease';macCanvasEl.style.cursor='grab';},400);};
+    macCanvasEl.addEventListener('pointerup',endMacDrag);macCanvasEl.addEventListener('pointercancel',endMacDrag);
+  }
   const _btn=(sel,fn)=>{const el=section.querySelector(sel);if(el)el.addEventListener('click',fn);};
   _btn('#wwPrev',()=>to(target<=1?0:Math.round(target)-1));
   _btn('#wwNext',()=>to(target<0.5?1:Math.round(target)+1));
