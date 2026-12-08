@@ -588,7 +588,7 @@ function initWorksWheelSection(opts){
   const smoothstep=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
   const bowAt=(drumDeg,bow)=>-bow*(1-Math.cos(rad(drumDeg)));
   function extractSkinTileColors(imgEl){try{const cv=document.createElement('canvas');cv.width=32;cv.height=32;const ctx=cv.getContext('2d');ctx.drawImage(imgEl,0,0,32,32);const data=ctx.getImageData(0,0,32,32).data;let bestScore=-1,bestRgb=[1.0,0.82,0.14];for(let i=0;i<data.length;i+=4){if(data[i+3]<180)continue;const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255,max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max>0?(max-min)/max:0,score=sat*1.6+max*0.7;if(score>bestScore&&max>0.22){bestScore=score;bestRgb=[r,g,b];}}return{glow:bestRgb,deep:bestRgb.map(c=>c*0.42),ground:bestRgb.map(c=>c*0.06)};}catch(e){return YELLOW_REST;}}
-  const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=0.12;
+  const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=700,DRAG_UNITS=260,SETTLE=140,EASE=0.18;
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   const MAC_3D_HTML='<div id="wwMac3D" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:auto;cursor:grab;opacity:1;visibility:visible;transition:transform .35s ease;touch-action:none;user-select:none;"></div>';
@@ -598,7 +598,7 @@ function initWorksWheelSection(opts){
     section=document.createElement('section');
     section.id='worksSection';
     section.setAttribute('aria-label','Skin Lab Featured Laptop Skins');
-    section.style.cssText='position:relative;z-index:15;width:100vw;min-height:86vh;margin:40px 0 0;border:none;background:transparent;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;';
+    section.style.cssText='position:relative;z-index:15;width:100vw;min-height:86vh;margin:40px 0 0;border:none;background:transparent;overflow:visible;display:flex;flex-direction:column;justify-content:space-between;';
     section.innerHTML=`<header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
   <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
@@ -611,7 +611,7 @@ function initWorksWheelSection(opts){
 <footer style="position:relative;z-index:30;padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;"><div style="pointer-events:auto;display:inline-flex;align-items:center;gap:12px;"><button type="button" id="wwPrev" aria-label="Previous laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">‹</button><div class="ww-liquid-glass" style="border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#fff;"><span id="wwCounter">00 / 09</span><span style="width:4px;height:4px;border-radius:999px;background:rgba(255,255,255,0.4);"></span><span id="wwMode" style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.65);">RING</span></div><button type="button" id="wwNext" aria-label="Next laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">›</button></div><div style="text-align:center;max-width:440px;"><p style="margin:0;font-size:12.5px;color:rgba(228,228,231,0.9);line-height:1.5;">Nine laptop skins, one by one. Turn the wheel to open the drum, or tap any skin to try it on your laptop in 3D.</p></div></footer>`;
     const anchor=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.getElementById('app')||document.body);anchor.insertAdjacentElement('afterend',section);
   }
-    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;const macAnim={id:null,t0:0},macDrag={on:false,startX:0,startRot:0,retTimer:0};let macRot=0,macRotTarget=0,macLastAlpha=-1,macLastSkin=null,macFrameToken=0;
+    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;let slapT0=0;const macAnim={id:null,t0:0},macDrag={on:false,startX:0,startRot:0,retTimer:0};let macRot=0,macRotTarget=0,macLastAlpha=-1,macLastSkin=null,macFrameToken=0;
   const mac3D={ok:false};let mac3DPromise=null,macCanvasEl=null;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
   if(!section.querySelector('#wwMac3D'))section.insertAdjacentHTML('beforeend',MAC_3D_HTML);
@@ -634,7 +634,7 @@ function initWorksWheelSection(opts){
   function syncItems(){try{
     let raw=(opts.getAdminSkins()||[]).filter(s=>s&&s.image).slice(0,9);
     if(!raw.length)raw=DEMO_SKINS;
-    items=raw.map(s=>({...s,tilePalette:YELLOW_REST}));
+    items=raw.map(s=>{const sk=s.id&&SKIN[s.id];return {...s,title:(sk&&sk[1])||s.title||s.slug||s.id,tilePalette:YELLOW_REST};});
     try{dbg.setAttribute('title','items:'+items.length);dbg.textContent='n '+items.length;dbg.style.background='rgba(255,50,50,.35)';}catch(e){}
     if(!pivotEl.querySelector('.ww-card'))pivotEl.innerHTML='';const ilEl=section.querySelector('#wwIndexList'),railEl=section.querySelector('#wwMobRail');if(ilEl)ilEl.innerHTML='';if(railEl)railEl.innerHTML='';
     cardEls=[];faceEls=[];indexBtns=[];railPills=[];activeIdx=-1;
@@ -678,6 +678,7 @@ function initWorksWheelSection(opts){
       const L=await macLapData();
       const LCOL={silver:L.col},col='silver';
       const w=L.w,d=L.d,T=L.t/10,tb=T*.58,tl=Math.max(.35,T*.38),r=1.1;
+      const mobile=innerWidth<640;
       // ---- design helpers (design/index.html: rr, mulberry, grain, shade, drawApple, lidMark, isLight) ----
       const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);};
       const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -693,30 +694,34 @@ function initWorksWheelSection(opts){
       const skinImgCache={},getSkinImg=id=>skinImgCache[id]||(skinImgCache[id]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+id+'-s.'+IX;}));
       // ---- shapes (design index.html 650-656 verbatim) ----
       const shapeRR=(w,d,r)=>{const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
-      const panel=(w,d,r,map,mat)=>{const g=new THREE.ShapeGeometry(shapeRR(w,d,r),10),p=g.attributes.position,uv=g.attributes.uv;
+      const SEG=mobile?5:10,CURV=mobile?6:10;
+      const panel=(w,d,r,map,mat,seg=SEG)=>{const g=new THREE.ShapeGeometry(shapeRR(w,d,r),seg),p=g.attributes.position,uv=g.attributes.uv;
         for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setXYZ(i,x,0,z);const m=map(x,z);uv.setXY(i,m[0],1-m[1]);}
         g.computeVertexNormals();return new THREE.Mesh(g,mat);};
-      const body=(w,d,h,r,mat)=>{const b=Math.min(.12,h/4),g=new THREE.ExtrudeGeometry(shapeRR(w-2*b,d-2*b,Math.max(.1,r-b)),{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:10});
+      const body=(w,d,h,r,mat)=>{const b=Math.min(.12,h/4),g=new THREE.ExtrudeGeometry(shapeRR(w-2*b,d-2*b,Math.max(.1,r-b)),{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:CURV});
         g.rotateX(-Math.PI/2);g.translate(0,b,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m;};
       // ---- renderer (design initGL 722-730, adapted) ----
       const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
-      R.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));
+      R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile?1.25:1.5));
       R.toneMapping=THREE.NeutralToneMapping||THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-      R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+      R.shadowMap.enabled=!mobile;if(!mobile)R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
       mac3DEl.appendChild(R.domElement);R.domElement.style.cssText='width:100%;height:100%;display:block;';
       const scene=new THREE.Scene();
       try{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(RoomEnvironment?new RoomEnvironment():makeRoomEnv(THREE),.04).texture;scene.environmentIntensity=.95;pm.dispose();}catch(e){try{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(makeRoomEnv(THREE),.04).texture;scene.environmentIntensity=1;pm.dispose();}catch(e2){}}
       const cam=new THREE.PerspectiveCamera(32,1,.5,800);
-      const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(-18,70,30);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-45,right:45,top:45,bottom:-45});key.shadow.radius=14;key.shadow.blurSamples=20;scene.add(key);
-      scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,.7));
-      const rim=new THREE.DirectionalLight(0xffffff,.45);rim.position.set(40,20,-40);scene.add(rim);
-      const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
+      if(mobile){scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,.85));const k=new THREE.DirectionalLight(0xffffff,1.1);k.position.set(-18,70,30);scene.add(k);}
+      else{
+        const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(-18,70,30);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-45,right:45,top:45,bottom:-45});key.shadow.radius=14;key.shadow.blurSamples=20;scene.add(key);
+        scene.add(new THREE.HemisphereLight(0xffffff,0xd8d8d8,.7));
+        const rim=new THREE.DirectionalLight(0xffffff,.45);rim.position.set(40,20,-40);scene.add(rim);
+        const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
+      }
       // ---- textures (design mkTex) ----
-      const mkTex=(w,h,tw=1024)=>{const c=document.createElement('canvas');c.width=tw;c.height=Math.round(tw*h/w);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+      const mkTex=(w,h,tw=mobile?512:1024)=>{const c=document.createElement('canvas');c.width=tw;c.height=Math.round(tw*h/w);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
       const TX={lid:mkTex(w,d)};let BASE={};
       const dm=t=>new THREE.MeshStandardMaterial({map:t,roughness:.55,metalness:.15,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
       // ---- build (design build() 657-676, adapted) ----
-      const mat=new THREE.MeshPhysicalMaterial({color:LCOL.silver,metalness:.7,roughness:.38,clearcoat:.3});
+      const mat=mobile?new THREE.MeshStandardMaterial({color:LCOL.silver,metalness:.6,roughness:.5}):new THREE.MeshPhysicalMaterial({color:LCOL.silver,metalness:.7,roughness:.38,clearcoat:.3});
       const lap=new THREE.Group();scene.add(lap);lap.scale.setScalar(1.5);
       const base=body(w,d,tb,r,mat);lap.add(base);
       const lid=new THREE.Group();lid.position.set(0,tb,-d/2);lap.add(lid);let lidA=0;
@@ -756,12 +761,12 @@ function initWorksWheelSection(opts){
       const vis=()=>{if(!document.hidden)kick();};document.addEventListener('visibilitychange',vis);
       // ---- camera fit: containment (scale 1.5, lid fully open 112deg) ----
       const fitDist=()=>{
-        const S=1.5,spanW=w*S,spanH=(tb+Math.max(tl,d*Math.sin(rad(112))))*S;
-        const f=Math.tan(cam.fov*Math.PI/360),a=Math.min(1,cam.aspect);
-        return Math.max(spanW/2/f/a,spanH/2/f)*1.03;
+        const S=1.5,open=rad(112),lidTopY=tb+tl*Math.cos(open)+d*Math.sin(open),lidTopZ=-d/2-tl*Math.sin(open)+d*Math.cos(open);
+        const R=Math.max(Math.hypot(w,d)/2,Math.hypot(w/2,lidTopY,lidTopZ))*S,f=Math.tan(cam.fov*Math.PI/360);
+        return R/f*1.03;
       };
       const placeCam=()=>{cam.aspect=Math.max(.25,(mac3DEl.clientWidth||1)/(mac3DEl.clientHeight||1));cam.updateProjectionMatrix();cam.position.set(0,.4,-1).normalize().multiplyScalar(fitDist());cam.lookAt(0,d*.28,0);};
-      const resize=()=>{const rect=mac3DEl.getBoundingClientRect();if(rect.width<10||rect.height<10)return;R.setSize(Math.round(rect.width),Math.round(rect.height),false);placeCam();kick();};
+      const resize=()=>{const rect=mac3DEl.getBoundingClientRect();if(rect.width<10||rect.height<10)return;R.setPixelRatio(Math.min(window.devicePixelRatio||1,innerWidth<640?1.25:1.5));R.setSize(Math.round(rect.width),Math.round(rect.height),false);placeCam();kick();};
       const ro=new ResizeObserver(resize);ro.observe(mac3DEl);resize();
       // ---- controls (design setLid) ----
       const setLid=a=>{lidA=a;lid.rotation.x=-a*Math.PI/180;kick();};
@@ -794,10 +799,10 @@ function initWorksWheelSection(opts){
     if(il)il.style.fontSize=`${cardH*INDEX_SCALE}px`;
     if(std)std.style.display=isMobile?'none':'block';
     if(il)il.style.display=isMobile?'none':'block';
-    if(mh)mh.style.display=isMobile?'block':'none';
+    if(mh)mh.style.display=isMobile?'flex':'none';
     if(mr)mr.style.display=isMobile?'flex':'none';
     cardEls.forEach(el=>{el.style.width=`${cardW}px`;el.style.height=`${cardH}px`;el.style.marginLeft=`${-cardW/2}px`;el.style.marginTop=`${-cardH/2}px`;});
-    if(mac3DEl){const h=Math.round(metrics.cardH*1.2),w=Math.round(h*675/900);mac3DEl.style.width=`${w}px`;mac3DEl.style.height=`${h}px`;if(mac3D.ok)mac3D.resize();}
+    if(mac3DEl){const mw=Math.round(metrics.cardW*1.9),mh=Math.round(metrics.cardH*2.6);mac3DEl.style.width=`${mw}px`;mac3DEl.style.height=`${mh}px`;if(mac3D.ok)mac3D.resize();}
     if(macCanvasEl){macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.width=Math.round(macCanvasEl.height*675/900);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
   }
   const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
@@ -859,6 +864,7 @@ function initWorksWheelSection(opts){
     if(mac3DEl){
       const macScale=0.55+0.45*Math.min(1,Math.max(0,(m-0.1)/0.55));
       if(mac3D.ok){
+        mac3D.lap.scale.setScalar(1.5+0.06*Math.sin(Math.min(1,(performance.now()-slapT0)/320)*Math.PI));
         mac3D.setYaw(macRot);
         const targetLid=0+112*smoothstep(0.12,0.65,m);
         mac3D.lidAngle+=(targetLid-mac3D.lidAngle)*0.12;
@@ -886,6 +892,7 @@ function initWorksWheelSection(opts){
       if(ac)ac.textContent=label;if(at)at.textContent=item.title;if(mc)mc.textContent=label;if(mt)mt.textContent=item.title;
       indexBtns.forEach((b,idx)=>{b.style.color=idx===activeIdx?'#fff':'rgba(255,255,255,0.45)';});
       railPills.forEach((p,idx)=>{p.style.width=idx===activeIdx?'24px':'8px';p.style.background=idx===activeIdx?'#fff':'rgba(255,255,255,0.3)';});
+      slapT0=performance.now();
       paintMac(item.id);
       if(mac3D.ok){mac3D.preloadSkin(item.id);const nx=items[Math.min(near+1,last)];if(nx)mac3D.preloadSkin(nx.id);}
     }
@@ -2296,7 +2303,7 @@ function vHome() {
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
   try{
-    const _getAdminSkins=()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
+    const _getAdminSkins=()=>{const src=SKINS.filter(s=>s&&Array.isArray(s)&&s[0]&&s[1]);return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
     initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
   }catch(e){console.error('works',e);}
   const setF = f => { SHOPF = f; app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); shopGrid(); };
