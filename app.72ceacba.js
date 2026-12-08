@@ -590,12 +590,13 @@ function initWorksWheelSection(opts){
   const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=0.12;
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
-  if(document.getElementById('worksSection'))return{syncItems:()=>{}};
-  const mountAfterEl=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.querySelector('.skin-intro')||document.getElementById('app')||document.body);
-  const section=document.createElement('section');
-  section.id='worksSection';
-  section.setAttribute('aria-label','Skin Lab Featured Laptop Skins');
-  section.style.cssText='position:relative;z-index:15;width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:transparent;';
+  let section=document.getElementById('worksSection');
+  if(!section){
+    const mountAfterEl=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.querySelector('.skin-intro')||document.getElementById('app')||document.body);
+    section=document.createElement('section');
+    section.id='worksSection';
+    section.setAttribute('aria-label','Skin Lab Featured Laptop Skins');
+    section.style.cssText='position:relative;z-index:15;width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:transparent;';
   section.innerHTML=`
     <header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
       <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -608,7 +609,8 @@ function initWorksWheelSection(opts){
     <div id="wwMobRail" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;flex-direction:column;align-items:flex-end;gap:8px;"></div>
     <footer style="position:relative;z-index:30;padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;"><div style="pointer-events:auto;display:inline-flex;align-items:center;gap:12px;"><button type="button" id="wwPrev" aria-label="Previous laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">‹</button><div class="ww-liquid-glass" style="border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#fff;"><span id="wwCounter">00 / 09</span><span style="width:4px;height:4px;border-radius:999px;background:rgba(255,255,255,0.4);"></span><span id="wwMode" style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.65);">RING</span></div><button type="button" id="wwNext" aria-label="Next laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">›</button></div><div style="text-align:center;max-width:440px;"><p style="margin:0;font-size:12.5px;color:rgba(228,228,231,0.9);line-height:1.5;">Nine laptop skins, one by one. Turn the wheel to open the drum, or tap any skin to try it on your laptop in 3D.</p></div></footer>
   `;
-  mountAfterEl.insertAdjacentElement('afterend',section);
+    mountAfterEl.insertAdjacentElement('afterend',section);
+  }
   let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
