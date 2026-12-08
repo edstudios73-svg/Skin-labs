@@ -671,22 +671,36 @@ function initWorksWheelSection(opts){
     if(mh)mh.style.display=isMobile?'block':'none';
     if(mr)mr.style.display=isMobile?'flex':'none';
     cardEls.forEach(el=>{el.style.width=`${cardW}px`;el.style.height=`${cardH}px`;el.style.marginLeft=`${-cardW/2}px`;el.style.marginTop=`${-cardH/2}px`;});
-    if(macCanvasEl){macCanvasEl.width=Math.round(metrics.cardW*1.15);macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
+    if(macCanvasEl){macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.width=Math.round(macCanvasEl.height*675/900);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
   }
-  const silverCol=(()=>{try{if(LCOLS&&LCOLS.silver)return'silver';if(LCOLS){const k=Object.keys(LCOLS).find(x=>String(LCOLS[x][0]).toLowerCase().includes('silver'));if(k)return k;}}catch(e){}return'silver';})();
   const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
-  const macLogoOverlay=(g,W,H)=>{g.fillStyle='rgba(0,0,0,.07)';g.beginPath();g.arc(W/2,H/2,W*.04,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(1,W/300);g.stroke();};
+  const LID_REGION={x:0.04,y:0.12,w:0.92,h:0.62};
+  const LOGO_CUT={cx:0.5,cy:0.30,r:0.045};
+  const macPhotoSrc=()=>"laptops/apple-1."+IX;
+  let macPhotoImg=null,macPhotoLoading=false;
+  const ensureMacPhoto=()=>{if(macPhotoImg||macPhotoLoading)return;macPhotoLoading=true;const im=new Image();im.onload=()=>{macPhotoImg=im;};im.onerror=()=>{};im.src=macPhotoSrc();};
+  const paintMacFallback=(g,W,H)=>{const lg=g.createLinearGradient(0,0,W,H);lg.addColorStop(0,"#e8eaee");lg.addColorStop(.55,"#b9bdc4");lg.addColorStop(1,"#d6d8dd");g.fillStyle=lg;g.fillRect(0,0,W,H);};
   const drawMacFrame=async p=>{
-    const c=macCanvasEl;if(!c)return;const token=++macFrameToken;const g=c.getContext('2d'),W=c.width,H=c.height;
-    try{await paintSurf(g,'lid',W,H,{col:silverCol,lap:{b:'Apple',m:0},skin:{lid:''}});}catch(e){}
+    const c=macCanvasEl;if(!c)return;const token=++macFrameToken;const g=c.getContext("2d"),W=c.width,H=c.height;
+    ensureMacPhoto();
+    if(macPhotoImg){try{g.drawImage(macPhotoImg,0,0,W,H);}catch(e){paintMacFallback(g,W,H);}}
+    else paintMacFallback(g,W,H);
     if(token!==macFrameToken)return;
     let alpha=0,yOff=0,id=null;
     if(p!=null){id=macAnim.id;const eo=easeOut(p);yOff=(1-eo)*H;alpha=1;}
     else{const pos=Math.max(0,turn-1),dist=Math.abs(pos-Math.round(pos)),near=clamp(Math.round(pos),0,Math.max(items.length-1,0));alpha=dist<=0.22?clamp(1-(dist-0.22)/0.22,0,1):0;if(items[near])id=items[near].id;}
     if(id&&alpha>0.01){
-      try{const art=await skinArt(id,W,H);if(token!==macFrameToken)return;g.save();rr(g,0,0,W,H,Math.min(W,H)*.045);g.clip();g.globalAlpha=alpha;g.drawImage(art,0,yOff,W,H);g.restore();g.globalAlpha=1;}catch(e){}
+      try{
+        const art=await skinArt(id,W,H);if(token!==macFrameToken)return;
+        const lx=LID_REGION.x*W,ly=LID_REGION.y*H,lw=LID_REGION.w*W,lh=LID_REGION.h*H,lr=Math.min(lw,lh)*0.055;
+        const off=document.createElement("canvas");off.width=W;off.height=H;const og=off.getContext("2d");
+        rr(og,lx,ly,lw,lh,lr);og.clip();og.drawImage(art,lx,ly+yOff,lw,lh);
+        og.globalCompositeOperation="destination-out";og.beginPath();og.arc(W*LOGO_CUT.cx,H*LOGO_CUT.cy,W*LOGO_CUT.r,0,7);og.fill();
+        g.save();g.globalAlpha=alpha;g.drawImage(off,0,0);g.restore();g.globalAlpha=1;
+      }catch(e){}
     }
-    macLogoOverlay(g,W,H);
+    {const lx=LID_REGION.x*W,ly=LID_REGION.y*H,lw=LID_REGION.w*W,lh=LID_REGION.h*H,lr=Math.min(lw,lh)*0.055;
+      g.save();rr(g,lx,ly,lw,lh,lr);g.clip();g.shadowColor="rgba(0,0,0,.45)";g.shadowBlur=Math.max(4,W*0.014);g.strokeStyle="rgba(0,0,0,.30)";g.lineWidth=Math.max(1,W*0.0025);rr(g,lx,ly,lw,lh,lr);g.stroke();g.restore();}
   };
   const paintMac=skinId=>{const now=performance.now();macAnim.id=skinId;macAnim.t0=now;macLastAlpha=-1;drawMacFrame(0);};
   window.addEventListener('wheel',e=>{
@@ -743,7 +757,7 @@ function initWorksWheelSection(opts){
   stageEl.addEventListener('pointerup',endDrag);stageEl.addEventListener('pointercancel',endDrag);
   if(macCanvasEl){
     macCanvasEl.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();macCanvasEl.setPointerCapture?.(e.pointerId);macDrag.on=true;macDrag.startX=e.clientX;macDrag.startRot=macRot;clearTimeout(macDrag.retTimer);macCanvasEl.style.transition='none';macCanvasEl.style.cursor='grabbing';});
-    macCanvasEl.addEventListener('pointermove',e=>{if(!macDrag.on)return;macRot=clamp(macDrag.startRot+(e.clientX-macDrag.startX)*0.45,-160,160);});
+    macCanvasEl.addEventListener('pointermove',e=>{if(!macDrag.on)return;macRot=macDrag.startRot+(e.clientX-macDrag.startX)*0.45;});
     const endMacDrag=()=>{if(!macDrag.on)return;macDrag.on=false;macRotTarget=0;clearTimeout(macDrag.retTimer);macDrag.retTimer=setTimeout(()=>{macCanvasEl.style.transition='transform .35s ease';macCanvasEl.style.cursor='grab';},400);};
     macCanvasEl.addEventListener('pointerup',endMacDrag);macCanvasEl.addEventListener('pointercancel',endMacDrag);
   }
