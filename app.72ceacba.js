@@ -651,6 +651,58 @@ const CW = 256;
 const CH = 320;
 const CR = 10;
 const FOCAL = 734.103;
+
+const HERO_PALETTES = [
+  { mesh: heroMesh(['#022852','#1675fd','#71dcff']), glow: '#12b0e8', accent: '#7fe8ff' },
+  { mesh: heroMesh(['#4c2d5f','#8358f6','#d48cff']), glow: '#8b5cf6', accent: '#d9a8ff' },
+  { mesh: heroMesh(['#ff623e','#fffe65','#46821d']), glow: '#eab308', accent: '#f6efc0' },
+  { mesh: heroMesh(['#48001c','#e84396','#ff9fd9']), glow: '#f43f5e', accent: '#ff6a3d' },
+  { mesh: heroMesh(['#022c22','#10b981','#6ee7b7']), glow: '#14b8a6', accent: '#99f6e4' },
+  { mesh: heroMesh(['#431407','#f97316','#fde047']), glow: '#f59e0b', accent: '#fef08a' },
+  { mesh: heroMesh(['#1e1b4b','#4f46e5','#38bdf8']), glow: '#6366f1', accent: '#bae6fd' },
+  { mesh: heroMesh(['#3b0764','#c026d3','#fda4af']), glow: '#d946ef', accent: '#fbcfe8' },
+];
+function heroMesh(stops) {
+  const out = [];
+  for (let j = 0; j < 7; j++) {
+    for (let i = 0; i < 6; i++) {
+      const t = (j * 6 + i) / 41;
+      const seg = t * (stops.length - 1);
+      const k = Math.min(stops.length - 2, Math.floor(seg));
+      const f = seg - k;
+      const a = stops[k], b = stops[k + 1];
+      const ar = parseInt(a.slice(1, 3), 16), ag = parseInt(a.slice(3, 5), 16), ab = parseInt(a.slice(5, 7), 16);
+      const br = parseInt(b.slice(1, 3), 16), bg2 = parseInt(b.slice(3, 5), 16), bb = parseInt(b.slice(5, 7), 16);
+      const r = Math.round(ar + (br - ar) * f), g = Math.round(ag + (bg2 - ag) * f), bl = Math.round(ab + (bb - ab) * f);
+      out.push('#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + bl.toString(16).padStart(2, '0'));
+    }
+  }
+  return out;
+}
+function heroCategoryCards() {
+  const out = [];
+  const seen = new Set();
+  for (const c of D.cats) {
+    if (c.free) continue;
+    const pid = c.packs.find(id => PK[id] && !PK[id].free);
+    if (!pid) continue;
+    const pk = PK[pid];
+    const it = pk.items[0];
+    if (!it) continue;
+    let cnt = 0;
+    for (const id of c.packs) { const p2 = PK[id]; if (p2 && !p2.free) cnt += p2.items.length; }
+    const desc = { kind: 'cat', title: String(c.name).split(' ')[0], name: c.name, count: cnt, price: PRICE, slug: c.id, href: '#' + c.id };
+    if (it[5]) { desc.image = it[5]; desc.full = true; }
+    else { desc.image = 'atlas/' + pk.id + '.' + IX; desc.ix = it[1]; desc.iy = it[2]; desc.iw = it[3]; desc.ih = it[4]; desc.aw = pk.aw; desc.ah = pk.ah; }
+    const pal = HERO_PALETTES[out.length % HERO_PALETTES.length];
+    desc.mesh = pal.mesh; desc.glow = pal.glow; desc.accent = pal.accent;
+    out.push(desc);
+  }
+  if (!out.length) return WARP_CAROUSEL_CARDS.slice(0, 4).map((c, i) => ({ ...c, kind: 'stat' }));
+  while (out.length < 4) out.push({ ...out[out.length % out.length] });
+  return out;
+}
+
 const GEOM = {
   qA: 0.46401,
   XLA: 165.774,
@@ -896,7 +948,42 @@ function sizeForCap(ctx, weight, family, cap, sample = "0") {
 
 function paintCard(cv, card, family) {
   const w = cv.width;
-  if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2e2e38'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
+  
+  if (card.kind === 'cat') {
+    paintMesh(ctx, w, h, card.mesh);
+    const sheen = ctx.createLinearGradient(0, 0, w, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,.16)');
+    sheen.addColorStop(.45, 'rgba(255,255,255,.03)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen; ctx.fillRect(0, 0, w, h);
+    ctx.font = '700 ' + (w * .045) + 'px ' + family; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.fillText((card.name || '').toUpperCase(), w * .06, h * .06);
+    const cw = ctx.measureText(String(card.count)).width + w * .05;
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.roundRect(w * .06, h * .13, cw, w * .055, w * .014); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(String(card.count), w * .06 + w * .025, h * .13 + w * .006);
+    const im = (window.IMGCACHE || {})[card.image];
+    if (im && im.complete) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = w * .04; ctx.shadowOffsetY = h * .02;
+      if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); ctx.drawImage(im, (w - im.width * s) / 2, h * .20, im.width * s, im.height * s); }
+      else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); ctx.drawImage(im, card.ix, card.iy, card.iw, card.ih, (w - card.iw * s) / 2, h * .20, card.iw * s, card.ih * s); }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.06)';
+      ctx.beginPath(); ctx.arc(w / 2, h * .5, w * .2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#fff'; ctx.font = '600 ' + (w * .055) + 'px ' + family; ctx.textBaseline = 'alphabetic';
+    let tt = (card.title || '').replace(/\n/g, ' ');
+    if (tt.length > 24) tt = tt.slice(0, 23) + '…';
+    ctx.fillText(tt, w * .07, h * .84);
+    ctx.fillStyle = card.accent || '#facc15'; ctx.font = '700 ' + (w * .045) + 'px ' + family;
+    ctx.fillText('GH₵3', w * .07, h * .71);
+    return;
+  }
+if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2e2e38'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
   const h = cv.height;
   const ctx = cv.getContext("2d");
   if (!ctx) return;
@@ -1109,6 +1196,7 @@ uniform vec3 uGlowShape[8];
 uniform vec3 uBg;
 uniform float uWarp;
 uniform float uMix;
+uniform float uTilt;
 out vec4 outColor;
 
 const float F = ${FOCAL.toFixed(2)};
@@ -1213,7 +1301,7 @@ vec3 stage(vec2 pu, float halfH, int base){
 vec3 render(vec2 pu, float halfH, int base){
   float au = min(abs(pu.x), 360.0);
   float px = 1.0 / uUnit;
-  vec3 bg = stage(pu, halfH, base);
+  vec3 bg = uBg;
   if (au < 236.0 || uWarp <= 0.0) {
     vec4 c = scene(pu, px, px, base);
     return c.rgb + (1.0 - c.a) * bg;
@@ -1242,14 +1330,27 @@ vec3 render(vec2 pu, float halfH, int base){
 void main(){
   vec2 fc = gl_FragCoord.xy;
   vec2 pu = (fc - 0.5 * uRes) / uUnit;
+  float tiltC = cos(uTilt), tiltS = sin(uTilt);
+  pu = mat2(tiltC, tiltS, -tiltS, tiltC) * pu;
   float halfH = 0.5 * uRes.y / uUnit;
+  float px = 1.0 / uUnit;
   vec3 col = render(pu, halfH, 0);
-  if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
-  outColor = vec4(col, 1.0);
+  float cov = clamp(scene(pu, px, px, 0).a, 0.0, 1.0);
+  if (uMix > 0.0) {
+    vec3 col2 = render(pu, halfH, 4);
+    col = mix(col, col2, uMix);
+    cov = mix(cov, clamp(scene(pu, px, px, 4).a, 0.0, 1.0), uMix);
+  }
+  vec3 cardRgb = col - (1.0 - cov) * uBg;
+  vec4 glow = glowAt(pu, halfH, 0);
+  float gA = clamp(glow.a * 0.45, 0.0, 0.55);
+  vec3 gRgb = glow.rgb * 0.45;
+  float a = clamp(max(cov, gA), 0.0, 1.0);
+  outColor = vec4(cardRgb + gRgb, a);
 }`;
 
 function createGL(canvas) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
   if (!gl) return null;
   const sh = (type, src) => {
     const s = gl.createShader(type);
@@ -1418,6 +1519,8 @@ function mountWarpCarousel(host, opt = {}) {
   const warp = opt.warp === undefined ? 1 : opt.warp;
   const seconds = opt.seconds;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = matchMedia('(max-width:767px)').matches;
+  const tiltRad = coarse ? 34 * Math.PI / 180 : 0;
   const mod = (a, n) => ((a % n) + n) % n;
   let current = opt.defaultIndex || 0;
   const startIdx = current;
@@ -1453,7 +1556,7 @@ function mountWarpCarousel(host, opt = {}) {
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = Math.min(W / 720, H / 440);
+    unit = Math.min(W / (coarse ? 790 : 720), H / (coarse ? 540 : 410));
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   }
@@ -1553,6 +1656,8 @@ function mountWarpCarousel(host, opt = {}) {
       const { gl, prog, loc } = gls;
       gl.viewport(0, 0, W, H);
       gl.useProgram(prog);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       fill(setA, 0);
       if (mix > 0) fill(poseSet(Pb), 4);
       gl.activeTexture(gl.TEXTURE0);
@@ -1566,9 +1671,10 @@ function mountWarpCarousel(host, opt = {}) {
       gl.uniform3f(loc.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
       gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)));
       gl.uniform1f(loc.uMix, mix);
+      gl.uniform1f(loc.uTilt, tiltRad);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
-      const css = `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
+      const css = background === 'transparent' ? 'transparent' : `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
       drawFallback(ctx2d, W, H, unit, setA, cardCanvases, css, glowCols);
       if (mix > 0) {
         ctx2d.globalAlpha = mix;
@@ -1664,7 +1770,9 @@ function mountWarpCarousel(host, opt = {}) {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     L.mode = 'drag';
     L.dragX = e.clientX;
+    L.dragY = e.clientY;
     L.downX = e.clientX;
+    L.downY = e.clientY;
     L.dragP = L.P;
     L.v = 0;
     L.moved = false;
@@ -1674,14 +1782,16 @@ function mountWarpCarousel(host, opt = {}) {
   function onPointerMove(e) {
     if (L.mode !== 'drag') return;
     const r = host.getBoundingClientRect();
-    const unitCss = Math.min(r.width / 720, r.height / 440);
+    const unitCss = Math.min(r.width / (coarse ? 790 : 720), r.height / (coarse ? 540 : 410));
     const now = performance.now() / 1000;
-    const P = L.dragP - (e.clientX - L.dragX) / (unitCss * 300);
+    const dX = e.clientX - L.dragX, dY = e.clientY - L.dragY;
+    const along = Math.cos(tiltRad) * dX - Math.sin(tiltRad) * dY;
+    const P = L.dragP - along / (unitCss * 300);
     const dt = Math.max(1 / 240, now - L.lastT);
     L.v = 0.6 * L.v + 0.4 * ((P - L.P) / dt);
     L.P = P;
     L.lastT = now;
-    if (Math.abs(e.clientX - L.downX) > 5) L.moved = true;
+    if (Math.abs(e.clientX - L.downX) > 5 || Math.abs(e.clientY - L.downY) > 5) L.moved = true;
     draw(now);
   }
   function onPointerUp(e) {
@@ -1691,9 +1801,16 @@ function mountWarpCarousel(host, opt = {}) {
     if (!L.moved) {
       L.mode = 'rest';
       const r = host.getBoundingClientRect();
-      const u = (e.clientX - r.left - r.width / 2) / Math.min(r.width / 720, r.height / 440);
-      if (u > 168) request(lastIndex + 1);
-      else if (u < -168) request(lastIndex - 1);
+      const dx = e.clientX - r.left - r.width / 2;
+      const dy = e.clientY - r.top - r.height / 2;
+      const ux = Math.cos(tiltRad) * dx + Math.sin(tiltRad) * dy;
+      const uy = -Math.sin(tiltRad) * dx + Math.cos(tiltRad) * dy;
+      const sc = Math.min(r.width / (coarse ? 790 : 720), r.height / (coarse ? 540 : 410));
+      if (Math.abs(ux) < 128 * sc && Math.abs(uy) < 160 * sc) {
+        const card = list[mod(lastIndex, N)];
+        if (card && card.href) { location.hash = card.href; return; }
+      } else if (ux > 135 * sc) { request(lastIndex + 1); }
+      else if (ux < -135 * sc) { request(lastIndex - 1); }
       return;
     }
     if (now - L.lastT > 0.08) L.v = 0;
@@ -1722,6 +1839,7 @@ function mountWarpCarousel(host, opt = {}) {
   host.setAttribute('aria-label', opt.ariaLabel || 'Stat cards');
   host.addEventListener('pointerdown', onPointerDown);
   host.addEventListener('pointermove', onPointerMove);
+  host.addEventListener('pointermove', (e) => { if (L.mode === 'drag') { host.style.cursor = 'grabbing'; return; } const r = host.getBoundingClientRect(); const dx = e.clientX - r.left - r.width / 2; const dy = e.clientY - r.top - r.height / 2; const ux = Math.cos(tiltRad) * dx + Math.sin(tiltRad) * dy; const uy = -Math.sin(tiltRad) * dx + Math.cos(tiltRad) * dy; const sc = Math.min(r.width / (coarse ? 790 : 720), r.height / (coarse ? 540 : 410)); host.style.cursor = (Math.abs(ux) < 128 * sc && Math.abs(uy) < 160 * sc) ? 'pointer' : 'grab'; });
   host.addEventListener('pointerup', onPointerUp);
   host.addEventListener('pointercancel', onPointerUp);
   host.addEventListener('keydown', onKeyDown);
@@ -1771,7 +1889,15 @@ function vHome() {
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
   const chips = [['all', 'All'], ['packs', 'Sticker packs'], ['skins', 'Laptop skins'], ['art', ART], ['singles', 'Single stickers'], ...cats.map(c => [c.id, c.name]), ...skinThemes().map(([k, n]) => ['skin:' + k, `${n} skins`])];
   const rv=viewed(4),wheelIds=[...new Set([...TOP_PACKS,...FEED].filter(id=>PK[id]))].slice(0,10),wheelPacks=wheelIds.map(id=>PK[id]).filter(Boolean),featureIds=HOME_SKIN_AUTOMATIC?[...new Set([...HOME_SKIN_IDS,...SKINS.filter(s=>/^sk-/.test(s[0])).map(s=>s[0]),...SKINS.filter(s=>s[2]==='photo').map(s=>s[0])])].slice(0,9):HOME_SKIN_IDS.slice(0,9),featureSkins=featureIds.map(id=>SKIN[id]).filter(Boolean);
-  app.innerHTML = `<nav class="ux-rail" aria-label="Quick shop navigation"><a href="#explore">Shop stickers</a><a href="#stickers">Build a pack</a><a href="/design/">Design your laptop</a><a href="#inspo">Get ideas</a><a href="#contact">Contact</a></nav><section class="warp-host" aria-label="Skin Lab in numbers"><div id="hero-warp-root"></div></section>
+  app.innerHTML = `<nav class="ux-rail" aria-label="Quick shop navigation"><a href="#explore">Shop stickers</a><a href="#stickers">Build a pack</a><a href="/design/">Design your laptop</a><a href="#inspo">Get ideas</a><a href="#contact">Contact</a></nav><section class="warp-host" aria-label="Skin Lab">
+    <div id="hero-warp-root"></div>
+    <div class="hero-caption">
+      <span class="kente" aria-hidden="true"></span><span class="warp-eyebrow">SKIN LAB · MADE IN ACCRA</span><span class="kente" aria-hidden="true"></span>
+      <h1 class="hero-headline">Your Laptop <em>· Your Story</em></h1>
+      <p class="hero-sub">Characters you love. Teams you back. Inside jokes only your friends get. Make your laptop feel like yours.</p>
+      <span class="price-pill">STICKERS FROM GH₵3</span>
+    </div>
+  </section>
      ${skinWheelShowcase(featureSkins)}${stickerWheel(wheelPacks)}${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
@@ -1796,7 +1922,7 @@ function vHome() {
   $('#g-q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   $('#g-x').onclick = () => { $('#g-q').value = ''; SHOPQ = ''; $('#g-x').hidden = true; shopGrid(); $('#g-q').focus(); };
   glassCleanup=initGlassHero(document.querySelector('#glass-backdrop-canvas'));
-  const HERO_CARDS=[{title:'Pink & Red Colour Flow',image:`skins/sk-pink-red-colour-flow-47q4-s.${IX}`},{title:'Ember & Red Graphic Pattern',image:`skins/sk-ember-red-graphic-pattern-s29t-s.${IX}`},{title:'Pink & Black Dark Artwork',image:`skins/sk-pink-black-dark-artwork-7l7t-s.${IX}`},{title:'Sky & Teal Night Artwork',image:`skins/sk-sky-teal-night-artwork-4pxh-s.${IX}`}];try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:HERO_CARDS,autoplay:true,interval:3.6667,step:2,background:'#000000'});}catch(e){console.error('warp',e);}
+  const HERO_CARDS=heroCategoryCards();try{heroStickerCleanup=mountWarpCarousel($('#hero-warp-root'),{cards:HERO_CARDS,autoplay:true,interval:3.6667,step:2,background:'transparent'});}catch(e){console.error('warp',e);}
   app.querySelectorAll('.skin-cosmos-actions [data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();setF(b.dataset.f);$('#explore').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
   try{homeSkinWheelCleanup=wireHomeSkinWheel();}catch(e){console.error('wheel',e);}
   app.querySelectorAll('.srow-all[data-f]').forEach(b => b.onclick = () => { setF(b.dataset.f); $('#explore').scrollIntoView({ behavior: 'smooth' }); });
