@@ -596,6 +596,7 @@ function initWorksWheelSection(opts){
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
+  const dbg=section.querySelector('#wwCounter').parentElement;
   const DEMO_SKINS=[
     {id:'ph-gojo',title:'Gojo',category:'Anime',slug:'ph-gojo'},
     {id:'sk-pink-red-colour-flow-47q4',title:'Pink & Red Colour Flow',category:'Art',slug:'sk-pink-red-colour-flow-47q4'},
@@ -611,6 +612,7 @@ function initWorksWheelSection(opts){
     let raw=(opts.getAdminSkins()||[]).filter(s=>s&&s.image).slice(0,9);
     if(!raw.length)raw=DEMO_SKINS;
     items=raw.map(s=>({...s,tilePalette:YELLOW_REST}));
+    try{dbg.setAttribute('title','items:'+items.length);dbg.style.background='rgba(255,50,50,.35)';}catch(e){}
     pivotEl.innerHTML='';section.querySelector('#wwIndexList').innerHTML='';section.querySelector('#wwMobRail').innerHTML='';
     cardEls=[];faceEls=[];indexBtns=[];railPills=[];activeIdx=-1;
     items.forEach((item,i)=>{
@@ -650,7 +652,7 @@ function initWorksWheelSection(opts){
   },{passive:false});
   function tick(){
     requestAnimationFrame(tick);
-    const count=items.length;if(!count||!metrics.h)return;
+    const count=items.length;if(!count||!metrics.h){if(!metrics.h)computeMetrics();if(!count||!metrics.h)return;}try{dbg.setAttribute('title','n:'+count+' h:'+metrics.h+' m:'+metrics.isMobile);}catch(e){}
     const last=count-1,gap=target-turn;
     turn=Math.abs(gap)<0.0005?target:turn+gap*EASE;
     const m=clamp(turn,0,1),pos=Math.max(0,turn-1);
