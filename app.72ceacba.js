@@ -688,8 +688,8 @@ function heroCategoryCards() {
     let pid = c.packs.find(id => PK[id] && !PK[id].free);
     if (c.id === 'mix') { const alt = PK['mx2-campus-mix']; if (alt) pid = 'mx2-campus-mix'; }
     if (c.id === 'marvel') {
-      const tAlt = ['m1-marvel-avengers','m2-spider-verse','m3-spider-man','m4-spidey-pop'].find(id => PK[id] && !PK[id].free && /tyler|campus/i.test(PK[id].name + ' ' + (PK[id].tag || '')));
-      if (tAlt) pid = tAlt;
+      const tAlt = PK['m4-spidey-pop'];
+      if (tAlt) pid = 'm4-spidey-pop';
     }
     if (!pid) continue;
     const pk = PK[pid];
