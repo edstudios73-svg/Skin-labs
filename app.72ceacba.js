@@ -590,7 +590,7 @@ function initWorksWheelSection(opts){
   const CARD_H=0.38,CARD_MAX_W=0.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,TITLE_SCALE=0.124,INDEX_SCALE=0.04,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=0.12;
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
-  const MAC_HTML='<div id="wwMac" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s ease, transform .4s ease;"><div style="position:relative;width:100%;height:100%;"><div style="position:absolute;inset:0;border-radius:14px;background:linear-gradient(145deg,#eef0f3,#b6bcc6 45%,#8b929e);box-shadow:0 30px 60px -24px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.55);"><div style="position:absolute;inset:7px;border-radius:9px;overflow:hidden;background:#05060a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);"><img id="wwMacSkin" alt="" draggable="false" style="display:block;width:100%;height:100%;object-fit:cover;"></div><div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:34%;height:6px;border-radius:0 0 6px 6px;background:#0a0c10;"></div></div><div style="position:absolute;left:12%;right:12%;bottom:-9px;height:18px;border-radius:2px 2px 12px 12px;background:linear-gradient(180deg,#cfd4dc,#8b929e);box-shadow:0 14px 20px -10px rgba(0,0,0,.6);"></div></div></div>';
+  const MAC_HTML='<canvas id="wwMacCanvas" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s ease, transform .4s ease;"></canvas>';
   let section=document.getElementById('worksSection');
   if(!section){
     section=document.createElement('section');
@@ -609,10 +609,10 @@ function initWorksWheelSection(opts){
 <footer style="position:relative;z-index:30;padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;"><div style="pointer-events:auto;display:inline-flex;align-items:center;gap:12px;"><button type="button" id="wwPrev" aria-label="Previous laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">‹</button><div class="ww-liquid-glass" style="border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#fff;"><span id="wwCounter">00 / 09</span><span style="width:4px;height:4px;border-radius:999px;background:rgba(255,255,255,0.4);"></span><span id="wwMode" style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.65);">RING</span></div><button type="button" id="wwNext" aria-label="Next laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">›</button></div><div style="text-align:center;max-width:440px;"><p style="margin:0;font-size:12.5px;color:rgba(228,228,231,0.9);line-height:1.5;">Nine laptop skins, one by one. Turn the wheel to open the drum, or tap any skin to try it on your laptop in 3D.</p></div></footer>`;
     const anchor=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.getElementById('app')||document.body);anchor.insertAdjacentElement('afterend',section);
   }
-    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;
+    let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0,macShown=false;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
-  if(!section.querySelector('#wwMac'))section.insertAdjacentHTML('beforeend',MAC_HTML);
-  const macEl=section.querySelector('#wwMac');
+  if(!section.querySelector('#wwMacCanvas'))section.insertAdjacentHTML('beforeend',MAC_HTML);
+  const macCanvasEl=section.querySelector('#wwMacCanvas');
   if(!stageEl||!pivotEl)return{syncItems:()=>{}};
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
@@ -671,8 +671,9 @@ function initWorksWheelSection(opts){
     if(mh)mh.style.display=isMobile?'block':'none';
     if(mr)mr.style.display=isMobile?'flex':'none';
     cardEls.forEach(el=>{el.style.width=`${cardW}px`;el.style.height=`${cardH}px`;el.style.marginLeft=`${-cardW/2}px`;el.style.marginTop=`${-cardH/2}px`;});
-    if(macEl){macEl.style.width=`${cardW*1.08}px`;macEl.style.height=`${cardH*1.05}px`;}
+    if(macCanvasEl){macCanvasEl.width=Math.round(metrics.cardW*1.15);macCanvasEl.height=Math.round(metrics.cardH*1.2);macCanvasEl.style.width=`${macCanvasEl.width}px`;macCanvasEl.style.height=`${macCanvasEl.height}px`;}
   }
+  const paintMac=async(skinId)=>{try{const c=macCanvasEl;if(!c)return;const g=c.getContext('2d');let col='silver';try{if(LCOLS&&LCOLS.silver)col='silver';else if(LCOLS){const k=Object.keys(LCOLS).find(x=>String(LCOLS[x][0]).toLowerCase().includes('silver'));if(k)col=k;}}catch(e){}await paintSurf(g,'lid',c.width,c.height,{col,lap:{b:'Apple',m:0},skin:{lid:skinId||''}});}catch(e){};};
   window.addEventListener('wheel',e=>{
     const count=items.length;if(!count)return;const last=count-1,rect=section.getBoundingClientRect(),vh=window.innerHeight,dy=e.deltaY;
     if(dy>0&&rect.top>0&&rect.top<vh*0.55&&target<last+0.99){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);return;}
@@ -699,14 +700,14 @@ function initWorksWheelSection(opts){
     const near=clamp(Math.round(pos),0,last),isDrum=drum;
     const modeEl=$('wwMode');if(modeEl)modeEl.textContent=isDrum?'DRUM':'RING';
     const ctrEl=$('wwCounter');if(ctrEl)ctrEl.textContent=isDrum?`${String(near+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`:`00 / ${String(count).padStart(2,'0')}`;
-    if(macEl){const on=drum&&metrics.h;macEl.style.opacity=on?'1':'0';macEl.style.visibility=on?'visible':'hidden';macEl.style.transform=on?'translate(-50%,-50%) scale(1)':'translate(-50%,-50%) scale(.6)';}
+    if(macCanvasEl){const on=drum&&metrics.h;macCanvasEl.style.opacity=on?'1':'0';macCanvasEl.style.visibility=on?'visible':'hidden';macCanvasEl.style.transform=on?'translate(-50%,-50%) scale(1)':'translate(-50%,-50%) scale(.6)';if(on&&!macShown){macShown=true;if(items[near])paintMac(items[near].id);}else if(!on)macShown=false;}
     if(near!==activeIdx){
       activeIdx=near;const item=items[activeIdx],label=`${(item.category||'SKIN').toUpperCase()} · ${String(activeIdx+1).padStart(2,'0')}`;
       const ac=$('wwActiveCat'),at=$('wwActiveTitle'),mc=$('wwMobCat'),mt=$('wwMobTitle');
       if(ac)ac.textContent=label;if(at)at.textContent=item.title;if(mc)mc.textContent=label;if(mt)mt.textContent=item.title;
       indexBtns.forEach((b,idx)=>{b.style.color=idx===activeIdx?'#fff':'rgba(255,255,255,0.45)';});
       railPills.forEach((p,idx)=>{p.style.width=idx===activeIdx?'24px':'8px';p.style.background=idx===activeIdx?'#fff':'rgba(255,255,255,0.3)';});
-      const skinImg=$('wwMacSkin');if(skinImg&&item.image)skinImg.src=item.image;
+      paintMac(item.id);
     }
     const activeSkin=items[near];
     opts.setGlassTilesPalette((m>0.25||isEngaged())&&activeSkin?activeSkin.tilePalette:YELLOW_REST);
