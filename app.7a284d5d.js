@@ -622,6 +622,40 @@ function initWorksWheelSection(opts){
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
   const _cntEl=section.querySelector('#wwCounter');const dbg=_cntEl?_cntEl.parentElement:null;
+
+  let imgOkCount=0,imgStatEl=null;
+  const ensureImgStat=()=>{
+    imgStatEl=section.querySelector('#wwImgStat');
+    if(imgStatEl)return imgStatEl;
+    const host=dbg||section.querySelector('#wwCounter')||section.querySelector('#wwMode')||section.querySelector('footer .ww-liquid-glass');
+    if(!host)return null;
+    imgStatEl=document.createElement('span');
+    imgStatEl.id='wwImgStat';
+    imgStatEl.style.cssText='margin-left:6px;opacity:.7';
+    imgStatEl.textContent='img 0/'+items.length;
+    const anchorTag=(host.tagName==='SPAN')?host:host.firstElementChild||null;
+    if(anchorTag)anchorTag.insertAdjacentElement('afterend',imgStatEl);else host.appendChild(imgStatEl);
+    return imgStatEl;
+  };
+  const updateImgStat=()=>{
+    if(!imgStatEl&&!(imgStatEl=section.querySelector('#wwImgStat')))return;
+    imgStatEl.textContent='img '+imgOkCount+'/'+items.length;
+    imgStatEl.style.color=imgOkCount<items.length?'#ff6b6b':'#4ade80';
+  };
+  const imgProbeCache={};
+  const probeSkinImg=(id,url)=>{
+    const u=url||('skins/'+id+'-s.'+IX);
+    if(imgProbeCache[u])return imgProbeCache[u];
+    const guess='skins/'+id+'-s.'+IX;
+    return imgProbeCache[u]=new Promise(ok=>{
+      const i=new Image();
+      if(/^https?:/.test(u))i.crossOrigin='anonymous';
+      i.onload=()=>ok(true);
+      i.onerror=()=>{if(u!==guess){const d=new Image();d.onload=()=>ok(true);d.onerror=()=>ok(false);d.src=guess;}else ok(false);};
+      i.src=u;
+    });
+  };
+
   const DEMO_SKINS=[
     {id:'ph-gojo',title:'Gojo',category:'Anime',slug:'ph-gojo'},
     {id:'sk-pink-red-colour-flow-47q4',title:'Pink & Red Colour Flow',category:'Art',slug:'sk-pink-red-colour-flow-47q4'},
@@ -656,6 +690,14 @@ function initWorksWheelSection(opts){
       const pill=document.createElement('button');pill.type='button';pill.style.cssText='height:6px;width:8px;border-radius:999px;border:none;background:rgba(255,255,255,0.3);cursor:pointer;transition:all 260ms ease;';pill.addEventListener('click',()=>to(i+1));if(railEl)railEl.appendChild(pill);railPills.push(pill);
     });
     computeMetrics();
+
+    imgOkCount=0;
+    ensureImgStat();
+    updateImgStat();
+    items.forEach(item=>{
+      const url=(SKIN[item.id]&&SKIN[item.id][5])||('skins/'+item.id+'-s.'+IX);
+      probeSkinImg(item.id,url).then(ok=>{item.imgOk=ok;if(ok)imgOkCount++;updateImgStat();});
+    });
     }catch(err){try{dbg.textContent='ERR '+err.message;dbg.style.background='rgba(255,0,0,.7)';}catch(e){}}
 
   }
@@ -740,7 +782,7 @@ function initWorksWheelSection(opts){
         const s=SKIN[id],url=(s&&s[5])||('skins/'+id+'-s.'+IX);
         const im=await getSkinImg(id,url);
         if(im){const k=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return true;}
-        if(!(s&&s[2]==='photo')){try{const art=await skinArt(id,W,H);if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}}catch(e){}}
+        try{const art=await skinArt(id,W,H);if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}}catch(e){}
         return false;
       }
       async function paintBase(s){
