@@ -653,14 +653,14 @@ const CR = 10;
 const FOCAL = 734.103;
 
 const HERO_PALETTES = [
-  { mesh: heroMesh(['#022852','#1675fd','#71dcff']), glow: '#12b0e8', accent: '#7fe8ff' },
-  { mesh: heroMesh(['#4c2d5f','#8358f6','#d48cff']), glow: '#8b5cf6', accent: '#d9a8ff' },
-  { mesh: heroMesh(['#ff623e','#fffe65','#46821d']), glow: '#eab308', accent: '#f6efc0' },
-  { mesh: heroMesh(['#48001c','#e84396','#ff9fd9']), glow: '#f43f5e', accent: '#ff6a3d' },
-  { mesh: heroMesh(['#022c22','#10b981','#6ee7b7']), glow: '#14b8a6', accent: '#99f6e4' },
-  { mesh: heroMesh(['#431407','#f97316','#fde047']), glow: '#f59e0b', accent: '#fef08a' },
-  { mesh: heroMesh(['#1e1b4b','#4f46e5','#38bdf8']), glow: '#6366f1', accent: '#bae6fd' },
-  { mesh: heroMesh(['#3b0764','#c026d3','#fda4af']), glow: '#d946ef', accent: '#fbcfe8' },
+  { mesh: heroMesh(['#0033cc','#00d0ff','#8ef9ff']), glow: '#00c8ff', accent: '#7df9ff' },
+  { mesh: heroMesh(['#4c1d95','#a855f7','#f0abfc']), glow: '#a855f7', accent: '#e9d5ff' },
+  { mesh: heroMesh(['#ea580c','#facc15','#fff3c4']), glow: '#f59e0b', accent: '#fde68a' },
+  { mesh: heroMesh(['#065f46','#10b981','#a7f3d0']), glow: '#10b981', accent: '#99f6e4' },
+  { mesh: heroMesh(['#9d174d','#ec4899','#fbcfe8']), glow: '#ec4899', accent: '#f9a8d4' },
+  { mesh: heroMesh(['#1e40af','#3b82f6','#bfdbfe']), glow: '#3b82f6', accent: '#bfdbfe' },
+  { mesh: heroMesh(['#991b1b','#ef4444','#fca5a5']), glow: '#ef4444', accent: '#fecaca' },
+  { mesh: heroMesh(['#134e4a','#14b8a6','#99f6e4']), glow: '#14b8a6', accent: '#5eead4' },
 ];
 function heroMesh(stops) {
   const out = [];
@@ -692,7 +692,7 @@ function heroCategoryCards() {
     let cnt = 0;
     for (const id of c.packs) { const p2 = PK[id]; if (p2 && !p2.free) cnt += p2.items.length; }
     const desc = { kind: 'cat', title: String(c.name).split(' ')[0], name: c.name, count: cnt, price: PRICE, slug: c.id, href: '#' + c.id };
-    if (it[5]) { desc.image = it[5]; desc.full = true; }
+    if (it[5] && it[5].indexOf("http") !== 0) { desc.image = it[5]; desc.full = true; }
     else { desc.image = 'atlas/' + pk.id + '.' + IX; desc.ix = it[1]; desc.iy = it[2]; desc.iw = it[3]; desc.ih = it[4]; desc.aw = pk.aw; desc.ah = pk.ah; }
     const pal = HERO_PALETTES[out.length % HERO_PALETTES.length];
     desc.mesh = pal.mesh; desc.glow = pal.glow; desc.accent = pal.accent;
@@ -969,10 +969,12 @@ function paintCard(cv, card, family) {
     const im = (window.IMGCACHE || {})[card.image];
     if (im && im.complete) {
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = w * .04; ctx.shadowOffsetY = h * .02;
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = w * .045; ctx.shadowOffsetY = h * .022;
       if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); ctx.drawImage(im, (w - im.width * s) / 2, h * .20, im.width * s, im.height * s); }
       else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); ctx.drawImage(im, card.ix, card.iy, card.iw, card.ih, (w - card.iw * s) / 2, h * .20, card.iw * s, card.ih * s); }
       ctx.restore();
+      if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); const dx = (w - im.width * s) / 2, dy = h * .20, dw = im.width * s, dh = im.height * s; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, w * .016); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
+      else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); const dx = (w - card.iw * s) / 2, dy = h * .20, dw = card.iw * s, dh = card.ih * s; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, w * .016); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
     } else {
       ctx.fillStyle = 'rgba(255,255,255,.06)';
       ctx.beginPath(); ctx.arc(w / 2, h * .5, w * .2, 0, Math.PI * 2); ctx.fill();
@@ -1345,8 +1347,9 @@ void main(){
   vec4 glow = glowAt(pu, halfH, 0);
   float gA = clamp(glow.a * 0.45, 0.0, 0.55);
   vec3 gRgb = glow.rgb * 0.45;
-  float a = clamp(max(cov, gA), 0.0, 1.0);
-  outColor = vec4(cardRgb + gRgb, a);
+  float fade = 1.0 - smoothstep(300.0, 360.0, length(pu));
+  float a = clamp(max(cov, gA), 0.0, 1.0) * fade;
+  outColor = vec4((cardRgb + gRgb) * fade, a);
 }`;
 
 function createGL(canvas) {
@@ -1722,7 +1725,7 @@ function mountWarpCarousel(host, opt = {}) {
   }
   gls = createGL(canvas);
   if (!gls) ctx2d = canvas.getContext('2d');
-  const HIMGS=list.map(c=>c.image).filter(Boolean);if(HIMGS.length){const C=window.IMGCACHE||(window.IMGCACHE={});let pend=HIMGS.length;HIMGS.forEach(u=>{const im=new Image();im.onload=()=>{if(--pend===0){texW=0;resize();draw(performance.now()/1000);}};im.onerror=()=>{if(--pend===0){resize();draw(performance.now()/1000);}};C[u]=im;im.src=u;});}
+  const HIMGS=list.map(c=>c.image).filter(Boolean);if(HIMGS.length){const C=window.IMGCACHE||(window.IMGCACHE={});let pend=HIMGS.length;const paint2=()=>{texW=0;resize();draw(performance.now()/1000);};HIMGS.forEach(u=>{const im=new Image();if(u.indexOf('http')===0)im.crossOrigin='anonymous';im.onload=()=>{pend--;paint2();};im.onerror=()=>{pend--;if(pend===0)paint2();};C[u]=im;im.src=u;});if(HIMGS.length)setTimeout(()=>{if(pend>0)paint2();},2600);}
   resize();
   const ro = new ResizeObserver(() => {
     resize();
@@ -1852,7 +1855,7 @@ function mountWarpCarousel(host, opt = {}) {
   host.addEventListener('pointerup', onPointerUp);
   host.addEventListener('pointercancel', onPointerUp);
   host.addEventListener('keydown', onKeyDown);
-  Object.assign(host.style, { position: 'relative', width: '100%', height: '100%', minHeight: '420px', aspectRatio: '5 / 4', overflow: 'hidden', background, touchAction: 'pan-y', userSelect: 'none', cursor: 'grab', outline: 'none' });
+  Object.assign(host.style, { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background, touchAction: 'pan-y', userSelect: 'none', cursor: 'grab', outline: 'none' });
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });
   const sr = document.createElement('div');
   sr.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
