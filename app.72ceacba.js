@@ -653,14 +653,14 @@ const CR = 10;
 const FOCAL = 734.103;
 
 const HERO_PALETTES = [
-  { mesh: heroMesh(['#0033cc','#00d0ff','#8ef9ff']), glow: '#00c8ff', accent: '#7df9ff' },
-  { mesh: heroMesh(['#4c1d95','#a855f7','#f0abfc']), glow: '#a855f7', accent: '#e9d5ff' },
-  { mesh: heroMesh(['#ea580c','#facc15','#fff3c4']), glow: '#f59e0b', accent: '#fde68a' },
-  { mesh: heroMesh(['#065f46','#10b981','#a7f3d0']), glow: '#10b981', accent: '#99f6e4' },
-  { mesh: heroMesh(['#9d174d','#ec4899','#fbcfe8']), glow: '#ec4899', accent: '#f9a8d4' },
-  { mesh: heroMesh(['#1e40af','#3b82f6','#bfdbfe']), glow: '#3b82f6', accent: '#bfdbfe' },
-  { mesh: heroMesh(['#991b1b','#ef4444','#fca5a5']), glow: '#ef4444', accent: '#fecaca' },
-  { mesh: heroMesh(['#134e4a','#14b8a6','#99f6e4']), glow: '#14b8a6', accent: '#5eead4' },
+  { mesh: heroMesh(['#04060f','#0e1b4d','#2563eb','#7dd3fc']), glow: '#3b82f6', accent: '#7dd3fc' },
+  { mesh: heroMesh(['#0a0514','#2e1065','#7c3aed','#d8b4fe']), glow: '#8b5cf6', accent: '#d8b4fe' },
+  { mesh: heroMesh(['#12040a','#4c0519','#e11d48','#fda4af']), glow: '#f43f5e', accent: '#fda4af' },
+  { mesh: heroMesh(['#0a0906','#29190a','#d97706','#fde68a']), glow: '#f59e0b', accent: '#fde68a' },
+  { mesh: heroMesh(['#04120b','#064e3b','#10b981','#a7f3d0']), glow: '#10b981', accent: '#a7f3d0' },
+  { mesh: heroMesh(['#041312','#134e4a','#14b8a6','#99f6e4']), glow: '#14b8a6', accent: '#99f6e4' },
+  { mesh: heroMesh(['#060514','#1e1b4b','#4f46e5','#bfdbfe']), glow: '#6366f1', accent: '#bfdbfe' },
+  { mesh: heroMesh(['#0b0410','#3b0764','#c026d3','#f5d0fe']), glow: '#d946ef', accent: '#f5d0fe' },
 ];
 function heroMesh(stops) {
   const out = [];
@@ -959,10 +959,11 @@ function paintCard(cv, card, family) {
     sheen.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = sheen; ctx.fillRect(0, 0, w, h);
     ctx.font = '700 ' + (w * .045) + 'px ' + family; ctx.textBaseline = 'top';
-    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = w * .02; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
     ctx.fillText((card.name || '').toUpperCase(), w * .06, h * .06);
     const cw = ctx.measureText(String(card.count)).width + w * .05;
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.beginPath(); ctx.roundRect(w * .06, h * .13, cw, w * .055, w * .014); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.fillText(String(card.count), w * .06 + w * .025, h * .13 + w * .006);
@@ -987,12 +988,13 @@ function paintCard(cv, card, family) {
       ctx.fillText(initials, w / 2, h * .5);
       ctx.restore();
     }
-    ctx.fillStyle = '#fff'; ctx.font = '600 ' + (w * .055) + 'px ' + family; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fff'; ctx.font = '600 ' + (w * .055) + 'px ' + family; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = w * .02; ctx.shadowOffsetY = 1;
     let tt = (card.title || '').replace(/\n/g, ' ');
     if (tt.length > 24) tt = tt.slice(0, 23) + '…';
     ctx.fillText(tt, w * .07, h * .84);
     ctx.fillStyle = card.accent || '#facc15'; ctx.font = '700 ' + (w * .045) + 'px ' + family;
     ctx.fillText('GH₵3', w * .07, h * .71);
+    ctx.restore();
     return;
   }
 if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2e2e38'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
