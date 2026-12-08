@@ -948,7 +948,9 @@ function sizeForCap(ctx, weight, family, cap, sample = "0") {
 
 function paintCard(cv, card, family) {
   const w = cv.width;
-  
+  const h = cv.height;
+  const ctx = cv.getContext("2d");
+  if (!ctx) return;
   if (card.kind === 'cat') {
     paintMesh(ctx, w, h, card.mesh);
     const sheen = ctx.createLinearGradient(0, 0, w, h);
@@ -984,10 +986,8 @@ function paintCard(cv, card, family) {
     return;
   }
 if (card.image) { const im=(window.IMGCACHE||{})[card.image]; const gr=ctx.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2e2e38'); gr.addColorStop(1,'#141419'); ctx.fillStyle=gr; ctx.fillRect(0,0,w,h); if(im&&im.complete){ ctx.drawImage(im,0,0,w,h); const gg=ctx.createLinearGradient(0,h*.6,0,h); gg.addColorStop(0,'rgba(8,8,10,0)'); gg.addColorStop(1,'rgba(8,8,10,.82)'); ctx.fillStyle=gg; ctx.fillRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.font='500 '+(w*.05)+'px '+family; ctx.textBaseline='alphabetic'; let tt=(card.title||'').replace(/\n/g,' '); if(tt.length>28)tt=tt.slice(0,27)+'…'; ctx.fillText(tt,w*.05,h*.86); return; } }
-  const h = cv.height;
-  const ctx = cv.getContext("2d");
-  if (!ctx) return;
-  const k = w / CW;
+  
+const k = w / CW;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, w, h);
