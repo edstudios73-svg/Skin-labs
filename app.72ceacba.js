@@ -595,7 +595,7 @@ function initWorksWheelSection(opts){
   const section=document.createElement('section');
   section.id='worksSection';
   section.setAttribute('aria-label','Skin Lab Featured Laptop Skins');
-  section.style.cssText='position:relative;z-index:10;width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:transparent;';
+  section.style.cssText='position:relative;z-index:15;width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:transparent;';
   section.innerHTML=`
     <header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
       <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -613,8 +613,20 @@ function initWorksWheelSection(opts){
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
+  const DEMO_SKINS=[
+    {id:'ph-gojo',title:'Gojo',category:'Anime',slug:'ph-gojo'},
+    {id:'sk-pink-red-colour-flow-47q4',title:'Pink & Red Colour Flow',category:'Art',slug:'sk-pink-red-colour-flow-47q4'},
+    {id:'sk-ember-red-graphic-pattern-s29t',title:'Ember & Red Graphic Pattern',category:'Art',slug:'sk-ember-red-graphic-pattern-s29t'},
+    {id:'sk-pink-black-dark-artwork-7l7t',title:'Pink & Black Dark Artwork',category:'Art',slug:'sk-pink-black-dark-artwork-7l7t'},
+    {id:'sk-sky-teal-night-artwork-4pxh',title:'Sky & Teal Night Artwork',category:'Art',slug:'sk-sky-teal-night-artwork-4pxh'},
+    {id:'sk-blush-rose-graphic-pattern-t3t7',title:'Blush & Rose Graphic Pattern',category:'Art',slug:'sk-blush-rose-graphic-pattern-t3t7'},
+    {id:'sk-mocha-red-graphic-pattern-85qt',title:'Mocha & Red Graphic Pattern',category:'Art',slug:'sk-mocha-red-graphic-pattern-85qt'},
+    {id:'sk-black-purple-illustration-co-gtbc',title:'Black & Purple Illustration',category:'Art',slug:'sk-black-purple-illustration-co-gtbc'},
+    {id:'sk-lemon-indigo-pattern-t4ta',title:'Lemon & Indigo Pattern',category:'Art',slug:'sk-lemon-indigo-pattern-t4ta'}
+  ].map(s=>({...s,image:'skins/'+s.id+'-s.'+IX}));
   function syncItems(){
-    const raw=(opts.getAdminSkins()||[]).filter(s=>s&&s.image).slice(0,9);
+    let raw=(opts.getAdminSkins()||[]).filter(s=>s&&s.image).slice(0,9);
+    if(!raw.length)raw=DEMO_SKINS;
     items=raw.map(s=>({...s,tilePalette:YELLOW_REST}));
     pivotEl.innerHTML='';section.querySelector('#wwIndexList').innerHTML='';section.querySelector('#wwMobRail').innerHTML='';
     cardEls=[];faceEls=[];indexBtns=[];railPills=[];activeIdx=-1;
@@ -2058,7 +2070,7 @@ function vHome() {
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
   </section>
-     ${skinWheelShowcase(featureSkins)}${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section>${myOrders()}${lastOrder()}
+     ${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section>${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
         <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search stickers, skins, Laptop Art… e.g. anime, Messi, code"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
