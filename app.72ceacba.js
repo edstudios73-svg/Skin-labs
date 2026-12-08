@@ -1193,14 +1193,16 @@ uniform sampler2DArray uTex;
 uniform vec2 uRes;
 uniform float uUnit;
 uniform vec4 uPose[8];
+uniform vec3 uGlowCol[8];
+uniform vec3 uGlowShape[8];
 uniform float uWarp;
+uniform float uMix;
 uniform float uTilt;
 out vec4 outColor;
-
-const float F = ${FOCAL.toFixed(2)};
-const float CW = ${CW.toFixed(1)};
-const float CH = ${CH.toFixed(1)};
-const float CR = ${CR.toFixed(1)};
+const float F = 734.10;
+const float CW = 256.0;
+const float CH = 320.0;
+const float CR = 12.0;
 
 float lensH(float a){
   if (a <= 232.0) return a;
@@ -1254,29 +1256,63 @@ vec4 shadeCard(vec4 pose, vec2 ps, float fx, float fy, out float depth){
   vec2 uv = vec2(s / CW + 0.5, 0.5 - y / CH);
   vec4 tex = textureGrad(uTex, vec3(uv, pose.w), vec2(fs / CW, 0.0), vec2(0.0, fyc / CH));
   depth = t;
-  return vec4(tex.rgb * cov, cov);
+  return vec4(tex.rgb, 1.0) * cov;
 }
 
-vec4 render(vec2 pu){
+vec4 scene(vec2 ps, float fx, float fy, int base){
+  vec4 col[4];
+  float dep[4];
+  for (int i = 0; i < 4; i++) col[i] = shadeCard(uPose[base + i], ps, fx, fy, dep[i]);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      if (j < 3 - i && dep[j] > dep[j+1]) {
+        float td = dep[j]; dep[j] = dep[j+1]; dep[j+1] = td;
+        vec4 tc = col[j]; col[j] = col[j+1]; col[j+1] = tc;
+      }
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < 4; i++) acc += (1.0 - acc.a) * col[i];
+  return acc;
+}
+
+vec4 glowAt(vec2 pu, float halfH, int base){
+  vec4 sum = vec4(0.0);
+  float gH = min(halfH, 288.0);
+  float dy = min(abs((gH - 11.0) - pu.y), abs(pu.y + (gH - 12.0)));
+  if (dy > 40.0) return sum;
+  for (int i = 0; i < 4; i++){
+    vec3 sh = uGlowShape[base + i];
+    if (sh.z <= 0.0) continue;
+    float E = exp(-pow(abs(pu.x - sh.x) / sh.y, 4.0));
+    if (E < 0.002) continue;
+    float v = exp(-pow(dy / (18.5 * (0.45 + 0.55 * sqrt(E))), 3.0));
+    float w = sh.z * E * v;
+    sum += vec4(uGlowCol[base + i] * w, w);
+  }
+  return sum;
+}
+
+vec4 render(vec2 pu, float halfH, int base){
   float au = min(abs(pu.x), 360.0);
   float px = 1.0 / uUnit;
+  vec4 g = glowAt(pu, halfH, base);
+  float glowA = clamp(g.a * 0.45, 0.0, 0.55);
+  vec3 glowCol = g.a > 0.0 ? (g.rgb / g.a) * glowA : vec3(0.0);
+  vec4 bg = vec4(glowCol, glowA);
+
   if (au < 236.0 || uWarp <= 0.0) {
-    vec4 acc = vec4(0.0);
-    for (int i = 0; i < 4; i++) {
-      float dep;
-      vec4 c = shadeCard(uPose[i], pu, px, px, dep);
-      acc += (1.0 - acc.a) * c;
-    }
-    return acc;
+    vec4 c = scene(pu, px, px, base);
+    return vec4(c.rgb + (1.0 - c.a) * bg.rgb, c.a + (1.0 - c.a) * bg.a);
   }
+
   float e = 0.064 * uWarp * smoothstep(275.0, 360.0, au);
   float S0 = lensS(au);
   float sg = pu.x < 0.0 ? -1.0 : 1.0;
   float blur = 1.0 + 30.0 * pow(smoothstep(240.0, 340.0, au), 1.5) * uWarp;
   float fyb = 1.0 + 15.0 * smoothstep(280.0, 352.0, au) * uWarp;
   float gain = 1.0 + 0.17 * smoothstep(285.0, 350.0, au) * uWarp;
-  vec3 rgbAcc = vec3(0.0);
-  float aAcc = 0.0;
+
+  vec3 accRgb;
+  vec3 accA;
   for (int ch = 0; ch < 3; ch++){
     float off = uWarp * (ch == 0 ? -20.92 : (ch == 1 ? 0.0 : 11.91));
     float h = lensH(au) + off * smoothstep(289.8, 344.9, au);
@@ -1284,20 +1320,25 @@ vec4 render(vec2 pu){
     float h1 = lensH(au + 0.5) + off * smoothstep(289.8, 344.9, au + 0.5);
     float fx = px * max(abs(h1 - h0), 0.02) * blur;
     float S = S0 * (ch == 0 ? 1.0 + e : (ch == 1 ? 1.0 : 1.0 - e));
-    vec4 c = shadeCard(uPose[ch], vec2(sg * h, pu.y / S), fx, px / S * fyb, h0);
-    rgbAcc[ch] = c.rgb[ch] * gain;
-    aAcc = max(aAcc, c.a);
+    vec4 c = scene(vec2(sg * h, pu.y / S), fx, px / S * fyb, base);
+    c.rgb = min(c.rgb * gain, vec3(c.a));
+    accRgb[ch] = c.rgb[ch] + (1.0 - c.a) * bg.rgb[ch];
+    accA[ch] = c.a + (1.0 - c.a) * bg.a;
   }
-  for (int ch = 0; ch < 3; ch++) rgbAcc[ch] = min(rgbAcc[ch], aAcc);
-  return vec4(rgbAcc, aAcc);
+  float finalA = max(accA.r, max(accA.g, accA.b));
+  return vec4(accRgb, finalA);
 }
 
 void main(){
-  vec2 pu = (gl_FragCoord.xy - 0.5 * uRes) / uUnit;
-  float tiltC = cos(uTilt), tiltS = sin(uTilt);
-  pu = mat2(tiltC, tiltS, -tiltS, tiltC) * pu;
-  outColor = render(pu);
-}`;
+  vec2 fc = gl_FragCoord.xy;
+  vec2 pu = (fc - 0.5 * uRes) / uUnit;
+  float ca = cos(uTilt), sa = sin(uTilt);
+  pu = mat2(ca, sa, -sa, ca) * pu;
+  float halfH = 0.5 * uRes.y / uUnit;
+  vec4 col = render(pu, halfH, 0);
+  if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
+  outColor = vec4(col.rgb * col.a, col.a);
+}`;;
 
 function createGL(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
@@ -1332,7 +1373,7 @@ function createGL(canvas) {
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
   const tex = gl.createTexture();
   const loc = {};
-  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uWarp", "uTilt"]) loc[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uGlowCol", "uGlowShape", "uWarp", "uMix", "uTilt"]) loc[n] = gl.getUniformLocation(prog, n);
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
   tex.aniso = aniso;
   return { gl, prog, tex, loc, layers: 0, texW: 0 };
@@ -1617,7 +1658,10 @@ function mountWarpCarousel(host, opt = {}) {
       gl.uniform2f(loc.uRes, W, H);
       gl.uniform1f(loc.uUnit, unit);
       gl.uniform4fv(loc.uPose, poseArr);
+      gl.uniform3fv(loc.uGlowCol, glowArr);
+      gl.uniform3fv(loc.uGlowShape, shapeArr);
       gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)));
+      gl.uniform1f(loc.uMix, 0.0);
       if (loc.uTilt) gl.uniform1f(loc.uTilt, tiltRad);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
@@ -1667,6 +1711,7 @@ function mountWarpCarousel(host, opt = {}) {
     L.nextAuto = t0 + gap;
   }
   gls = createGL(canvas);
+  if (gls) { gls.gl.enable(gls.gl.BLEND); gls.gl.blendFunc(gls.gl.ONE, gls.gl.ONE_MINUS_SRC_ALPHA); }
   if (!gls) ctx2d = canvas.getContext('2d');
   const HIMGS=list.map(c=>c.image).filter(Boolean);if(HIMGS.length){const C=window.IMGCACHE||(window.IMGCACHE={});let pend=HIMGS.length;const paint2=()=>{texW=0;resize();draw(performance.now()/1000);};HIMGS.forEach(u=>{const im=new Image();if(u.indexOf('http')===0)im.crossOrigin='anonymous';im.onload=()=>{pend--;paint2();};im.onerror=()=>{pend--;if(pend===0)paint2();};C[u]=im;im.src=u;});if(HIMGS.length)setTimeout(()=>{if(pend>0)paint2();},2600);}
   resize();
