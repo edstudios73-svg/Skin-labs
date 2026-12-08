@@ -1561,7 +1561,7 @@ function mountWarpCarousel(host, opt = {}) {
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = coarse ? Math.min(W / 790, H / 540) : Math.min(W / 720, (H * 1.35) / 410);
+    unit = coarse ? Math.min(W / 790, H / 540) : Math.min(W / 720, Math.min(H, 560) / 410);
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   }
