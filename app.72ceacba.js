@@ -606,7 +606,7 @@ function initWorksWheelSection(opts){
 <div id="wwMobileHud" style="display:none;pointer-events:none;position:absolute;left:16px;right:16px;bottom:126px;z-index:30;opacity:0;"><div class="ww-liquid-glass" style="pointer-events:auto;border-radius:16px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="min-width:0;"><span id="wwMobCat" style="display:block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(255,255,255,0.65);"></span><h3 id="wwMobTitle" style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;color:#fff;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></h3></div><button type="button" id="wwMobTry3d" class="ww-liquid-glass" style="flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:500;color:#fff;cursor:pointer;"><span>Try in 3D</span></button></div></div>
 <div id="wwMobRail" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:30;flex-direction:column;align-items:flex-end;gap:8px;"></div>
 <footer style="position:relative;z-index:30;padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;"><div style="pointer-events:auto;display:inline-flex;align-items:center;gap:12px;"><button type="button" id="wwPrev" aria-label="Previous laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">‹</button><div class="ww-liquid-glass" style="border-radius:999px;padding:6px 16px;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#fff;"><span id="wwCounter">00 / 09</span><span style="width:4px;height:4px;border-radius:999px;background:rgba(255,255,255,0.4);"></span><span id="wwMode" style="font-size:10px;text-transform:uppercase;color:rgba(255,255,255,0.65);">RING</span></div><button type="button" id="wwNext" aria-label="Next laptop skin" class="ww-liquid-glass" style="width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;">›</button></div><div style="text-align:center;max-width:440px;"><p style="margin:0;font-size:12.5px;color:rgba(228,228,231,0.9);line-height:1.5;">Nine laptop skins, one by one. Turn the wheel to open the drum, or tap any skin to try it on your laptop in 3D.</p></div></footer>`;
-    (document.getElementById('app')||document.body).insertAdjacentElement('afterend',section);
+    const anchor=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.getElementById('app')||document.body);anchor.insertAdjacentElement('afterend',section);
   }
     let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
@@ -2068,11 +2068,7 @@ function vHome() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
   if(homeSkinWheelCleanup){homeSkinWheelCleanup();homeSkinWheelCleanup=null;}
-  try{
-    const _getAdminSkins=()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
-    initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});
-  }catch(e){console.error('works',e);}
-  SHOPF = 'all'; SHOPQ = '';   // the shop always opens on everything
+  const oldW=document.getElementById('worksSection');if(oldW)oldW.remove();
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
   const chips = [['all', 'All'], ['packs', 'Sticker packs'], ['skins', 'Laptop skins'], ['art', ART], ['singles', 'Single stickers'], ...cats.map(c => [c.id, c.name]), ...skinThemes().map(([k, n]) => ['skin:' + k, `${n} skins`])];
   const rv=viewed(4),wheelIds=[...new Set([...TOP_PACKS,...FEED].filter(id=>PK[id]))].slice(0,10),wheelPacks=wheelIds.map(id=>PK[id]).filter(Boolean),featureIds=HOME_SKIN_AUTOMATIC?[...new Set([...HOME_SKIN_IDS,...SKINS.filter(s=>/^sk-/.test(s[0])).map(s=>s[0]),...SKINS.filter(s=>s[2]==='photo').map(s=>s[0])])].slice(0,9):HOME_SKIN_IDS.slice(0,9),featureSkins=featureIds.map(id=>SKIN[id]).filter(Boolean);
@@ -2103,6 +2099,10 @@ function vHome() {
       <a class="b3 b3-k" href="/design/?upload=1">Create Your Own Skin</a></div>
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
+  try{
+    const _getAdminSkins=()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
+    initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
+  }catch(e){console.error('works',e);}
   const setF = f => { SHOPF = f; app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); shopGrid(); };
   $('#g-chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; setF(b.dataset.f); const t = $('#explore').getBoundingClientRect().top; if (t < 0) $('#explore').scrollIntoView(); };
   let qt = 0; $('#g-q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { SHOPQ = e.target.value.trim(); $('#g-x').hidden = !SHOPQ; shopGrid(); }, 120); };
