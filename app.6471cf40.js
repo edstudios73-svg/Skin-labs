@@ -550,13 +550,15 @@ function promoCard(p) {
 let SHOPQ = '', SHOPIO = null;
 function shopMatches(list, q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return list;
-  const hit = new Set(searchItems(q).map(x => x.type === 'skin' ? 'skin~' + x.k.slice(3) : x.type === 'decal' ? 'dc~' + x.k.slice(3) : x.k));
-  return list.filter(x => hit.has(x.key) || words.every(w => `${x.name} ${x.cat} ${x.note} ${x.id}`.toLowerCase().includes(w)));
+  const keys = searchItems(q).map(x => x.type === 'skin' ? 'skin~' + x.k.slice(3) : x.type === 'decal' ? 'dc~' + x.k.slice(3) : x.k), order = new Map(keys.map((k, i) => [k, i]));
+  const got = list.filter(x => order.has(x.key) || words.every(w => `${x.name} ${x.cat} ${x.note} ${x.id}`.toLowerCase().includes(w)));
+  return SMART ? got.sort((a, b) => (order.has(a.key) ? order.get(a.key) : 1e4) - (order.has(b.key) ? order.get(b.key) : 1e4)) : got;
 }
 function shopGrid() {
   const base = shopList(SHOPF), all = shopMatches(base, SHOPQ), g = $('#g-grid'); let n = 0;
   if (SHOPIO) SHOPIO.disconnect();
   $('#g-count').textContent = `${all.length} ${all.length === 1 ? 'design' : 'designs'}${SHOPQ ? ` for “${SHOPQ}”` : ''}`;
+  { const old = $('#g-ans'); if (old) old.remove(); if (SHOPQ && SMART && all.length) $('#g-count').insertAdjacentHTML('beforebegin', `<div class="sm-ans" id="g-ans"><b>${esc(SMART.line)}</b>${SMART.top ? `<a class="btn y" href="/design/?skin=${encodeURIComponent(SMART.top.slice(3))}">See the top pick on ${SMART.lap ? 'my ' + esc(SMART.lap) : 'my laptop'} in 3D</a>` : ''}</div>`); }
   if (!all.length) { g.innerHTML = `<div class="pc-empty"><b>Nothing found${SHOPQ ? ` for “${esc(SHOPQ)}”` : ''}</b><span>Try another word or category, or <a href="#" data-idea="1">send us your idea</a> and we'll make it.</span></div>`; return; }
   g.innerHTML = ''; const promos = SHOPF === 'all' && !SHOPQ ? PROMOS : [], more = () => { g.insertAdjacentHTML('beforeend', all.slice(n, n + 24).map((x, i) => { const pr = promos.find(([at]) => at === n + i); return (pr ? promoCard(pr[1]) : '') + prodCard(x, n + i); }).join('')); n += 24; if (n >= all.length && SHOPIO) SHOPIO.disconnect(); };
   more(); const end = $('#g-end');
@@ -2287,7 +2289,7 @@ function vHome() {
      ${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section>${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
-        <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search stickers, skins, Laptop Art… e.g. anime, Messi, code"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
+        <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search anything… e.g. a skin for my MacBook, I’m a tech guy"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
         <div class="chips" id="g-chips" role="tablist" aria-label="Categories">${chips.map(([k, n]) => `<button type="button" role="tab" data-f="${esc(k)}" class="${k === 'all' ? 'on' : ''}" aria-selected="${k === 'all'}">${esc(n)}</button>`).join('')}</div></div>
       <div class="gal-c"><span class="lbl" id="g-count"></span></div>
       <div class="pgrid" id="g-grid"></div><div id="g-end" aria-hidden="true"></div>
@@ -2303,7 +2305,7 @@ function vHome() {
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
   try{
-    const _getAdminSkins=()=>{const src=SKINS.filter(s=>s&&Array.isArray(s)&&s[0]&&s[1]);return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
+    const _getAdminSkins=()=>{const src=PREMIUM.map(id=>SKIN[id]).filter(s=>s&&s[0]&&s[1]);return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
     initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
   }catch(e){console.error('works',e);}
   const setF = f => { SHOPF = f; app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); shopGrid(); };
@@ -2945,6 +2947,47 @@ function reviewsBlock(filterKey) {
     <div class="rl">${list.slice(0, 12).map(r => `<figure class="rv">${r.photo ? `<img src="${esc(r.photo)}" alt="Customer photo" loading="lazy">` : ''}<span class="st" aria-label="${r.rating} out of 5">${'★'.repeat(r.rating)}<i>${'★'.repeat(5 - r.rating)}</i></span>
       ${r.text ? `<blockquote>${esc(r.text)}</blockquote>` : ''}<figcaption>${esc(r.name)} · <span class="vb">✓ Verified purchase</span><br><small>${esc((r.items || []).slice(0, 2).join(' · '))} · ${new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></figcaption></figure>`).join('')}</div></section>`; }
 
+// The homepage wheel and 'something nice' answers: the classiest, sleekest skins, mixed across tech, anime, heroes, cars and art
+const PREMIUM = ['ph-black-king-2', 'ph-coding', 'ph-spidey-comics', 'ph-porsche93', 'ph-gojo', 'ph-warrior-angel', 'ph-blue-neon-shards', 'ph-kali', 'ph-miles', 'ph-amg-red', 'ph-rose-gold-marble', 'ph-circuit', 'ph-panther', 'ph-peaky', 'ph-cute-hacker'];
+// ---------- search that understands sentences: 'I want a skin for my MacBook, I'm a tech boy' ----------
+const VIBES = [   // [name, words, skin tags, pack categories, skins to put first]
+  ['tech', /\b(tech\w*|cod(e|er|ers|ing)|dev(eloper)?s?|program(mer|ming)?|software|engineer\w*|comput\w+|cs|it|hack(er|ing)?|python|java(script)?|js|react|data|cyber\w*|ai|web)\b/, ['code'], ['programmers'], ['ph-coding', 'ph-kali', 'ph-circuit', 'ph-cute-hacker', 'ph-code-reaper']],
+  ['gaming', /\b(gam(e|er|ers|ing|es)|ps\d|playstation|xbox|cod|fifa|fc ?2\d|gta|fortnite|pubg|valorant|esports?)\b/, ['code'], ['gaming'], ['ph-wasd']],
+  ['anime', /\b(anime|otaku|manga|naruto|itachi|sasuke|goku|gojo|jjk|jujutsu|demon slayer|tanjiro|one piece|luffy|akatsuki)\b/, ['anime'], ['anime'], ['ph-gojo', 'ph-tanjiro', 'ph-jinx']],
+  ['heroes', /\b(marvel|super ?heroe?s?|heroe?s?|spider ?-?man|spidey|spider|batman|avengers?|dc|iron ?man|panther|joker|miles)\b/, ['heroes'], ['marvel'], ['ph-spidey-comics', 'ph-miles', 'ph-panther', 'ph-spidey-collage']],
+  ['cars', /\b(cars?|petrol ?head|racing|race|bmw|benz|mercedes|porsche|amg|jdm|drift\w*|motor\w*|bikes?)\b/, ['cars'], ['cars', 'moto'], ['ph-porsche93', 'ph-amg-red']],
+  ['football', /\b(football|soccer|footy|messi|ronaldo|cr7|barca|barcelona|madrid|chelsea|arsenal|man ?u(nited)?|liverpool|yamal)\b/, [], ['football'], []],
+  ['girly', /\b(girl|girls|girly|lady|ladies|female|woman|women|she|her|cute|pink|kawaii|soft|pretty|butterfl\w*)\b/, ['girly'], ['girly'], ['ph-rose-gold-marble', 'ph-silver-butterflies']],
+  ['street', /\b(street\w*|hip ?hop|rap(per)?|graffiti|drip|hype|urban|peaky|heisenberg)\b/, ['street'], ['streetwear', 'dark'], ['ph-peaky', 'ph-heisenberg']],
+  ['faith', /\b(christian|god|jesus|faith|church|angel|bible|pray\w*)\b/, ['art'], [], ['ph-warrior-angel']],
+  ['classy', /\b(class(y|ic)|sleek|premium|luxur\w*|elegan\w*|minimal\w*|clean|simple|professional|business|office|boss|executive|corporate|work|serious|marble|black|dark|chess|king|neat|mature)\b/, ['art'], [], ['ph-black-king-2', 'ph-blue-neon-shards', 'ph-rose-gold-marble', 'ph-warrior-angel']],
+  ['nature & space', /\b(nature|space|galaxy|stars?|astronaut|mountains?|waterfall|ocean|sky|planet\w*)\b/, ['art'], [], ['ph-galaxy', 'ph-astronaut', 'ph-mountains', 'ph-waterfall']],
+  ['sneakers', /\b(sneakers?|kicks|jordans?|nike|shoes?)\b/, [], ['sneakers'], []]];
+const LAPBRANDS = [['MacBook', /\b(mac ?book\w*|macs?|apple|m[1-4] (air|pro))\b/], ['Lenovo', /\b(lenovo|think ?pad|idea ?pad|legion|yoga|thinkbook)\b/], ['HP', /\b(hp|elite ?book|pro ?book|pavilion|victus|omen|envy|spectre|zbook)\b/],
+  ['Dell', /\b(dell|xps|latitude|inspiron|vostro|alienware|precision)\b/], ['ASUS', /\b(asus|rog|zenbook|vivobook|tuf)\b/], ['Acer', /\b(acer|nitro|aspire|predator|swift)\b/], ['MSI', /\bmsi\b/], ['Surface', /\b(surface|microsoft)\b/],
+  ['Samsung', /\b(samsung|galaxy book)\b/], ['Huawei', /\b(huawei|matebook)\b/], ['Razer', /\brazer\b/]];
+function understand(q0) {
+  const q = ' ' + String(q0 || '').toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s-]/gu, ' ') + ' ';
+  const lap = (LAPBRANDS.find(([, re]) => re.test(q)) || [])[0] || '', vibes = VIBES.filter(v => v[1].test(q));
+  const want = /\b(stickers?|packs?|sheets?)\b/.test(q) ? 'pack' : /\b(skins?|wraps?|covers?|lid|whole laptop|full laptop)\b/.test(q) ? 'skin' : '';
+  const sentence = q.trim().split(/\s+/).length >= 4 || /\b(i|im|my|me|want|need|looking|give|something|anything|suggest|recommend|show)\b/.test(q);
+  return { lap, vibes, want, sentence, hit: !!(lap || vibes.length || sentence) };
+}
+let SMART = null;   // the last understood search, for the answer line
+function smartItems(q) {
+  const u = understand(q); if (!u.hit) return (SMART = null, null);
+  const skinOK = s => s[2] === 'photo', out = [], seen = new Set(), add = k => { if (seen.has(k)) return; const x = itemOf(k); if (x) { seen.add(k); out.push(x); } };
+  const vibes = u.vibes.length ? u.vibes : [['our best', null, [], [], PREMIUM]];
+  if (u.want !== 'pack') { for (const v of vibes) v[4].forEach(id => SKIN[id] && add('sk:' + id));
+    for (const v of vibes) SKINS.filter(s => skinOK(s) && v[2].includes(SKTAG[s[0]])).sort((a, b) => (PREMIUM.indexOf(b[0]) >= 0) - (PREMIUM.indexOf(a[0]) >= 0)).forEach(s => add('sk:' + s[0])); }
+  if (u.want !== 'skin' || !u.vibes.length) for (const v of vibes) for (const c of v[3]) ((CAT[c] || {}).packs || []).forEach(id => add(id));
+  if (u.want !== 'pack' && out.length < 8) PREMIUM.forEach(id => SKIN[id] && add('sk:' + id));
+  if (u.lap === 'MacBook' && u.want !== 'pack') DECALS.slice(0, 4).forEach(d => add('dc:' + d[0]));   // Laptop Art plays with the Apple logo
+  const names = u.vibes.map(v => v[0]);
+  SMART = { lap: u.lap, vibes: names, want: u.want, top: (out.find(x => x.type === 'skin') || {}).k,
+    line: `${u.lap ? `For your ${u.lap}` : 'Picked for you'}${names.length ? ` · ${names.join(' + ')} vibe` : ''}: ${u.want === 'pack' ? 'sticker packs' : u.want === 'skin' ? 'skins' : 'skins and stickers'} we think you’ll love${u.lap ? `, cut to your ${u.lap}’s exact size` : ''}.` };
+  return out;
+}
 // ---------- search: every pack and skin, matched on names, categories, characters and themes ----------
 const CATKW = { programmers: 'coding code coder developer dev programmer python javascript js html css react node git github linux hacker tech software backend frontend', gaming: 'gamer games playstation ps5 xbox controller fortnite gta cod fifa',
   football: 'soccer footy club barca madrid messi ronaldo premier league', anime: 'manga naruto itachi one piece luffy demon slayer goku dragon ball my hero academia', cartoons: 'cartoon disney kids',
@@ -2956,14 +2999,17 @@ const IDX = () => { if (IDX.c && IDX.c.n === D.packs.length) return IDX.c;
     ...DECALS.map(d => ({ k: 'dc:' + d[0], t: 'decal', text: `${d[1]} decal vinyl ${d[2]} macbook trackpad logo`.toLowerCase() }))];
   return IDX.c = Object.assign(rows, { n: D.packs.length }); };
 const SYN = { soccer: 'football', footy: 'football', coder: 'coding', code: 'coding', programmer: 'programmers', dev: 'coding', python: 'python', spiderman: 'spider', 'spider-man': 'spider', cartoon: 'cartoons', car: 'cars', girl: 'girly', cute: 'girly' };
-function searchItems(q) { const words = q.toLowerCase().replace(/[^\p{L}\p{N}+#\s-]/gu, ' ').split(/\s+/).filter(Boolean).map(w => SYN[w] || w); if (!words.length) return [];
+function searchItems(q) { const plain = searchWords(q), u = understand(q);
+  if (!u.lap && !u.sentence && plain.length) return (SMART = null, plain);   // one or two plain words (naruto, messi): exact matches as before
+  const sm = smartItems(q); if (!sm) return plain; const ks = new Set(sm.map(x => x.k)); return [...sm, ...plain.filter(x => !ks.has(x.k))]; }
+function searchWords(q) { const words = q.toLowerCase().replace(/[^\p{L}\p{N}+#\s-]/gu, ' ').split(/\s+/).filter(Boolean).map(w => SYN[w] || w); if (!words.length) return [];
   return IDX().map(r => { let s = 0; for (const w of words) { const i = r.text.indexOf(w); if (i < 0) return null; s += i === 0 ? 4 : r.text[i - 1] === ' ' ? 3 : 1; } return { r, s: s + (POP.has(r.k) ? 1 : 0) }; })
     .filter(Boolean).sort((a, b) => b.s - a.s).map(x => itemOf(x.r.k)).filter(Boolean); }
 let SF = { type: '', cat: '', max: 0, size: '', newOnly: false, sort: 'best' };
 function vSearch(q0) {
   const recent = store.get('sl-recent', []) || [];
   app.innerHTML = `<section class="sec" style="padding-top:14px"><div class="crumb"><a href="#">Shop</a> / <span>Search</span></div>
-    <label class="sbig"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="sq" type="search" enterkeyhint="search" placeholder="Search anime, football, gaming, coding…" value="${esc(q0 || '')}" aria-label="Search stickers, skins and decals" autocomplete="off"></label>
+    <label class="sbig"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="sq" type="search" enterkeyhint="search" placeholder="Try: a skin for my MacBook, I’m a tech guy" value="${esc(q0 || '')}" aria-label="Search stickers, skins and decals" autocomplete="off"></label>
     <div class="sbar"><button type="button" class="chip" id="sfo" aria-expanded="false" aria-controls="sfp">Filters<span class="ct" id="sfn"></span></button>
       <label class="ssort"><span class="lbl">Sort</span><select id="sso" aria-label="Sort results"><option value="best">Best match</option><option value="pop">Most popular</option><option value="new">Newest first</option><option value="lo">Lowest price</option><option value="hi">Highest price</option><option value="az">A to Z</option></select></label></div>
     <div class="sfp" id="sfp" hidden role="region" aria-label="Filters">
@@ -2982,7 +3028,7 @@ function vSearch(q0) {
     const nf = [SF.type, SF.cat, SF.max, SF.size, SF.newOnly].filter(Boolean).length; $('#sfn').textContent = nf ? nf : '';
     ['sft', 'sfc', 'sfz', 'sfm'].forEach((id, i) => { const v = String([SF.type, SF.cat, SF.size, SF.max || 0][i]); $('#' + id).querySelectorAll('.chip').forEach(c => { const on = c.dataset.v === v || (c.dataset.v === '' && !v) || (id === 'sfm' && c.dataset.v === v); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); });
     $('#srec').innerHTML = !q && recent.length ? `<div class="rec"><span class="lbl">Recent searches</span>${recent.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" class="lnk" id="srx">Clear history</button></div>` : '';
-    $('#sres').innerHTML = res.length ? `<p class="lbl" style="margin:10px 0">${res.length} result${res.length > 1 ? 's' : ''}${q ? ` for “${esc(q)}”` : ''}</p><div class="pgrid">${res.slice(0, 120).map(x => { const pr = prodOfItem(x); return pr ? prodCard(pr) : itemCard(x); }).join('')}</div>`
+    $('#sres').innerHTML = res.length ? `${q && SMART ? `<div class="sm-ans"><b>${esc(SMART.line)}</b>${SMART.top ? `<a class="btn y" href="/design/?skin=${encodeURIComponent(SMART.top.slice(3))}">See the top pick on ${SMART.lap ? 'my ' + esc(SMART.lap) : 'my laptop'} in 3D</a>` : ''}</div>` : ''}<p class="lbl" style="margin:10px 0">${res.length} result${res.length > 1 ? 's' : ''}${q ? ` for “${esc(q)}”` : ''}</p><div class="pgrid">${res.slice(0, 120).map(x => { const pr = prodOfItem(x); return pr ? prodCard(pr) : itemCard(x); }).join('')}</div>`
       : `<div class="none"><b>No matching stickers found.</b><p>Try another word, or one of these:</p><div class="hs">${['anime', 'football', 'coding', 'gaming', 'girly', 'cars', 'marvel'].map(w => `<button type="button" class="chip" data-q="${w}">${w}</button>`).join('')}</div>
         <p style="margin-top:12px">Can't find it? <a href="#" id="s-own">Send us your idea</a> and we'll make it.</p></div>`;
     if ($('#srx')) $('#srx').onclick = () => { store.set('sl-recent', []); recent.length = 0; draw(); };
