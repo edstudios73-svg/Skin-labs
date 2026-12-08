@@ -1347,7 +1347,7 @@ void main(){
   vec4 glow = glowAt(pu, halfH, 0);
   float gA = clamp(glow.a * 0.45, 0.0, 0.55);
   vec3 gRgb = glow.rgb * 0.45;
-  float fade = 1.0 - smoothstep(300.0, 360.0, length(pu));
+  float fade = 1.0 - smoothstep(348.0, 360.0, length(pu));
   float a = clamp(max(cov, gA), 0.0, 1.0) * fade;
   outColor = vec4((cardRgb + gRgb) * fade, a);
 }`;
