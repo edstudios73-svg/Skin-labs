@@ -591,7 +591,7 @@ function initWorksWheelSection(opts){
   function placeDesktop(ringDeg,drumDeg,ringR,drumR,bow,m){return `translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   function placeMobile(ringDeg,drumDeg,ringR,drumR,bow,m){const yaw=m*clamp(-drumDeg*0.18,-14,14),roll=m*clamp(drumDeg*0.08,-6,6);return `translate3d(${m*bowAt(drumDeg,bow)}px, ${-m*28}px, 0px) rotateZ(${(1-m)*ringDeg+roll}deg) translateY(${-(1-m)*ringR}px) rotateY(${yaw}deg) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`;}
   if(document.getElementById('worksSection'))return{syncItems:()=>{}};
-  const mountAfterEl=opts.mountAfterEl;
+  const mountAfterEl=(opts.mountAfterEl&&opts.mountAfterEl.isConnected)?opts.mountAfterEl:(document.querySelector('.skin-intro')||document.getElementById('app')||document.body);
   const section=document.createElement('section');
   section.id='worksSection';
   section.setAttribute('aria-label','Skin Lab Featured Laptop Skins');
@@ -2056,7 +2056,7 @@ function vHome() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
   if(homeSkinWheelCleanup){homeSkinWheelCleanup();homeSkinWheelCleanup=null;}
-  try{initWorksWheelSection({mountAfterEl:document.getElementById('sticker-wheel'),getAdminSkins:()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1],category:(SKTAG[s[0]]||'art'),image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));},onOpenSkin3D:it=>{location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});}catch(e){console.error('works',e);}
+  try{initWorksWheelSection({mountAfterEl:null,getAdminSkins:()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1],category:(SKTAG[s[0]]||'art'),image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));},onOpenSkin3D:it=>{location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});}catch(e){console.error('works',e);}
   SHOPF = 'all'; SHOPQ = '';   // the shop always opens on everything
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
   const chips = [['all', 'All'], ['packs', 'Sticker packs'], ['skins', 'Laptop skins'], ['art', ART], ['singles', 'Single stickers'], ...cats.map(c => [c.id, c.name]), ...skinThemes().map(([k, n]) => ['skin:' + k, `${n} skins`])];
