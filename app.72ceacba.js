@@ -652,33 +652,35 @@ const CH = 320;
 const CR = 10;
 const FOCAL = 734.103;
 
-const HERO_PALETTES = [
-  { mesh: heroMesh(['#021831','#0e1b4d','#2563eb','#7dd3fc']), glow: '#3b82f6', accent: '#7dd3fc' },
-  { mesh: heroMesh(['#2d1837','#4c1d95','#a855f7','#e9d5ff']), glow: '#8b5cf6', accent: '#e9d5ff' },
-  { mesh: heroMesh(['#48001c','#9d174d','#ec4899','#fbcfe8']), glow: '#ec4899', accent: '#fbcfe8' },
-  { mesh: heroMesh(['#140a1b','#78350f','#f59e0b','#fde68a']), glow: '#f59e0b', accent: '#fde68a' },
-  { mesh: heroMesh(['#002800','#064e3b','#10b981','#a7f3d0']), glow: '#10b981', accent: '#a7f3d0' },
-  { mesh: heroMesh(['#041312','#134e4a','#14b8a6','#99f6e4']), glow: '#14b8a6', accent: '#99f6e4' },
-  { mesh: heroMesh(['#0a0f4c','#1e1b4b','#4f46e5','#bfdbfe']), glow: '#6366f1', accent: '#bfdbfe' },
-  { mesh: heroMesh(['#09090b','#3b0764','#c026d3','#f5d0fe']), glow: '#d946ef', accent: '#f5d0fe' },
-];
-function heroMesh(stops) {
+function heroDarkMesh(base, pools) {
   const out = [];
-  for (let j = 0; j < 7; j++) {
-    for (let i = 0; i < 6; i++) {
-      const t = (j * 6 + i) / 41;
-      const seg = t * (stops.length - 1);
-      const k = Math.min(stops.length - 2, Math.floor(seg));
-      const f = seg - k;
-      const a = stops[k], b = stops[k + 1];
-      const ar = parseInt(a.slice(1, 3), 16), ag = parseInt(a.slice(3, 5), 16), ab = parseInt(a.slice(5, 7), 16);
-      const br = parseInt(b.slice(1, 3), 16), bg2 = parseInt(b.slice(3, 5), 16), bb = parseInt(b.slice(5, 7), 16);
-      const r = Math.round(ar + (br - ar) * f), g = Math.round(ag + (bg2 - ag) * f), bl = Math.round(ab + (bb - ab) * f);
-      out.push('#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + bl.toString(16).padStart(2, '0'));
+  const bR = parseInt(base.slice(1, 3), 16), bG = parseInt(base.slice(3, 5), 16), bB = parseInt(base.slice(5, 7), 16);
+  for (let k = 0; k < 42; k++) {
+    let r = bR, g = bG, b = bB;
+    if (pools.indexOf(k) >= 0) {
+      const c = pools[k % pools.length];
+      r = parseInt(c.slice(1, 3), 16); g = parseInt(c.slice(3, 5), 16); b = parseInt(c.slice(5, 7), 16);
+    } else {
+      const f = ((k * 37) % 13) - 6;
+      r = Math.max(0, Math.min(255, r + f * 3));
+      g = Math.max(0, Math.min(255, g + f * 2));
+      b = Math.max(0, Math.min(255, b + f * 5));
     }
+    out.push('#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + b.toString(16).padStart(2, '0'));
   }
   return out;
 }
+const POOLS = [7, 8, 15, 20, 26, 32, 38, 40];
+const HERO_PALETTES = [
+  { mesh: heroDarkMesh('#021831', ['#71dcff', '#d4ffff']), glow: '#12b0e8', accent: '#7fe8ff' },
+  { mesh: heroDarkMesh('#0a0f4c', ['#38bdf8', '#d4ffff']), glow: '#6366f1', accent: '#bae6fd' },
+  { mesh: heroDarkMesh('#2d1837', ['#d48cff', '#e2a3ff']), glow: '#8b5cf6', accent: '#d9a8ff' },
+  { mesh: heroDarkMesh('#140a1b', ['#fffe65', '#fde68a']), glow: '#f59e0b', accent: '#fde68a' },
+  { mesh: heroDarkMesh('#48001c', ['#ff9fd9', '#ff568c']), glow: '#f43f5e', accent: '#ff6a3d' },
+  { mesh: heroDarkMesh('#0d1700', ['#fffe65', '#ffd852']), glow: '#eab308', accent: '#f6efc0' },
+  { mesh: heroDarkMesh('#002800', ['#99f6e4', '#6ee7b7']), glow: '#10b981', accent: '#99f6e4' },
+  { mesh: heroDarkMesh('#10000c', ['#ff9fd9', '#fda4af']), glow: '#ec4899', accent: '#fbcfe8' },
+];
 function heroCategoryCards() {
   const out = [];
   const seen = new Set();
@@ -974,6 +976,8 @@ function paintCard(cv, card, family) {
       if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); ctx.drawImage(im, (w - im.width * s) / 2, h * .20, im.width * s, im.height * s); }
       else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); ctx.drawImage(im, card.ix, card.iy, card.iw, card.ih, (w - card.iw * s) / 2, h * .20, card.iw * s, card.ih * s); }
       ctx.restore();
+      if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); const dx = (w - im.width * s) / 2, dy = h * .20, dw = im.width * s, dh = im.height * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
+      else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); const dx = (w - card.iw * s) / 2, dy = h * .20, dw = card.iw * s, dh = card.ih * s; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, w * .018); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
     } else {
       const initials = (card.name || 'SK').split(' ').map(x => x[0]).join('').slice(0, 3).toUpperCase();
       ctx.save();
