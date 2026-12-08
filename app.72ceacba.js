@@ -594,9 +594,10 @@ function initWorksWheelSection(opts){
   if(!section)return{syncItems:()=>{}};
     let items=[],turn=0,target=0,activeIdx=-1,metrics={},cardEls=[],faceEls=[],indexBtns=[],railPills=[],snapping=false,settleTimer=0;
   const stageEl=section.querySelector('#wwStage'),pivotEl=section.querySelector('#wwPivot');
+  if(!stageEl||!pivotEl)return{syncItems:()=>{}};
   const isEngaged=()=>Math.abs(section.getBoundingClientRect().top)<=28;
   const to=next=>{const last=Math.max(items.length-1,0);target=clamp(next,0,last+1);};
-  const dbg=section.querySelector('#wwCounter').parentElement;
+  const _cntEl=section.querySelector('#wwCounter');const dbg=_cntEl?_cntEl.parentElement:null;
   const DEMO_SKINS=[
     {id:'ph-gojo',title:'Gojo',category:'Anime',slug:'ph-gojo'},
     {id:'sk-pink-red-colour-flow-47q4',title:'Pink & Red Colour Flow',category:'Art',slug:'sk-pink-red-colour-flow-47q4'},
@@ -613,7 +614,7 @@ function initWorksWheelSection(opts){
     if(!raw.length)raw=DEMO_SKINS;
     items=raw.map(s=>({...s,tilePalette:YELLOW_REST}));
     try{dbg.setAttribute('title','items:'+items.length);dbg.textContent='n '+items.length;dbg.style.background='rgba(255,50,50,.35)';}catch(e){}
-    if(!pivotEl.querySelector('.ww-card'))pivotEl.innerHTML='';section.querySelector('#wwIndexList').innerHTML='';section.querySelector('#wwMobRail').innerHTML='';
+    if(!pivotEl.querySelector('.ww-card'))pivotEl.innerHTML='';const ilEl=section.querySelector('#wwIndexList'),railEl=section.querySelector('#wwMobRail');if(ilEl)ilEl.innerHTML='';if(railEl)railEl.innerHTML='';
     cardEls=[];faceEls=[];indexBtns=[];railPills=[];activeIdx=-1;
     let shells=[...pivotEl.querySelectorAll('.ww-card')];
     if(!shells.length){items.forEach((item,i)=>{const shell=document.createElement('div');shell.className='ww-card';shell.style.cssText='position:absolute;backface-visibility:hidden;cursor:pointer;will-change:transform,opacity;';const face=document.createElement('span');face.style.cssText='display:block;width:100%;height:100%;border-radius:12px;overflow:hidden;position:relative;background:#141417;border:1px solid rgba(255,255,255,0.14);box-shadow:0 24px 50px -16px rgba(0,0,0,0.75);';const img=document.createElement('img');img.crossOrigin='anonymous';img.src=item.image;img.alt=item.title||'Laptop Skin';img.draggable=false;img.style.cssText='width:100%;height:100%;object-fit:cover;';face.appendChild(img);shell.appendChild(face);pivotEl.appendChild(shell);shells.push(shell);});}
@@ -627,20 +628,12 @@ function initWorksWheelSection(opts){
       cardEls.push(shell);faceEls.push(shell.firstElementChild);
     });
     items.forEach((item,i)=>{
-      const li=document.createElement('li'),btn=document.createElement('button');btn.type='button';btn.textContent=item.title;btn.style.cssText='background:none;border:none;color:rgba(255,255,255,0.45);cursor:pointer;padding:0;font:inherit;';btn.addEventListener('click',()=>to(i+1));li.appendChild(btn);section.querySelector('#wwIndexList').appendChild(li);indexBtns.push(btn);
-      const pill=document.createElement('button');pill.type='button';pill.style.cssText='height:6px;width:8px;border-radius:999px;border:none;background:rgba(255,255,255,0.3);cursor:pointer;transition:all 260ms ease;';pill.addEventListener('click',()=>to(i+1));section.querySelector('#wwMobRail').appendChild(pill);railPills.push(pill);
+      const li=document.createElement('li'),btn=document.createElement('button');btn.type='button';btn.textContent=item.title;btn.style.cssText='background:none;border:none;color:rgba(255,255,255,0.45);cursor:pointer;padding:0;font:inherit;';btn.addEventListener('click',()=>to(i+1));li.appendChild(btn);if(ilEl)ilEl.appendChild(li);indexBtns.push(btn);
+      const pill=document.createElement('button');pill.type='button';pill.style.cssText='height:6px;width:8px;border-radius:999px;border:none;background:rgba(255,255,255,0.3);cursor:pointer;transition:all 260ms ease;';pill.addEventListener('click',()=>to(i+1));if(railEl)railEl.appendChild(pill);railPills.push(pill);
     });
     computeMetrics();
     }catch(err){try{dbg.textContent='ERR '+err.message;dbg.style.background='rgba(255,0,0,.7)';}catch(e){}}
-    const fb=document.createElement('div');
-    fb.className='ww-fallback';
-    fb.style.cssText='position:absolute;inset:0;z-index:25;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:20px;';
-    items.forEach(it=>{const im=document.createElement('img');im.src=it.image;im.alt=it.title;im.crossOrigin='anonymous';im.style.cssText='width:110px;height:140px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;';fb.appendChild(im);});
-    section.appendChild(fb);
-    let live=false;
-    const kill=()=>{if(!live){live=true;fb.remove();}};
-    window.__worksKill=kill;
-    setTimeout(kill,6000);
+
   }
   function computeMetrics(){
     if(!stageEl)return;
@@ -673,7 +666,7 @@ function initWorksWheelSection(opts){
     const last=count-1,gap=target-turn;
     turn=Math.abs(gap)<0.0005?target:turn+gap*EASE;
     const m=clamp(turn,0,1),pos=Math.max(0,turn-1);
-    pivotEl.style.transform=`translateZ(${-m*metrics.drumR}px)`;
+    if(pivotEl)pivotEl.style.transform=`translateZ(${-m*metrics.drumR}px)`;
     for(let i=0;i<count;i++){
       const d=i-pos,drumDeg=d*STEP,card=cardEls[i];
       if(card){card.style.transform=metrics.isMobile?placeMobile(d*(360/count),drumDeg,metrics.ringR,metrics.drumR,metrics.bow,m):placeDesktop(d*(360/count),drumDeg,metrics.ringR,metrics.drumR,metrics.bow,m);card.style.opacity=m>0.5&&Math.abs(d)>CULL?'0':'1';card.style.zIndex=String(Math.round(100-Math.abs(d)*2));}
@@ -692,7 +685,6 @@ function initWorksWheelSection(opts){
       indexBtns.forEach((b,idx)=>{b.style.color=idx===activeIdx?'#fff':'rgba(255,255,255,0.45)';});
       railPills.forEach((p,idx)=>{p.style.width=idx===activeIdx?'24px':'8px';p.style.background=idx===activeIdx?'#fff':'rgba(255,255,255,0.3)';});
     }
-    try{if(window.__worksKill)window.__worksKill();}catch(e){}
     const activeSkin=items[near];
     opts.setGlassTilesPalette((m>0.25||isEngaged())&&activeSkin?activeSkin.tilePalette:YELLOW_REST);
   }
@@ -700,11 +692,12 @@ function initWorksWheelSection(opts){
   stageEl.addEventListener('pointermove',e=>{if(!stageEl.dataset.drag)return;const d=JSON.parse(stageEl.dataset.drag);to(d.p+(d.y-e.clientY)/DRAG_UNITS);});
   const endDrag=()=>{delete stageEl.dataset.drag;stageEl.style.cursor='grab';if(target>1)to(Math.round(target));};
   stageEl.addEventListener('pointerup',endDrag);stageEl.addEventListener('pointercancel',endDrag);
-  section.querySelector('#wwPrev').addEventListener('click',()=>to(target<=1?0:Math.round(target)-1));
-  section.querySelector('#wwNext').addEventListener('click',()=>to(target<0.5?1:Math.round(target)+1));
-  section.querySelector('#wwTry3d').addEventListener('click',()=>items[activeIdx]&&opts.onOpenSkin3D(items[activeIdx]));
-  section.querySelector('#wwMobTry3d').addEventListener('click',()=>items[activeIdx]&&opts.onOpenSkin3D(items[activeIdx]));
-  section.querySelector('#wwBrowseAll').addEventListener('click',opts.onBrowseAll);
+  const _btn=(sel,fn)=>{const el=section.querySelector(sel);if(el)el.addEventListener('click',fn);};
+  _btn('#wwPrev',()=>to(target<=1?0:Math.round(target)-1));
+  _btn('#wwNext',()=>to(target<0.5?1:Math.round(target)+1));
+  _btn('#wwTry3d',()=>items[activeIdx]&&opts.onOpenSkin3D(items[activeIdx]));
+  _btn('#wwMobTry3d',()=>items[activeIdx]&&opts.onOpenSkin3D(items[activeIdx]));
+  _btn('#wwBrowseAll',opts.onBrowseAll);
   window.addEventListener('resize',computeMetrics);
   syncItems();
   requestAnimationFrame(tick);
@@ -2060,8 +2053,8 @@ function vHome() {
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
   if(homeSkinWheelCleanup){homeSkinWheelCleanup();homeSkinWheelCleanup=null;}
   try{
-    const _wk=()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;let arr=src.slice(0,9).map(s=>({title:s[1]||s[0],image:'skins/'+s[0]+'-s.'+IX,href:'#'+s[0]}));if(!arr.length)arr=[['ph-gojo','Gojo'],['sk-pink-red-colour-flow-47q4','Pink & Red'],['sk-ember-red-graphic-pattern-s29t','Ember & Red'],['sk-pink-black-dark-artwork-7l7t','Pink & Black'],['sk-sky-teal-night-artwork-4pxh','Sky & Teal'],['sk-blush-rose-graphic-pattern-t3t7','Blush & Rose'],['sk-mocha-red-graphic-pattern-85qt','Mocha & Red'],['sk-black-purple-illustration-co-gtbc','Black & Purple'],['sk-lemon-indigo-pattern-t4ta','Lemon & Indigo']].map(([id,title])=>({title,image:'skins/'+id+'-s.'+IX,href:'#'+id}));return arr;};
-    const _s=document.getElementById('works-stage');if(_s){heroStickerCleanup=mountWarpCarousel(_s,{cards:_wk(),autoplay:true,interval:4.2,step:1,background:'transparent'});_s.style.zIndex='2';}
+    const _getAdminSkins=()=>{const photo=SKINS.filter(s=>s[2]==='photo');const src=photo.length?photo:SKINS;return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
+    initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);}});
   }catch(e){console.error('works',e);}
   SHOPF = 'all'; SHOPQ = '';   // the shop always opens on everything
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
@@ -2076,7 +2069,7 @@ function vHome() {
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
   </section>
-     ${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section><section id="worksSection" aria-label="Skin Lab Featured Laptop Skins" style="position:relative;z-index:15;height:clamp(480px,86vh,900px);margin:0 4vw 40px;border:none;background:transparent;display:flex;flex-direction:column;"><div id="works-stage" style="position:relative;min-height:62vh;flex:1;z-index:2"></div><div id="works-fb" style="position:absolute;inset:0;z-index:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:18px;"><img src="skins/ph-gojo-s.${IX}" alt="Gojo" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-pink-red-colour-flow-47q4-s.${IX}" alt="Pink & Red" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-ember-red-graphic-pattern-s29t-s.${IX}" alt="Ember & Red" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-pink-black-dark-artwork-7l7t-s.${IX}" alt="Pink & Black" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-sky-teal-night-artwork-4pxh-s.${IX}" alt="Sky & Teal" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-blush-rose-graphic-pattern-t3t7-s.${IX}" alt="Blush & Rose" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-mocha-red-graphic-pattern-85qt-s.${IX}" alt="Mocha & Red" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-black-purple-illustration-co-gtbc-s.${IX}" alt="Black & Purple" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"><img src="skins/sk-lemon-indigo-pattern-t4ta-s.${IX}" alt="Lemon & Indigo" crossorigin="anonymous" loading="lazy" style="width:118px;height:150px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141417;"></div>
+     ${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section><section id="worksSection" aria-label="Skin Lab Featured Laptop Skins" style="position:relative;z-index:15;height:clamp(480px,86vh,900px);margin:0 4vw 40px;border:none;background:transparent;display:flex;flex-direction:column;">
   <header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
     <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </header>
