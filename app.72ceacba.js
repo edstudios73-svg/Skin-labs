@@ -1193,11 +1193,7 @@ uniform sampler2DArray uTex;
 uniform vec2 uRes;
 uniform float uUnit;
 uniform vec4 uPose[8];
-uniform vec3 uGlowCol[8];
-uniform vec3 uGlowShape[8];
-uniform vec3 uBg;
 uniform float uWarp;
-uniform float uMix;
 uniform float uTilt;
 out vec4 outColor;
 
@@ -1220,6 +1216,7 @@ float lensH(float a){
   if (a > 360.0) s += (a - 360.0) * mix(1.0, d[8], uWarp);
   return s;
 }
+
 float lensS(float a){
   float t = clamp((a - 262.0) / 93.0, 0.0, 2.0);
   return 1.0 + uWarp * (0.42 * pow(t, 1.5) + 0.045 * smoothstep(320.0, 360.0, a));
@@ -1257,56 +1254,20 @@ vec4 shadeCard(vec4 pose, vec2 ps, float fx, float fy, out float depth){
   vec2 uv = vec2(s / CW + 0.5, 0.5 - y / CH);
   vec4 tex = textureGrad(uTex, vec3(uv, pose.w), vec2(fs / CW, 0.0), vec2(0.0, fyc / CH));
   depth = t;
-  return vec4(tex.rgb, 1.0) * cov;
+  return vec4(tex.rgb * cov, cov);
 }
 
-vec4 scene(vec2 ps, float fx, float fy, int base){
-  vec4 col[4];
-  float dep[4];
-  for (int i = 0; i < 4; i++) col[i] = shadeCard(uPose[base + i], ps, fx, fy, dep[i]);
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      if (j < 3 - i && dep[j] > dep[j+1]) {
-        float td = dep[j]; dep[j] = dep[j+1]; dep[j+1] = td;
-        vec4 tc = col[j]; col[j] = col[j+1]; col[j+1] = tc;
-      }
-  vec4 acc = vec4(0.0);
-  for (int i = 0; i < 4; i++) acc += (1.0 - acc.a) * col[i];
-  return acc;
-}
-
-vec4 glowAt(vec2 pu, float halfH, int base){
-  vec4 sum = vec4(0.0);
-  float gH = min(halfH, 288.0);
-  float dy = min(abs((gH - 11.0) - pu.y), abs(pu.y + (gH - 12.0)));
-  if (dy > 40.0) return sum;
-  for (int i = 0; i < 4; i++){
-    vec3 sh = uGlowShape[base + i];
-    if (sh.z <= 0.0) continue;
-    float E = exp(-pow(abs(pu.x - sh.x) / sh.y, 4.0));
-    if (E < 0.002) continue;
-    float v = exp(-pow(dy / (18.5 * (0.45 + 0.55 * sqrt(E))), 3.0));
-    float w = sh.z * E * v;
-    sum += vec4(uGlowCol[base + i] * w, w);
-  }
-  return sum;
-}
-
-vec3 stage(vec2 pu, float halfH, int base){
-  vec4 g = glowAt(pu, halfH, base);
-  if (g.a <= 0.0) return uBg;
-  float I = clamp(g.a, 0.0, 1.0);
-  vec3 drop = uBg - g.rgb / g.a;
-  return uBg - drop * pow(vec3(I), vec3(0.8, 1.6, 1.0));
-}
-
-vec3 render(vec2 pu, float halfH, int base){
+vec4 render(vec2 pu){
   float au = min(abs(pu.x), 360.0);
   float px = 1.0 / uUnit;
-  vec3 bg = uBg;
   if (au < 236.0 || uWarp <= 0.0) {
-    vec4 c = scene(pu, px, px, base);
-    return c.rgb + (1.0 - c.a) * bg;
+    vec4 acc = vec4(0.0);
+    for (int i = 0; i < 4; i++) {
+      float dep;
+      vec4 c = shadeCard(uPose[i], pu, px, px, dep);
+      acc += (1.0 - acc.a) * c;
+    }
+    return acc;
   }
   float e = 0.064 * uWarp * smoothstep(275.0, 360.0, au);
   float S0 = lensS(au);
@@ -1314,7 +1275,8 @@ vec3 render(vec2 pu, float halfH, int base){
   float blur = 1.0 + 30.0 * pow(smoothstep(240.0, 340.0, au), 1.5) * uWarp;
   float fyb = 1.0 + 15.0 * smoothstep(280.0, 352.0, au) * uWarp;
   float gain = 1.0 + 0.17 * smoothstep(285.0, 350.0, au) * uWarp;
-  vec3 acc;
+  vec3 rgbAcc = vec3(0.0);
+  float aAcc = 0.0;
   for (int ch = 0; ch < 3; ch++){
     float off = uWarp * (ch == 0 ? -20.92 : (ch == 1 ? 0.0 : 11.91));
     float h = lensH(au) + off * smoothstep(289.8, 344.9, au);
@@ -1322,36 +1284,18 @@ vec3 render(vec2 pu, float halfH, int base){
     float h1 = lensH(au + 0.5) + off * smoothstep(289.8, 344.9, au + 0.5);
     float fx = px * max(abs(h1 - h0), 0.02) * blur;
     float S = S0 * (ch == 0 ? 1.0 + e : (ch == 1 ? 1.0 : 1.0 - e));
-    vec4 c = scene(vec2(sg * h, pu.y / S), fx, px / S * fyb, base);
-    c.rgb = min(c.rgb * gain, vec3(c.a));
-    acc[ch] = (c.rgb + (1.0 - c.a) * bg)[ch];
+    vec4 c = shadeCard(uPose[ch], vec2(sg * h, pu.y / S), fx, px / S * fyb, h0);
+    rgbAcc[ch] = min(c.rgb[ch] * gain, c.a);
+    aAcc = max(aAcc, c.a);
   }
-  return acc;
+  return vec4(rgbAcc, aAcc);
 }
 
 void main(){
-  vec2 fc = gl_FragCoord.xy;
-  vec2 pu = (fc - 0.5 * uRes) / uUnit;
+  vec2 pu = (gl_FragCoord.xy - 0.5 * uRes) / uUnit;
   float tiltC = cos(uTilt), tiltS = sin(uTilt);
   pu = mat2(tiltC, tiltS, -tiltS, tiltC) * pu;
-  float halfH = 0.5 * uRes.y / uUnit;
-  float px = 1.0 / uUnit;
-  vec3 col = render(pu, halfH, 0);
-  float cov = clamp(scene(pu, px, px, 0).a, 0.0, 1.0);
-  if (uMix > 0.0) {
-    vec3 col2 = render(pu, halfH, 4);
-    col = mix(col, col2, uMix);
-    cov = mix(cov, clamp(scene(pu, px, px, 4).a, 0.0, 1.0), uMix);
-  }
-  vec3 cardRgb = col - (1.0 - cov) * uBg;
-  vec4 glow = glowAt(pu, halfH, 0);
-  float gA = clamp(glow.a * 0.45, 0.0, 0.55);
-  vec3 gRgb = glow.rgb * 0.45;
-  float lum = max(col.r, max(col.g, col.b));
-  float pres = smoothstep(0.012, 0.07, lum);
-  float fade = 1.0 - smoothstep(356.0, 360.0, length(pu));
-  float a = clamp(max(cov, max(gA, pres)), 0.0, 1.0) * fade;
-  outColor = vec4(cardRgb + gRgb, a);
+  outColor = render(pu);
 }`;
 
 function createGL(canvas) {
@@ -1387,7 +1331,7 @@ function createGL(canvas) {
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
   const tex = gl.createTexture();
   const loc = {};
-  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uGlowCol", "uGlowShape", "uBg", "uWarp", "uMix", "uTilt"]) loc[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uWarp", "uTilt"]) loc[n] = gl.getUniformLocation(prog, n);
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
   tex.aniso = aniso;
   return { gl, prog, tex, loc, layers: 0, texW: 0 };
@@ -1561,7 +1505,7 @@ function mountWarpCarousel(host, opt = {}) {
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = coarse ? Math.min(W / 790, H / 540) : W / 720;
+    unit = Math.min(W / (coarse ? 790 : 720), H / (coarse ? 540 : 410));
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   }
@@ -1672,11 +1616,7 @@ function mountWarpCarousel(host, opt = {}) {
       gl.uniform2f(loc.uRes, W, H);
       gl.uniform1f(loc.uUnit, unit);
       gl.uniform4fv(loc.uPose, poseArr);
-      gl.uniform3fv(loc.uGlowCol, glowArr);
-      gl.uniform3fv(loc.uGlowShape, shapeArr);
-      gl.uniform3f(loc.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
       gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)));
-      gl.uniform1f(loc.uMix, mix);
       if (loc.uTilt) gl.uniform1f(loc.uTilt, tiltRad);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
