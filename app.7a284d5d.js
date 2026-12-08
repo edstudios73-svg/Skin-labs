@@ -693,7 +693,7 @@ function initWorksWheelSection(opts){
         g.globalCompositeOperation='destination-out';g.beginPath();g.arc(60,18,18,0,7);g.fill();g.restore();};
       const lidMark=(g,W,H,light)=>drawApple(g,W/2,H/2,W*.075,light?'rgba(255,255,255,.75)':'rgba(255,255,255,.35)');
       const isLight=c=>['silver','starlight','gold','white','platinum','pink','beige','sage','mercury'].includes(c);
-      const skinImgCache={},getSkinImg=id=>skinImgCache[id]||(skinImgCache[id]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+id+'-s.'+IX;}));
+      const skinImgCache={},getSkinImg=(id,url)=>{const u=url||('skins/'+id+'-s.'+IX);if(skinImgCache[u])return skinImgCache[u];const guess='skins/'+id+'-s.'+IX;return skinImgCache[u]=new Promise(ok=>{const i=new Image();if(/^https?:/.test(u))i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>{if(u!==guess){const d=new Image();d.onload=()=>ok(d);d.onerror=()=>ok(null);d.src=guess;}else ok(null);};i.src=u;});};
       // ---- shapes (design index.html 650-656 verbatim) ----
       const shapeRR=(w,d,r)=>{const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
       const SEG=mobile?5:10,CURV=mobile?6:10;
@@ -737,10 +737,10 @@ function initWorksWheelSection(opts){
       // ---- paint pipeline (design paintBase/paintNow/paint/paintQ, adapted to lid-only) ----
       let curSkinId='';
       async function paintSkin(g,id,W,H){
-        let art=null;
-        try{art=await skinArt(id,W,H);}catch(e){}
-        if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}
-        const im=await getSkinImg(id);if(im){const k=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return true;}
+        const s=SKIN[id],url=(s&&s[5])||('skins/'+id+'-s.'+IX);
+        const im=await getSkinImg(id,url);
+        if(im){const k=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return true;}
+        if(!(s&&s[2]==='photo')){try{const art=await skinArt(id,W,H);if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}}catch(e){}}
         return false;
       }
       async function paintBase(s){
@@ -775,10 +775,11 @@ function initWorksWheelSection(opts){
       let lastSkin=null,lastAlphaQ=-1;
       const setLidSkin=(id,alpha)=>{
         const a=clamp(alpha==null?1:alpha,0,1),q=Math.round(a*20)/20;
-        if(id!==lastSkin){lastSkin=id;curSkinId=id||'';paintQ('lid');}
+        if(id!==lastSkin){lastSkin=id;curSkinId=id||'';paintQ('lid');
+          if(id)getSkinImg(id,(SKIN[id]&&SKIN[id][5])||'').then(()=>{if(id===lastSkin)paintQ('lid');});}
         if(q!==lastAlphaQ){lastAlphaQ=q;lm.opacity=a;kick();}
       };
-      const preloadSkin=id=>{if(id)getSkinImg(id).then(()=>{});};
+      const preloadSkin=id=>{if(id)getSkinImg(id,(SKIN[id]&&SKIN[id][5])||'').then(()=>{});};
       const setYaw=deg=>{lap.rotation.y=rad(deg);kick();};
       const setLidAngle=deg=>setLid(clamp(deg,0,180));
       paintQ('lid');
@@ -2305,7 +2306,7 @@ function vHome() {
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
   try{
-    const _getAdminSkins=()=>WHEEL.map(([id,title,cat])=>({id,title,category:cat,image:`skins/${id}-s.${IX}`,slug:id}));
+    const _getAdminSkins=()=>WHEEL.map(([id,title,cat])=>({id,title,category:cat,image:(SKIN[id]&&SKIN[id][5])||('skins/'+id+'-s.'+IX),slug:id}));
     initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
   }catch(e){console.error('works',e);}
   const setF = f => { SHOPF = f; app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); shopGrid(); };
@@ -3291,7 +3292,7 @@ function render() {
 }
 // skins the owner adds in the admin (/api/skins): they join the shop, the studio, the cart and the feed like the built-in ones
 function addAdminSkins(j) { let n = 0; for (const x of [...((j && j.skins) || [])].reverse()) { if (!/^sk-[a-z0-9-]+$/.test(x.id) || SKIN[x.id]) continue;
-  const e = [x.id, String(x.name || 'New skin').slice(0, 40), 'photo']; SKINS.unshift(e); SKIN[x.id] = e; SKTAG[x.id] = x.tag || 'art'; NEWSKIN.add(x.id); n++; } return n; }
+  const e = [x.id, String(x.name || 'New skin').slice(0, 40), 'photo']; if (x.url || x.image) e[5] = x.url || x.image || ''; SKINS.unshift(e); SKIN[x.id] = e; SKTAG[x.id] = x.tag || 'art'; NEWSKIN.add(x.id); n++; } return n; }
 try { addAdminSkins(JSON.parse(localStorage.getItem('sl-skins') || 'null')); } catch (e) {}
 fetch('/api/skins/').then(r => r.ok ? r.json() : null).then(j => { if (!j) return; try { localStorage.setItem('sl-skins', JSON.stringify(j)); } catch (e) {}
   if (addAdminSkins(j) && !document.querySelector('.sheet:not([hidden])')) { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
