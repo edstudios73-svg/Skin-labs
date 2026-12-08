@@ -1907,9 +1907,9 @@ function vHome() {
   const rv=viewed(4),wheelIds=[...new Set([...TOP_PACKS,...FEED].filter(id=>PK[id]))].slice(0,10),wheelPacks=wheelIds.map(id=>PK[id]).filter(Boolean),featureIds=HOME_SKIN_AUTOMATIC?[...new Set([...HOME_SKIN_IDS,...SKINS.filter(s=>/^sk-/.test(s[0])).map(s=>s[0]),...SKINS.filter(s=>s[2]==='photo').map(s=>s[0])])].slice(0,9):HOME_SKIN_IDS.slice(0,9),featureSkins=featureIds.map(id=>SKIN[id]).filter(Boolean);
   app.innerHTML = `<nav class="ux-rail" aria-label="Quick shop navigation"><a href="#explore">Shop stickers</a><a href="#stickers">Build a pack</a><a href="/design/">Design your laptop</a><a href="#inspo">Get ideas</a><a href="#contact">Contact</a></nav><section class="warp-host" aria-label="Skin Lab">
     <div id="hero-warp-root"></div>
+    <div class="hero-headline-top"><h1 class="hero-headline">Your Laptop <em>· Your Story</em></h1></div>
     <div class="hero-caption">
       <span class="kente" aria-hidden="true"></span><span class="warp-eyebrow">SKIN LAB · MADE IN ACCRA</span><span class="kente" aria-hidden="true"></span>
-      <h1 class="hero-headline">Your Laptop <em>· Your Story</em></h1>
       <p class="hero-sub">Characters you love. Teams you back. Inside jokes only your friends get. Make your laptop feel like yours.</p>
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
