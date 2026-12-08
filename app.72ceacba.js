@@ -692,7 +692,7 @@ function heroCategoryCards() {
     let cnt = 0;
     for (const id of c.packs) { const p2 = PK[id]; if (p2 && !p2.free) cnt += p2.items.length; }
     const desc = { kind: 'cat', title: String(c.name).split(' ')[0], name: c.name, count: cnt, price: PRICE, slug: c.id, href: '#' + c.id };
-    if (it[5] && it[5].indexOf("http") !== 0) { desc.image = it[5]; desc.full = true; }
+    if (it[5]) { desc.image = it[5]; desc.full = true; }
     else { desc.image = 'atlas/' + pk.id + '.' + IX; desc.ix = it[1]; desc.iy = it[2]; desc.iw = it[3]; desc.ih = it[4]; desc.aw = pk.aw; desc.ah = pk.ah; }
     const pal = HERO_PALETTES[out.length % HERO_PALETTES.length];
     desc.mesh = pal.mesh; desc.glow = pal.glow; desc.accent = pal.accent;
@@ -976,8 +976,18 @@ function paintCard(cv, card, family) {
       if (card.full) { const s = Math.min(w * .78 / im.width, h * .52 / im.height); const dx = (w - im.width * s) / 2, dy = h * .20, dw = im.width * s, dh = im.height * s; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, w * .016); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
       else { const s = Math.min(w * .78 / card.iw, h * .52 / card.ih); const dx = (w - card.iw * s) / 2, dy = h * .20, dw = card.iw * s, dh = card.ih * s; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, w * .016); ctx.beginPath(); ctx.roundRect(dx - 2, dy - 2, dw + 4, dh + 4, w * .02); ctx.stroke(); }
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,.06)';
-      ctx.beginPath(); ctx.arc(w / 2, h * .5, w * .2, 0, Math.PI * 2); ctx.fill();
+      const initials = (card.name || 'SK').split(' ').map(x => x[0]).join('').slice(0, 3).toUpperCase();
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      ctx.beginPath(); ctx.arc(w / 2, h * .5, w * .22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = card.accent || '#facc15';
+      ctx.lineWidth = Math.max(2, w * .012);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.font = '800 ' + (w * .12) + 'px ' + family;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(initials, w / 2, h * .5);
+      ctx.restore();
     }
     ctx.fillStyle = '#fff'; ctx.font = '600 ' + (w * .055) + 'px ' + family; ctx.textBaseline = 'alphabetic';
     let tt = (card.title || '').replace(/\n/g, ' ');
@@ -1337,7 +1347,11 @@ void main(){
   float halfH = 0.5 * uRes.y / uUnit;
   vec4 col = render(pu, halfH, 0);
   if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
-  outColor = vec4(col.rgb * col.a, col.a);
+  float au = abs(pu.x);
+  float hfade = 1.0 - smoothstep(352.0, 360.0, au);
+  float vfade = 1.0 - smoothstep(halfH - 28.0, halfH - 4.0, abs(pu.y));
+  float fade = min(hfade, vfade);
+  outColor = vec4(col.rgb * col.a * fade, col.a * fade);
 }`;;
 
 function createGL(canvas) {
