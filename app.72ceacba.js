@@ -608,12 +608,12 @@ function initWorksWheelSection(opts){
     {id:'sk-black-purple-illustration-co-gtbc',title:'Black & Purple Illustration',category:'Art',slug:'sk-black-purple-illustration-co-gtbc'},
     {id:'sk-lemon-indigo-pattern-t4ta',title:'Lemon & Indigo Pattern',category:'Art',slug:'sk-lemon-indigo-pattern-t4ta'}
   ].map(s=>({...s,image:'skins/'+s.id+'-s.'+IX}));
-  function syncItems(){
+  function syncItems(){try{
     let raw=(opts.getAdminSkins()||[]).filter(s=>s&&s.image).slice(0,9);
     if(!raw.length)raw=DEMO_SKINS;
     items=raw.map(s=>({...s,tilePalette:YELLOW_REST}));
-    try{dbg.setAttribute('title','items:'+items.length);dbg.style.background='rgba(255,50,50,.35)';}catch(e){}
-    pivotEl.innerHTML='';section.querySelector('#wwIndexList').innerHTML='';section.querySelector('#wwMobRail').innerHTML='';
+    try{dbg.setAttribute('title','items:'+items.length);dbg.textContent='n '+items.length;dbg.style.background='rgba(255,50,50,.35)';}catch(e){}
+    if(!pivotEl.querySelector('.ww-card'))pivotEl.innerHTML='';section.querySelector('#wwIndexList').innerHTML='';section.querySelector('#wwMobRail').innerHTML='';
     cardEls=[];faceEls=[];indexBtns=[];railPills=[];activeIdx=-1;
     let shells=[...pivotEl.querySelectorAll('.ww-card')];
     if(!shells.length){items.forEach((item,i)=>{const shell=document.createElement('div');shell.className='ww-card';shell.style.cssText='position:absolute;backface-visibility:hidden;cursor:pointer;will-change:transform,opacity;';const face=document.createElement('span');face.style.cssText='display:block;width:100%;height:100%;border-radius:12px;overflow:hidden;position:relative;background:#141417;border:1px solid rgba(255,255,255,0.14);box-shadow:0 24px 50px -16px rgba(0,0,0,0.75);';const img=document.createElement('img');img.crossOrigin='anonymous';img.src=item.image;img.alt=item.title||'Laptop Skin';img.draggable=false;img.style.cssText='width:100%;height:100%;object-fit:cover;';face.appendChild(img);shell.appendChild(face);pivotEl.appendChild(shell);shells.push(shell);});}
@@ -631,6 +631,7 @@ function initWorksWheelSection(opts){
       const pill=document.createElement('button');pill.type='button';pill.style.cssText='height:6px;width:8px;border-radius:999px;border:none;background:rgba(255,255,255,0.3);cursor:pointer;transition:all 260ms ease;';pill.addEventListener('click',()=>to(i+1));section.querySelector('#wwMobRail').appendChild(pill);railPills.push(pill);
     });
     computeMetrics();
+    }catch(err){try{dbg.textContent='ERR '+err.message;dbg.style.background='rgba(255,0,0,.7)';}catch(e){}}
     const fb=document.createElement('div');
     fb.className='ww-fallback';
     fb.style.cssText='position:absolute;inset:0;z-index:25;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:20px;';
