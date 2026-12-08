@@ -1302,7 +1302,7 @@ vec4 glowAt(vec2 pu, float halfH, int base){
 }
 
 vec4 render(vec2 pu, float halfH, int base){
-  float au = min(abs(pu.x), 360.0);
+  float au = abs(pu.x);
   float px = 1.0 / uUnit;
   vec4 g = glowAt(pu, halfH, base);
   float glowA = clamp(g.a * 0.45, 0.0, 0.55);
@@ -1348,7 +1348,7 @@ void main(){
   vec4 col = render(pu, halfH, 0);
   if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);
   float au = abs(pu.x);
-  float hfade = 1.0 - smoothstep(352.0, 360.0, au);
+  float hfade = 1.0 - smoothstep(680.0, 950.0, au);
   float vfade = 1.0 - smoothstep(halfH - 28.0, halfH - 4.0, abs(pu.y));
   float fade = min(hfade, vfade);
   outColor = vec4(col.rgb * col.a * fade, col.a * fade);
