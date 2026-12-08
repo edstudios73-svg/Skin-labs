@@ -2305,7 +2305,7 @@ function vHome() {
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
   try{
-    const _getAdminSkins=()=>{const src=PREMIUM.map(id=>SKIN[id]).filter(s=>s&&s[0]&&s[1]);return src.slice(0,9).map(s=>({id:s[0],title:s[1]||s[0],category:(SKTAG&&SKTAG[s[0]])||'art',image:`skins/${s[0]}-s.${IX}`,slug:s[0]}));};
+    const _getAdminSkins=()=>WHEEL.map(([id,title,cat])=>({id,title,category:cat,image:`skins/${id}-s.${IX}`,slug:id}));
     initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{location.hash='search';},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
   }catch(e){console.error('works',e);}
   const setF = f => { SHOPF = f; app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); shopGrid(); };
@@ -2948,7 +2948,11 @@ function reviewsBlock(filterKey) {
       ${r.text ? `<blockquote>${esc(r.text)}</blockquote>` : ''}<figcaption>${esc(r.name)} · <span class="vb">✓ Verified purchase</span><br><small>${esc((r.items || []).slice(0, 2).join(' · '))} · ${new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></figcaption></figure>`).join('')}</div></section>`; }
 
 // The homepage wheel and 'something nice' answers: the classiest, sleekest skins, mixed across tech, anime, heroes, cars and art
-const PREMIUM = ['ph-black-king-2', 'ph-coding', 'ph-spidey-comics', 'ph-porsche93', 'ph-gojo', 'ph-warrior-angel', 'ph-blue-neon-shards', 'ph-kali', 'ph-miles', 'ph-amg-red', 'ph-rose-gold-marble', 'ph-circuit', 'ph-panther', 'ph-peaky', 'ph-cute-hacker'];
+// the homepage wheel: the owner's boldest uploads, mixed cars, tech, anime and heroes (titles here, so the wheel never waits for them to load)
+const WHEEL = [['sk-pink-teal-flow-ktl9', 'GT-R Neon Night', 'cars'], ['sk-blue-sky-shadow-qrkg', 'Programming God', 'code'], ['sk-white-silver-collage-k8lz', 'Luffy Manga', 'anime'],
+  ['sk-red-mocha-shadow-ii-l6kp', 'The Crowned', 'art'], ['sk-red-black-shadow-z8yg', 'Batman', 'heroes'], ['sk-black-grey-shadow-ver6', 'Legacy F1', 'cars'],
+  ['sk-black-blue-shadow-42pz', 'Build Something', 'code'], ['sk-mocha-grey-flow-hr7u', 'Ghost Rider', 'heroes'], ['sk-red-black-night-3tb6', 'Spider-Man Emblem', 'heroes']];
+const PREMIUM = [...WHEEL.map(w => w[0]), 'ph-black-king-2', 'ph-coding', 'ph-spidey-comics', 'ph-porsche93', 'ph-gojo', 'ph-warrior-angel', 'ph-blue-neon-shards', 'ph-kali', 'ph-miles', 'ph-amg-red', 'ph-rose-gold-marble', 'ph-circuit', 'ph-panther', 'ph-peaky', 'ph-cute-hacker'];
 // ---------- search that understands sentences: 'I want a skin for my MacBook, I'm a tech boy' ----------
 const VIBES = [   // [name, words, skin tags, pack categories, skins to put first]
   ['tech', /\b(tech\w*|cod(e|er|ers|ing)|dev(eloper)?s?|program(mer|ming)?|software|engineer\w*|comput\w+|cs|it|hack(er|ing)?|python|java(script)?|js|react|data|cyber\w*|ai|web)\b/, ['code'], ['programmers'], ['ph-coding', 'ph-kali', 'ph-circuit', 'ph-cute-hacker', 'ph-code-reaper']],
