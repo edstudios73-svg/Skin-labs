@@ -1347,9 +1347,11 @@ void main(){
   vec4 glow = glowAt(pu, halfH, 0);
   float gA = clamp(glow.a * 0.45, 0.0, 0.55);
   vec3 gRgb = glow.rgb * 0.45;
-  float fade = 1.0 - smoothstep(348.0, 360.0, length(pu));
-  float a = clamp(max(cov, gA), 0.0, 1.0) * fade;
-  outColor = vec4((cardRgb + gRgb) * fade, a);
+  float lum = max(col.r, max(col.g, col.b));
+  float pres = smoothstep(0.012, 0.07, lum);
+  float fade = 1.0 - smoothstep(356.0, 360.0, length(pu));
+  float a = clamp(max(cov, max(gA, pres)), 0.0, 1.0) * fade;
+  outColor = vec4(cardRgb + gRgb, a);
 }`;
 
 function createGL(canvas) {
@@ -1559,7 +1561,7 @@ function mountWarpCarousel(host, opt = {}) {
     H = Math.max(2, Math.round(r.height * dpr));
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
-    unit = Math.min(W / (coarse ? 790 : 720), H / (coarse ? 540 : 410));
+    unit = coarse ? Math.min(W / 790, H / 540) : W / 720;
     const want = Math.min(1024, Math.max(256, Math.round(CW * unit * 1.25)));
     if (want !== texW) paintAll(want);
   }
