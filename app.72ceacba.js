@@ -1382,7 +1382,7 @@ function createGL(canvas) {
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
   const tex = gl.createTexture();
   const loc = {};
-  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uGlowCol", "uGlowShape", "uBg", "uWarp", "uMix"]) loc[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uTex", "uRes", "uUnit", "uPose", "uGlowCol", "uGlowShape", "uBg", "uWarp", "uMix", "uTilt"]) loc[n] = gl.getUniformLocation(prog, n);
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
   tex.aniso = aniso;
   return { gl, prog, tex, loc, layers: 0, texW: 0 };
@@ -1650,6 +1650,7 @@ function mountWarpCarousel(host, opt = {}) {
   }
   function draw(now) {
     if (disposed) return;
+    try {
     const { P, Pb, mix } = progressAt(now);
     const setA = poseSet(P);
     if (gls) {
@@ -1671,7 +1672,7 @@ function mountWarpCarousel(host, opt = {}) {
       gl.uniform3f(loc.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
       gl.uniform1f(loc.uWarp, Math.max(0, Math.min(1, warp)));
       gl.uniform1f(loc.uMix, mix);
-      gl.uniform1f(loc.uTilt, tiltRad);
+      if (loc.uTilt) gl.uniform1f(loc.uTilt, tiltRad);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (ctx2d) {
       const css = background === 'transparent' ? 'transparent' : `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
@@ -1680,6 +1681,14 @@ function mountWarpCarousel(host, opt = {}) {
         ctx2d.globalAlpha = mix;
         drawFallback(ctx2d, W, H, unit, poseSet(Pb), cardCanvases, css, glowCols);
         ctx2d.globalAlpha = 1;
+      }
+    }
+    } catch (err) {
+      console.error('warp draw failed, falling back to 2D', err);
+      if (gls) {
+        try { gls.gl.deleteTexture(gls.tex); gls.gl.deleteProgram(gls.prog); } catch (e) {}
+        gls = null;
+        ctx2d = canvas.getContext('2d');
       }
     }
   }

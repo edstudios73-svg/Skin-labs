@@ -920,7 +920,10 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
 :is(.pgrid .pc,.pack,.catc,.xcard,.wheel-card,.srow-all,.chip,.btn.wa,.btn.o,.fc,.hcard){position:relative;isolation:isolate}
 :is(.pgrid .pc,.pack,.catc,.xcard,.wheel-card,.srow-all,.chip,.btn.wa,.btn.o,.fc,.hcard)::before{content:'';position:absolute;inset:0;border-radius:inherit;overflow:hidden;isolation:isolate;pointer-events:none;z-index:-1;backdrop-filter:url(#container-glass) blur(6px);-webkit-backdrop-filter:url(#container-glass) blur(6px);background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 45%,rgba(255,255,255,.08));box-shadow:0 0 6px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3px rgba(0,0,0,.9),inset -3px -3px .5px -3px rgba(0,0,0,.85),inset 1px 1px 1px -.5px rgba(0,0,0,.6),inset -1px -1px 1px -.5px rgba(0,0,0,.6),inset 0 0 6px 6px rgba(0,0,0,.12),inset 0 0 2px 2px rgba(0,0,0,.06),0 0 12px rgba(255,255,255,.15)}
 .warp-host{position:relative;margin:0 auto clamp(28px,4vw,56px);max-width:860px;padding:0;background:transparent;border:0;box-shadow:none}
-.warp-host #hero-warp-root{min-height:340px}
+.warp-host #hero-warp-root{min-height:340px;position:relative;z-index:1}
+#hero-warp-root{position:relative;z-index:1}
+.warp-canvas{z-index:2;pointer-events:none}
+
 @media(max-width:640px){.warp-host{margin:4px auto 14px}.warp-host #hero-warp-root{min-height:280px}}
 
 .warp-host{position:relative;margin:0 auto clamp(28px,4vw,56px);max-width:960px;padding:0;background:transparent;border:0;box-shadow:none}
