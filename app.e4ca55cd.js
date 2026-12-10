@@ -608,7 +608,7 @@ function initWorksWheelSection(opts){
     section.innerHTML=`<header style="position:relative;z-index:30;padding-top:20px;display:flex;justify-content:center;pointer-events:none;">
   <button type="button" id="wwBrowseAll" class="ww-liquid-glass" style="pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 20px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.95);cursor:pointer;"><span>Browse all skins</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
-<div id="wwStage" tabindex="0" role="listbox" aria-label="Skin Lab Top 9" style="position:absolute;inset:0;cursor:grab;outline:none;touch-action:none;user-select:none;"><div id="wwPivot" style="position:absolute;top:50%;left:50%;transform-style:preserve-3d;"></div></div>
+<div id="wwStage" tabindex="0" role="listbox" aria-label="Skin Lab Top 9" style="position:absolute;inset:0;cursor:grab;outline:none;touch-action:pan-y;user-select:none;"><div id="wwPivot" style="position:absolute;top:50%;left:50%;transform-style:preserve-3d;"></div></div>
 <div id="wwRingLabel" style="pointer-events:none;position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:rgba(255,255,255,0.65);text-shadow:0 1px 12px rgba(0,0,0,.8);margin-bottom:4px;">TOP 9 COLLECTION</span><h2 id="wwRingHeading" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1;margin:0;text-shadow:0 6px 28px rgba(0,0,0,0.65);">SKIN LAB</h2></div>
 <div id="wwSideTitle" style="pointer-events:none;position:absolute;top:50%;left:8%;transform:translateY(-50%);z-index:20;max-width:340px;opacity:0;"><span id="wwActiveCat" style="display:block;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:6px;"></span><h3 id="wwActiveTitle" style="font-family:'Instrument Serif',Georgia,serif;color:#fff;line-height:1.02;margin:0;text-shadow:0 4px 24px rgba(0,0,0,0.75);"></h3><button type="button" id="wwTry3d" class="ww-liquid-glass" style="pointer-events:auto;margin-top:16px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 16px;font-size:11px;font-weight:500;color:#fff;cursor:pointer;"><span>Try in 3D</span></button></div>
 <ol id="wwIndexList" style="list-style:none;margin:0;padding:0;position:absolute;top:7.5%;right:2.5%;z-index:30;text-align:right;line-height:1.75;"></ol>
@@ -886,9 +886,9 @@ function initWorksWheelSection(opts){
   const paintMac=skinId=>{const now=performance.now();macAnim.id=skinId;macAnim.t0=now;macLastAlpha=-1;drawMacFrame(0);};
   const onWheel=e=>{
     const count=items.length;if(disposed||!count)return;const last=count-1,rect=section.getBoundingClientRect(),vh=window.innerHeight,dy=e.deltaY;
-    if(dy>0&&rect.top>0&&rect.top<vh*0.55&&target<last+0.99){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);return;}
-    if(dy<0&&rect.top<0&&rect.bottom>vh*0.45&&target>0.01){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);return;}
-    if(isEngaged()&&((dy>0&&target<last+0.995)||(dy<0&&target>0.005))){e.preventDefault();to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);}
+    if(dy>0&&rect.top>0&&rect.top<vh*0.55&&target<last+0.9){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?(target>last+0.5?last+1:Math.round(target)):0),SETTLE);return;}
+    if(dy<0&&rect.top<0&&rect.bottom>vh*0.45&&target>0.01){e.preventDefault();if(!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?(target>last+0.5?last+1:Math.round(target)):0),SETTLE);return;}
+    if(isEngaged()&&((dy>0&&target<last+0.9)||(dy<0&&target>0.005))){e.preventDefault();to(target+dy/WHEEL_UNITS);clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?(target>last+0.5?last+1:Math.round(target)):0),SETTLE);}
   };
   window.addEventListener('wheel',onWheel,{passive:false});
   let tY=0,tT=0;
@@ -896,14 +896,14 @@ function initWorksWheelSection(opts){
   const onTouchMove=e=>{
     const count=items.length;if(disposed||!count)return;const last=count-1,rect=section.getBoundingClientRect(),vh=window.innerHeight,dy=tY-e.touches[0].clientY;
     const near=rect.top>-vh*0.5&&rect.top<vh*0.6;
-    const canDown=dy>0&&target<last+0.995,canUp=dy<0&&target>0.005;
+    const canDown=dy>0&&target<last+0.9,canUp=dy<0&&target>0.005;
     if(near&&(canDown||canUp)&&(isEngaged()||(dy>0&&rect.top>0&&rect.top<vh*0.55)||(dy<0&&rect.top<0&&rect.bottom>vh*0.45))){
       e.preventDefault();
       if(!isEngaged()&&!snapping){snapping=true;section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>snapping=false,420);}
       to(tT+dy/DRAG_UNITS);
     }
   };
-  const onTouchEnd=()=>{clearTimeout(settleTimer);settleTimer=setTimeout(()=>to(target>0.5?Math.round(target):0),SETTLE);};
+  const onTouchEnd=()=>{clearTimeout(settleTimer);const l=Math.max(items.length-1,0);settleTimer=setTimeout(()=>to(target>0.5?(target>l+0.5?l+1:Math.round(target)):0),SETTLE);};
   window.addEventListener('touchstart',onTouchStart,{passive:true});
   window.addEventListener('touchmove',onTouchMove,{passive:false});
   window.addEventListener('touchend',onTouchEnd,{passive:true});
