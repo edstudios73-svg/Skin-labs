@@ -162,10 +162,16 @@ export const payOn = () => !!(process.env.MOOLRE_USER && process.env.MOOLRE_PUBK
 export const ACCT = () => process.env.MOOLRE_ACCOUNT || '';
 // priv: the private key (balance, statements, transfers); otherwise the public key (payment links, status)
 export async function moolre(path, body, priv = false) {
-  const r = await fetch('https://api.moolre.com' + path, { method: 'POST', signal: AbortSignal.timeout(20000),
+  const init = { method: 'POST', signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json', 'X-API-USER': process.env.MOOLRE_USER || '', ...(priv ? { 'X-API-KEY': process.env.MOOLRE_KEY || '' } : { 'X-API-PUBKEY': process.env.MOOLRE_PUBKEY || '' }) },
-    body: JSON.stringify({ accountnumber: ACCT(), ...body }) });
-  const j = await r.json().catch(() => ({})); if (!j || j.status === undefined) throw new Error('Moolre is not answering (' + r.status + ')'); return j;
+    body: JSON.stringify({ accountnumber: ACCT(), ...body }) };
+  let r = await fetch('https://api.moolre.com' + path, init);
+  // Moolre refuses Netlify's function servers (403): go through the site's edge relay (netlify/edge-functions/moolre-relay.ts)
+  const relay = process.env.MOOLRE_RELAY || globalThis.__slCtx?.site?.url || process.env.URL;   // set on Netlify only
+  let how = 'direct';
+  if (r.status === 403 && relay) { how = 'relay'; r = await fetch(relay.replace(/\/$/, '') + '/moolre-relay' + path, { ...init, signal: AbortSignal.timeout(20000) }); }
+  const txt = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(txt); } catch (e) {}
+  if (!j || j.status === undefined) { console.error('moolre', how, r.status, txt.slice(0, 300)); throw new Error(`Moolre is not answering (${r.status}${how === 'relay' ? ' via relay' : ''}) ${txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}`); } return j;
 }
 export const refId = ref => (String(ref || '').match(/SL-[2-9A-Z]{5}/) || [])[0] || '';
 // the reference people see in the Moolre wallet next to every payment: SkinLabs-<order>-<what they bought>-<attempt>
