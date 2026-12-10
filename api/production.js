@@ -6,7 +6,7 @@ import { json, role, adminName, findOrder, saveOrder, allOrders, saveDoc, loadDo
 import { templateFor, catalogue, checkTemplate, specTemplate } from './templates.js';
 import { baseOf, SITE } from './_lib.js';
 import { signPrivate } from './_blob.js';
-import { waitUntil } from '@vercel/functions';
+import { waitUntil } from './_wait.js';
 export const config = { maxDuration: 300 };
 
 export const STAGES = ['new', 'generating', 'files-ready', 'downloaded', 'printing', 'cutting', 'qc', 'completed', 'dispatch'];

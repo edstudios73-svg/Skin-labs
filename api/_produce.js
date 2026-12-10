@@ -12,7 +12,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { putPrivate } from './_blob.js';
 
-const FONT = fileURLToPath(new URL('./_fonts/DejaVuSans.ttf', import.meta.url)), FONTB = fileURLToPath(new URL('./_fonts/DejaVuSans-Bold.ttf', import.meta.url));
+import { existsSync } from 'node:fs';
+const fontPath = f => { const c = [(() => { try { return fileURLToPath(new URL('./_fonts/' + f, import.meta.url)); } catch (e) { return ''; } })(), `${process.cwd()}/api/_fonts/${f}`, `/var/task/api/_fonts/${f}`]; return c.find(x => x && existsSync(x)) || c[0]; };   // bundled (Netlify) or beside this file (Vercel)
+const FONT = fontPath('DejaVuSans.ttf'), FONTB = fontPath('DejaVuSans-Bold.ttf');
 export const DEFAULTS = { dpi: 300, stickerMm: 55, xlMm: 180, spacing: 4, cutOffset: 1.5, margin: 12, regMarks: true, regSize: 5, cutMode: 'kiss', spot: 'CutContour', skinDpiMin: 150 };
 const SHEET = { A5: [148, 210], A4: [210, 297], A3: [297, 420] };
 const MMPT = 72 / 25.4, px = (mm, dpi) => Math.max(1, Math.round(mm / 25.4 * dpi));
