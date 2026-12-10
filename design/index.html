@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en-GH"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -77,7 +77,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .skins{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:92px;gap:8px;overflow-x:auto;scrollbar-width:none}.skins::-webkit-scrollbar{display:none}
 .sk{display:grid;gap:5px;text-align:left}.sk span:first-child{aspect-ratio:3/2;background:#111 center/cover;border:1px solid var(--line)}.sk.on span:first-child{outline:1px solid #fff;outline-offset:2px}.sk .lbl{font-size:8.5px;letter-spacing:.06em}
 .cols{display:flex;gap:12px;flex-wrap:wrap}.cols button{display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--mute)}.cols i{width:38px;height:38px;border-radius:50%;display:block}.cols .on i{outline:1px solid #fff;outline-offset:3px}.cols .on{color:#fff}
-.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.acts .btn{min-width:0;padding:0 4px;font-size:14px}.acts .btn.y{grid-column:1/-1}.btn{height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500;border:1px solid var(--line2)}.btn.y{background:#fff;color:#000;border-color:#fff;justify-content:space-between;padding:0 16px}.btn.y:after{content:"→"}
+.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.btn.pill{border-radius:999px;background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}.acts .btn{min-width:0;padding:0 4px;font-size:14px}.acts .btn.y{grid-column:1/-1}.btn{height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500;border:1px solid var(--line2)}.btn.y{background:#fff;color:#000;border-color:#fff;justify-content:space-between;padding:0 16px}.btn.y:after{content:"→"}
 .s{display:block}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;height:66px;border-top:1px solid var(--line);background:rgba(0,0,0,.94);display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs a{text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#7d7d7d;position:relative}.tabs svg{width:22px;height:22px}.tabs .on{color:#fff}.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#7d7d7d;position:relative}.tabs .on:after{content:"";position:absolute;bottom:5px;width:14px;height:1px;background:#fff}
@@ -881,14 +881,28 @@ async function vEditor() {
       <div class="dsec dgrow"><div class="dh"><span class="dn">2</span><b>Pick your design</b></div><div class="seg" id="tab"><button data-t="skins">Skins</button><button data-t="stickers">Stickers</button><button data-t="art">Your art</button><button data-t="colour">Colour</button></div>
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
-      <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y" id="cart">Add to cart</button></div></div>
-     </aside></div><div class="studio-dock"><small id="dock-count" aria-live="polite">No stickers selected</small><button type="button" class="btn y" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>`;
+      <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn" id="sharelink">Share link</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
+     </aside></div><div class="studio-dock"><small id="dock-count" aria-live="polite">No stickers selected</small><button type="button" class="btn y pill" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>`;
   PT('editor-html'); if (!R) initGL($('#stage')); else { $('#stage').appendChild(R.domElement); RO.disconnect(); RO.observe($('#stage')); resize(); }
   PT('initGL'); $('#stage .load').remove(); build(); PT('build'); const [hp, ht] = viewPos('hero'); cam.position.copy(hp); ctl.target.copy(ht); setLid(110); idle = true;
   let fullSaved=null;const fs = on => { const st = $('#stage'); if(on&&!st.classList.contains('fs')){fullSaved={position:cam.position.clone(),target:ctl.target.clone(),idle};const dir=cam.position.clone().sub(ctl.target),factor=innerWidth<700?1.7:1.18;cam.position.copy(ctl.target.clone().add(dir.multiplyScalar(factor)));cam.lookAt(ctl.target);ctl.update();}else if(!on&&fullSaved){cam.position.copy(fullSaved.position);ctl.target.copy(fullSaved.target);cam.lookAt(fullSaved.target);idle=fullSaved.idle;ctl.update();fullSaved=null;}st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
   $('#fsb').onclick = () => fs(!$('#stage').classList.contains('fs')); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stage')?.classList.contains('fs')) fs(false); });
   const topjump=$('#topjump'),scrollCheck=()=>topjump?.classList.toggle('on',scrollY>320&&!$('#stage')?.classList.contains('fs'));addEventListener('scroll',scrollCheck,{passive:true});scrollCheck();topjump.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('#dock-cart').onclick=()=>$('#cart').click();
-  $('#share').onclick = shareImages; $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
+  $('#share').onclick = shareImages;
+  $('#sharelink').onclick = async () => {
+    const d = v3();
+    let payload = '';
+    try { let s = ''; new TextEncoder().encode(JSON.stringify(d)).forEach(b => s += String.fromCharCode(b)); payload = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { toast('Could not build the link'); return; }
+    const link = location.origin + '/design/#d-' + payload;
+    const grid = $('#sharegrid'), links = $('#sharelinks'), msg = $('#sharemsg'), box = $('#sharebox');
+    grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href));
+    box.hidden = false; $('#sharetitle').textContent = 'Share your design as a link'; $('#shareintro').textContent = 'Anyone with this link opens your exact laptop design.'; grid.innerHTML = ''; links.innerHTML = ''; msg.textContent = '';
+    try { const cv = thumb(640); const url = cv.toDataURL('image/jpeg', 0.85); grid.innerHTML = `<a class="shareitem" href="${url}" download="my-skin-lab-design.jpg"><img src="${url}" alt="Laptop design preview"><span>Design preview · tap to save</span></a>`; } catch (e) {}
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'btn y'; copy.textContent = 'Copy link'; copy.onclick = async () => { try { await navigator.clipboard.writeText(link); msg.textContent = 'Link copied.'; } catch (e) { msg.textContent = link; } };
+    links.appendChild(copy);
+    if (navigator.share) { const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'btn'; sh.textContent = 'Share…'; sh.onclick = () => navigator.share({ title: 'My Skin Lab laptop design', url: link }).catch(() => {}); links.appendChild(sh); }
+  };
+  $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
   const tf = $('#tf'); tf.addEventListener('pointerdown', tfDown); addEventListener('pointermove', tfMove, { passive: false }); addEventListener('pointerup', tfUp); addEventListener('pointercancel', tfUp);
   $('#tbar').onclick = e => { const b = e.target.closest('[data-a]'); if (b) tfAct(b.dataset.a); };
   // the stage lets the page scroll with one finger up/down; it keeps the touch for sticker drags, pinches and the edit handles
@@ -1007,7 +1021,7 @@ async function packSheet() {
   box.innerHTML = `<div class="pkc"><div class="pkh"><span class="lbl">Your own pack</span><button id="pkx" aria-label="Close">✕</button></div>
     <label class="pkn"><span class="lbl">Name your pack</span><input id="pkname" maxlength="28" value="${esc(savedPack|| (first ? first + "'s Pack" : ''))}" placeholder="e.g. Ama's Pack"></label>
     <div class="pki" id="pki"><span class="lbl">Laying out your stickers…</span></div><p class="lbl" id="pks"></p>
-    <button class="btn y" id="pkgo" disabled>Add to cart</button></div>`;
+    <div class="pkacts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="pkshare" type="button">Share link</button><button class="btn y" id="pkgo" disabled>Add to cart</button></div></div>`;
   box.hidden = false; document.body.style.overflow = 'hidden';
   const close = () => { box.hidden = true; document.body.style.overflow = ''; }; $('#pkx').onclick = close; box.onclick = e => { if (e.target === box) close(); };
   let res = null, tm = 0; const gen = async () => { res = await drawSheet($('#pkname').value.trim()); const n = Object.values(items).flat().length;
@@ -1015,6 +1029,14 @@ async function packSheet() {
     else $('#pki').innerHTML = `<span class="lbl">${n ? 'Could not fit all stickers on A3 sheets without changing their size' : 'Skin only, no sticker sheet'}</span>`;
     $('#pkgo').disabled = false; };
   $('#pkname').oninput = () => { clearTimeout(tm); tm = setTimeout(gen, 350); }; await gen();
+  $('#pkshare').onclick = async () => {
+    const d = v3(); d.packName = $('#pkname').value.trim() || 'My pack';
+    let payload = '';
+    try { let s = ''; new TextEncoder().encode(JSON.stringify(d)).forEach(b => s += String.fromCharCode(b)); payload = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { toast('Could not build the link'); return; }
+    const link = location.origin + '/design/#d-' + payload;
+    if (navigator.share) { try { await navigator.share({ title: 'My Skin Lab pack', text: `${d.packName}: ${d.n} stickers`, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); toast('Pack link copied.'); } catch (e) { toast(link); }
+  };
   $('#pkgo').onclick = async () => { const go=$('#pkgo');if(go.disabled)return; const d = v3(), name = $('#pkname').value.trim(); d.thumb = thumb(640); d.packName = name || 'My pack'; d.laptop = `${L.brand} ${L.name}`;
     d.n = Object.values(items).flat().length; d.price = d.n * 3;
     if (res) { d.sheet=res.img; d.sheets=res.images; d.sheetSizes=res.sheetSizes; d.sheetSize=res.size; d.layout=res.layout; d.scaled=false; }
