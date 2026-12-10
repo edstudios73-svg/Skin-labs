@@ -783,9 +783,9 @@ function initWorksWheelSection(opts){
       // ---- paint pipeline (design paintBase/paintNow/paint/paintQ, adapted to lid-only) ----
       let curSkinId='';
       async function paintSkin(g,id,W,H){
-        const s=SKIN[id],url=(s&&s[5])||('skins/'+id+'.'+IX);
-        const im=await getSkinImg(id,url);
-        if(im){const k=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return true;}
+        const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+encodeURIComponent(id)+(W>700?'':'-s')+'.'+IX;});
+        g.fillStyle='#222';g.fillRect(0,0,W,H);
+        if(im){const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);return true;}
         try{const art=await skinArt(id,W,H);if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}}catch(e){}
         return false;
       }
@@ -829,7 +829,7 @@ function initWorksWheelSection(opts){
       const setYaw=deg=>{lap.rotation.y=rad(deg);kick();};
       const setLidAngle=deg=>setLid(clamp(deg,0,180));
       paintQ('lid');
-      Object.assign(mac3D,{ok:true,R,scene,cam,lap,lid,lm,lidTex:TX.lid,setYaw,setLidSkin,setLidAngle,preloadSkin,kick,lidAngle:0,resize});
+      Object.assign(mac3D,{ok:true,R,scene,cam,lap,lid,lm,lidTex:TX.lid,setYaw,setLidSkin,setLidAngle,preloadSkin,kick,lidAngle:0,resize});window.__wwMac3D=mac3D;
       return mac3D;
     }catch(e){return null;}
   })();return mac3DPromise;};
