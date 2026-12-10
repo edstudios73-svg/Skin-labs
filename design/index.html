@@ -267,14 +267,24 @@ const uiSurf = () => surf === 'kb' && part === 'pad' ? 'pad' : surf;
 
 // ---------- steps + "Design on my laptop" from the shop ----------
 const steps = n => `<ol class="steps" aria-label="Design steps">${['Choose laptop', 'Design', 'Review & add to cart'].map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}><span>${i + 1 < n ? '✓' : i + 1}</span>${t}</li>`).join('')}</ol>`;
-const WANT = (() => { const u = new URLSearchParams(location.search); if (u.get('upload')) return { kind: 'upload', id: '' }; const k = ['skin', 'pack', 'sticker'].find(x => u.get(x)); return k ? { kind: k, id: u.get(k) } : null; })();
-const wantName = () => !WANT ? '' : WANT.kind === 'upload' ? 'Your own design' : WANT.kind === 'skin' ? `${(PHOTO.find(x => x[0] === WANT.id) || [, WANT.id.replace(/^(ph|sk)-/, '').replace(/-[a-z0-9]{4}$/, '').replace(/-/g, ' ')])[1]} skin` : WANT.kind === 'pack' ? (PK[WANT.id] ? PK[WANT.id].name.charAt(0) + PK[WANT.id].name.slice(1).toLowerCase() + ' stickers' : 'Sticker pack') : `Sticker ${WANT.id}`;
-const wantPic = () => !WANT ? '' : WANT.kind === 'upload' ? '<span style="font-size:22px">↑</span>' : WANT.kind === 'skin' ? `<img src="/skins/${encodeURIComponent(WANT.id)}-s.${IX}" alt="">` : WANT.kind === 'pack' && PK[WANT.id] ? spr(PK[WANT.id], PK[WANT.id].items[0], 44) : CODE[WANT.id] ? spr(CODE[WANT.id].p, CODE[WANT.id].it, 44) : '';
+const WANT = (() => { const u = new URLSearchParams(location.search); if (u.get('upload')) return { kind: 'upload', id: '' }; if (u.get('stickers')) return { kind: 'stickers', id: u.get('stickers') }; const k = ['skin', 'pack', 'sticker'].find(x => u.get(x)); return k ? { kind: k, id: u.get(k) } : null; })();
+const wantName = () => !WANT ? '' : WANT.kind === 'upload' ? 'Your own design' : WANT.kind === 'skin' ? `${(PHOTO.find(x => x[0] === WANT.id) || [, WANT.id.replace(/^(ph|sk)-/, '').replace(/-[a-z0-9]{4}$/, '').replace(/-/g, ' ')])[1]} skin` : WANT.kind === 'pack' ? (PK[WANT.id] ? PK[WANT.id].name.charAt(0) + PK[WANT.id].name.slice(1).toLowerCase() + ' stickers' : 'Sticker pack') : WANT.kind === 'stickers' ? 'Your sticker sheet' : `Sticker ${WANT.id}`;
+const wantPic = () => !WANT ? '' : WANT.kind === 'upload' ? '<span style="font-size:22px">↑</span>' : WANT.kind === 'skin' ? `<img src="/skins/${encodeURIComponent(WANT.id)}-s.${IX}" alt="">` : WANT.kind === 'pack' && PK[WANT.id] ? spr(PK[WANT.id], PK[WANT.id].items[0], 44) : CODE[WANT.id] ? spr(CODE[WANT.id].p, CODE[WANT.id].it, 44) : '<span style="font-size:18px">✦</span>';
 function applyWant() { WANT.done = true; history.replaceState(null, '', location.pathname); const { kind, id } = WANT; surf = 'lid'; sel = -1;
   if (kind === 'upload') { tab = 'art'; part = 'kb'; pane(); go('lid'); return; }
   if (kind === 'skin') { if (!/^(ph|sk)-[a-z0-9-]+$/.test(id)) return toast('That design is not available'); if (!PHOTO.some(x => x[0] === id)) PHOTO.unshift([id, wantName().replace(/ skin$/, '')]);
     snap(); skin.lid = id; tab = 'skins'; pane(); go('lid'); /* the first paint (already running) picks the skin up; a second paint here would race it */ toast(`${wantName()} is on your lid`); return; }
   if (kind === 'pack') { const pk = PK[id]; if (!pk) return toast('That pack is not available'); ccat = pk.cat in CAT ? pk.cat : ccat; cpack = id; tab = 'stickers'; pane(); bomb(pk); toast(`${wantName()} added to your lid · Undo to clear`); return; }
+  if (kind === 'stickers') {
+    const codes = String(id).split(',').map(s => s.trim()).filter(c => CODE[c]);
+    if (!codes.length) return toast('No stickers to transfer');
+    ccat = CODE[codes[0]].p.cat in CAT ? CODE[codes[0]].p.cat : ccat; cpack = CODE[codes[0]].p.id; tab = 'stickers'; snap();
+    const per = Math.ceil(Math.sqrt(codes.length)), s = Math.min(.26, 6.2 / L.w);
+    codes.forEach((c, i) => { const o = { c, x: .5 + ((i % per) - (per - 1) / 2) * s * .62, y: .38 + Math.floor(i / per) * s * .62, s, r: 0 }; items.lid.push(o); });
+    sel = items.lid.length - 1; pane(); refresh(); popIn(items.lid.slice(-codes.length), 'lid'); go('lid');
+    toast(codes.length + ' stickers from your sheet are on the lid · drag to arrange');
+    return;
+  }
   const c = CODE[id]; if (!c) return toast('That sticker is not available'); ccat = c.p.cat in CAT ? c.p.cat : ccat; cpack = c.p.id; tab = 'stickers'; snap();
   const o = { c: id, x: .5, y: .45, s: Math.min(.32, 7 / L.w), r: 0 }; items.lid.push(o); sel = items.lid.length - 1; pane(); refresh(); popIn([o], 'lid'); go('lid'); toast(`Sticker ${id} is on your lid · drag to move it`); }
 
@@ -927,7 +937,9 @@ async function vEditor() {
     snap(); for (const k in items) items[k] = []; for (const k in skin) skin[k] = ''; sel = -1; refresh(); ['lid', 'kb', 'bot'].forEach(x => paint(x)); save3(); toast('Fresh start'); };
   $('#shot').onclick = () => { const n = Object.values(items).flat().length + Object.values(skin).filter(Boolean).length; if (!n) return toast('Add a sticker or a skin first');
     saveMine(v3()); toast('Saved to Inspo → Mine'); };
-  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); packSheet(); };
+  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
+    const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = 0;
+    const saved = saveDesignToCart(d); if (saved) { toast('Skin added to your cart'); location.href = '/#cart'; } };
   let cmpS = null;   // before / after: take the design off for a moment, then put it back exactly as it was
   const cmpOff = () => { if (!cmpS) return; const o = JSON.parse(cmpS); cmpS = null; Object.assign(items, o.items); Object.assign(skin, o.skin); ['lid', 'kb', 'bot'].forEach(x => { paint(x); syncStickers(x); }); $('#cmp').setAttribute('aria-pressed', 'false'); $('#cmp').textContent = 'Before / after'; $('#cmpb').hidden = true; document.body.classList.remove('cmping'); refresh(); };
   $('#cmp').onclick = () => { if (cmpS) return cmpOff(); if (!Object.values(items).flat().length && !Object.values(skin).some(Boolean)) return toast('Add a skin or a sticker first');

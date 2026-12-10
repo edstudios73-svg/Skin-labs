@@ -3142,7 +3142,7 @@ function vSearch(q0) {
 // ---------- Build your own pack: every sticker as a single, by category; tap to add, they print on the customer's own sheet ----------
 const pickAll = () => { const seen = new Set(), out = []; for (const c of D.cats) { if (c.id === 'xl' || c.id === 'mix') continue; for (const id of c.packs) { const p = PK[id]; if (!p || p.free) continue;
   for (const it of p.items) { const code = it[0]; if (seen.has(code) || isFree(code) || !CODE[code]) continue; seen.add(code); out.push({ code, p, it, cat: c.id }); } } } return out; };
-let PICKF = 'all', PICKQ = '', PICKIO = null;
+let PICKF = 'all', PICKQ = '', PICKIO = null, PICKSIZE = store.get('sl-picksize', 'A4');
 function vStickers(cat) {
   const all = pickAll(), cats = D.cats.filter(c => all.some(x => x.cat === c.id)); if (cat && cats.some(c => c.id === cat)) PICKF = cat;
   app.innerHTML = `<section class="sec pk-page" style="padding-top:14px"><div class="crumb"><a href="#">Shop</a> / <span>Build your own pack</span></div>
@@ -3163,7 +3163,18 @@ function vStickers(cat) {
     else while (n < list.length) more();
   };
   const stat = () => { const ns = nSingles(), sub = ns * PRICE, short = Math.max(0, MIN_SINGLES - singlesSub()), need = Math.ceil(short / PRICE), el = $('#pk-st'); if (!el) return;
-    el.innerHTML = ns ? `<span class="pk-progress"><b>${ns}</b> picked · ${CUR}${sub}<i class="pk-meter"><i style="width:${Math.min(100,Math.round((singlesSub()/MIN_SINGLES)*100))}%"></i></i></span>${short > 0 && !nPacks() ? `<span class="pk-need">Add ${need} more to order</span>` : '<a class="pk-go" href="#cart">See my sheet →</a>'}` : '<span class="pk-hint">Tap stickers to start your pack</span>'; };
+    if (!ns) { el.innerHTML = '<span class="pk-hint">Tap stickers to start your sheet</span>'; return; }
+    const picked = Object.keys(cart).filter(c => CODE[c]);
+    const maxShow = PICKSIZE === 'A4' ? 12 : 18;
+    const thumbs = picked.slice(0, maxShow).map(c => { const en = CODE[c]; return '<span class="pk-sh-st" title="' + esc(c) + '">' + spr(en.p, en.it, 64) + '</span>'; }).join('');
+    el.innerHTML = '<div class="pk-sheetwrap"><div class="pk-sheet pk-sheet-' + PICKSIZE.toLowerCase() + '">' + thumbs + (ns > maxShow ? '<span class="pk-sh-more">+' + (ns - maxShow) + '</span>' : '') + '</div>' +
+      '<div class="pk-sheetbar"><span class="pk-progress"><b>' + ns + '</b> picked · ' + CUR + sub + '<i class="pk-meter"><i style="width:' + Math.min(100, Math.round((singlesSub() / MIN_SINGLES) * 100)) + '%"></i></i></span>' +
+      '<span class="pk-sheetacts">' + (short > 0 && !nPacks() ? '<span class="pk-need">Add ' + need + ' more to order</span>' : '') +
+      '<button type="button" class="btn" id="pk-size">' + PICKSIZE + ' sheet</button>' +
+      '<a class="btn" href="#cart">Cart</a>' +
+      '<a class="btn y" id="pk-laptop" href="/design/?stickers=' + encodeURIComponent(picked.join(',')) + '">Design on laptop →</a></span></div></div>';
+    const sz = $('#pk-size'); if (sz) sz.onclick = () => { PICKSIZE = PICKSIZE === 'A4' ? 'A3' : 'A4'; try { store.set('sl-picksize', PICKSIZE); } catch (e) {} stat(); };
+  };
   draw(); stat();
   grid.onclick = e => { const t = e.target.closest('[data-pk]'); if (!t) return; const c = t.dataset.pk; toggle(c); const on = !!cart[c]; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } stat(); };
   $('#pk-chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; PICKF = b.dataset.f; $('#pk-chips').querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); history.replaceState(null, '', PICKF === 'all' ? '#stickers' : '#stickers=' + PICKF); draw(); const top = $('#pk-bar').getBoundingClientRect().top + scrollY - 70; if (scrollY > top) scrollTo(0, top); };
@@ -3390,7 +3401,8 @@ let rt, lw = innerWidth;
 addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== lw) { lw = innerWidth; const y = scrollY; render(); scrollTo(0, y); } }, 200); });
 // AVIF when the browser decodes it (almost all now), WebP otherwise. Decided before the first paint.
 let IX = 'webp';
-(() => { let done = 0; const go = () => { if (!done++) render(); };
+function preloadTop() { const urls = []; try { shopList('all').slice(0, 4).forEach(x => urls.push(x.img)); } catch (e) {} try { WHEEL.forEach(w => urls.push('skins/' + w[0] + '-s.' + IX)); } catch (e) {} urls.filter(Boolean).forEach(href => { try { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; document.head.appendChild(l); } catch (e) {} }); }
+(() => { let done = 0; const go = () => { if (!done++) { try { preloadTop(); } catch (e) {} render(); } };
   try { if (localStorage.getItem('sl-ix') === 'avif') { IX = 'avif'; return go(); } } catch (e) {}
   const t = new Image(); t.onload = () => { if (t.width === 2) { IX = 'avif'; try { localStorage.setItem('sl-ix', 'avif'); } catch (e) {} } go(); };
   t.onerror = go; setTimeout(go, 250); t.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAKAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAMG1kYXQSAAoIGAA2iAhoNCAyGhlHh4Yhh5555oAAAJBAyRxhSytNj1FFTqSg'; })();
