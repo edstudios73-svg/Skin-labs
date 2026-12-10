@@ -79,10 +79,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .nav{display:none}
 
 /* bottom tabs (phones) */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:repeat(4,1fr);
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:repeat(5,1fr);
   padding:6px var(--gutr) calc(6px + env(safe-area-inset-bottom,0px)) var(--gut);background:color-mix(in srgb,var(--panel) 96%,transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:11.5px;font-weight:700;color:var(--mute);position:relative;min-height:52px;justify-content:center}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;border-radius:14px;font-size:10.5px;font-weight:700;color:var(--mute);position:relative;min-height:52px;justify-content:center;white-space:nowrap}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--y)}
 .tab .bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--y);color:var(--yk);font-size:12px;font-weight:800;display:grid;place-items:center}
@@ -1077,7 +1077,7 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
 
 <script src="data.ddcc7775.js" defer></script>
 <script src="inspo.7391542c.js" defer></script>
-<script src="app.273884b2.js" defer></script>
+<script src="app.9865b772.js" defer></script>
 
 <script>/* always show the newest version: reload once when a new version takes over (not just once per session), check for one whenever the app comes back to the front, and never show a page iOS restored from memory */
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;let t=0;try{t=+sessionStorage.getItem('sl-upd')||0}catch(e){}if(Date.now()-t<15000)return;try{sessionStorage.setItem('sl-upd',String(Date.now()))}catch(e){}location.reload()});
