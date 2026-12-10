@@ -110,12 +110,23 @@ export async function saveCheckout(dir, ck) {
   if (old.length) await del(old.map(b => b.url)).catch(() => {});
 }
 // Start (or reuse) a Moolre payment link for a checkout or an unpaid order. A link made in the last 10 minutes is reused.
+// Moolre's firewall refuses some ordinary text (e.g. a name like "Ama - Legon (hall)") with 403/503, so only letters, digits and spaces go to Moolre
+const plain = t => String(t || '').normalize('NFKD').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 export async function startPayment(o, base) {
-  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !['failed', 'abandoned'].includes(a.status) && /^SkinLabs-/.test(a.ref)).pop();
+  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !a.browser && !['failed', 'abandoned'].includes(a.status) && /^SkinLabs-/.test(a.ref)).pop();
   if (recent) return { url: recent.url, ref: recent.ref, reused: true };
   const ref = newRef(o);
-  const j = await moolre('/embed/link', { type: 1, amount: o.total.toFixed(2), email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: ref, currency: 'GHS', reusable: '0', expiration_time: 60,
-    redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre/`, metadata: { shop: 'Skin Labs', order: o.id, items: itemsLine(o).slice(0, 200), name: String(o.name || '').slice(0, 60) } });
+  const linkBody = { type: 1, amount: o.total.toFixed(2), email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: ref, currency: 'GHS', reusable: '0', expiration_time: 60,
+    redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre/`, metadata: { shop: 'Skin Labs', order: o.id, items: plain(itemsLine(o)).slice(0, 200), name: plain(o.name).slice(0, 60) } };
+  let j;
+  try { j = await moolre('/embed/link', linkBody); }
+  catch (e) {
+    if (!e.blocked) throw e;
+    // Moolre refuses this host's servers: the customer's own phone asks Moolre for the link (public key only), on /api/pay/?go=<ref>
+    const url = `${base}/api/pay/?go=${encodeURIComponent(ref)}`;
+    (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url, browser: true, body: { ...linkBody, accountnumber: ACCT() } }); o.attempts = o.attempts.slice(-12);
+    return { url, ref };
+  }
   if (j.status != 1 || !j.data || !j.data.authorization_url) throw new Error((Array.isArray(j.message) ? j.message.join(' ') : j.message) || 'Moolre could not start the payment');
   (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url: j.data.authorization_url }); o.attempts = o.attempts.slice(-12);
   return { url: j.data.authorization_url, ref };
@@ -165,13 +176,27 @@ export async function moolre(path, body, priv = false) {
   const init = { method: 'POST', signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json', 'X-API-USER': process.env.MOOLRE_USER || '', ...(priv ? { 'X-API-KEY': process.env.MOOLRE_KEY || '' } : { 'X-API-PUBKEY': process.env.MOOLRE_PUBKEY || '' }) },
     body: JSON.stringify({ accountnumber: ACCT(), ...body }) };
-  let r = await fetch('https://api.moolre.com' + path, init);
-  // Moolre refuses Netlify's function servers (403): go through the site's edge relay (netlify/edge-functions/moolre-relay.ts)
-  const relay = process.env.MOOLRE_RELAY || globalThis.__slCtx?.site?.url || process.env.URL;   // set on Netlify only
-  let how = 'direct';
-  if (r.status === 403 && relay) { how = 'relay'; r = await fetch(relay.replace(/\/$/, '') + '/moolre-relay' + path, { ...init, signal: AbortSignal.timeout(20000) }); }
+  const r = await fetch('https://api.moolre.com' + path, init);
   const txt = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(txt); } catch (e) {}
-  if (!j || j.status === undefined) { console.error('moolre', how, r.status, txt.slice(0, 300)); throw new Error(`Moolre is not answering (${r.status}${how === 'relay' ? ' via relay' : ''}) ${txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}`); } return j;
+  if (!j || j.status === undefined) { console.error('moolre', r.status, txt.slice(0, 300)); const err = new Error(r.status === 403 ? 'Moolre is refusing this server right now' : `Moolre is not answering (${r.status})`); err.blocked = r.status === 403; throw err; } return j;
+}
+// Moolre's published payment-callback addresses (docs.moolre.com/api/payments/webhook#callback-source-ips)
+const MOOLRE_CB_IPS = new Set(['174.138.44.22', '174.138.40.67', '192.241.135.134', '2604:a880:400:d1:0:3:4cf0:c001', '2604:a880:400:d0::1a77:4001', '2604:a880:400:d0::4234:2001']);
+export const fromMoolre = ip => MOOLRE_CB_IPS.has(String(ip || '').replace(/^::ffff:/, '').toLowerCase());
+// Moolre's payment-callback body as a verified-transaction record (used only after fromMoolre + callbackSecretOk)
+export const txFromCallback = b => { const d = (b && b.data) || {}; const st = +d.txstatus === 1 && +b.status === 1 ? 'success' : +d.txstatus === 2 ? 'failed' : 'pending';
+  return { status: st, amount: Math.round(+d.amount * 100) || 0, currency: 'GHS', channel: 'mobile_money', id: d.transactionid || null,
+    fees: Math.max(0, Math.round((+d.amount - (+d.value || +d.amount)) * 100)) || 0, gateway_response: b.message || '', payer: d.payer || '', via: 'callback' }; };
+// The wallet's callback secret (data.secret in every Moolre callback). If MOOLRE_SECRET is not set, the first secret that
+// arrives from one of Moolre's own addresses is pinned (only its SHA-256 is stored) and every later callback must match it.
+export async function callbackSecretOk(secret) {
+  const { createHash } = await import('crypto'), { getPrivate, putPrivate } = await import('./_blob.js');
+  const given = String(secret || ''); if (given.length < 8) return false;
+  const h = v => createHash('sha256').update(String(v)).digest('hex');
+  if (process.env.MOOLRE_SECRET) return h(given) === h(process.env.MOOLRE_SECRET);
+  let pinned = ''; try { pinned = JSON.parse((await getPrivate('config/moolre-callback-secret.json')).toString()).sha256 || ''; } catch (e) {}
+  if (pinned) return pinned === h(given);
+  await putPrivate('config/moolre-callback-secret.json', JSON.stringify({ sha256: h(given), at: Date.now() }), 'application/json'); return true;
 }
 export const refId = ref => (String(ref || '').match(/SL-[2-9A-Z]{5}/) || [])[0] || '';
 // the reference people see in the Moolre wallet next to every payment: SkinLabs-<order>-<what they bought>-<attempt>
@@ -212,9 +237,9 @@ async function paidCheckout(reference, tx) {
     printer: { title: `🖨 Ready to print · ${o.id}`, body: job.slice(0, 160), url: `/printer/#${o.id}`, tag: o.id + '-print' } }).catch(() => {});
   return o;
 }
-export async function confirmPayment(reference) {
+export async function confirmPayment(reference, trustedTx = null) {
   if (!payOn() || !/^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/.test(reference || '')) return null;
-  const tx = await verifyTx(reference);
+  const tx = trustedTx || await verifyTx(reference);
   const f = await findOrder(refId(reference));
   if (!f) return paidCheckout(reference, tx);
   const o = f.order, rec = { ref: reference, status: tx && tx.status || 'unknown', amount: tx ? tx.amount / 100 : 0, currency: tx && tx.currency || '', channel: tx && tx.channel || '', psId: tx && tx.id || null,
