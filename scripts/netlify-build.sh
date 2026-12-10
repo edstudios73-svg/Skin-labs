@@ -8,4 +8,9 @@ for f in * .well-known; do
   cp -al "$f" dist/ 2>/dev/null || cp -R "$f" dist/
 done
 rm -rf dist/print/packs dist/print/singles   # served from GitHub (see netlify.toml)
+cat > dist/_redirects <<'R'
+# The printer's pack PDFs and singles zips (670 MB) are served from the public GitHub repo
+/print/packs/*    https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main/print/packs/:splat    302
+/print/singles/*  https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main/print/singles/:splat  302
+R
 echo "dist ready: $(find dist -type f | wc -l) files"

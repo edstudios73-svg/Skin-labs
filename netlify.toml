@@ -11,16 +11,6 @@
   external_node_modules = ["sharp"]
   included_files = ["api/_fonts/**"]
 
-# The printer's pack PDFs and singles zips (670 MB) are served from the public GitHub repo
-[[redirects]]
-  from = "/print/packs/*"
-  to = "https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main/print/packs/:splat"
-  status = 302
-[[redirects]]
-  from = "/print/singles/*"
-  to = "https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main/print/singles/:splat"
-  status = 302
-
 [[redirects]]
   from = "/contact"
   to = "/contact/index.html"
