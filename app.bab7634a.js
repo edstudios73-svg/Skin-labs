@@ -88,7 +88,7 @@ const dsgPad = d => !!(d && d.skin && d.skin.pad);
 const MIN_SINGLES = 25;
 const singlesSub = () => nSingles() * PRICE + cleanDesigns().reduce((sum,x)=>sum+Object.values(x.d.items||{}).flat().filter(o=>!isFree(o.c)).length*Math.max(1,+x.q||1)*PRICE,0);
 const singlesShort = () => { const ds = cleanDesigns(), st = singlesSub(); return st > 0 && st < MIN_SINGLES && !ds.some(x => dsgSkins(x.d) || dsgPad(x.d)) ? MIN_SINGLES - st : 0; };
-const count = () => nSingles() + nPacks() + cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0);
+const count = () => (nSingles()?1:0) + nPacks() + cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0);
 const money = () => nSingles() * PRICE + Object.entries(packs).reduce((a, [k, q]) => a + q * pkOf(k).price, 0) + cleanDesigns().reduce((sum,x) => sum + dsgPrice(x.d) * Math.max(1,+x.q||1), 0);
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 function toggle(code) { if (cart[code]) delete cart[code]; else cart[code] = 1; buzz(); saveCart(); updBar(); }
@@ -156,7 +156,7 @@ const waLink = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 function updBar() {
   const n = count(), np = nPacks(), ns = nSingles(), ds = allDesigns();
   $('#bar-n').textContent = n;
-  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = ds.reduce((t,d) => t + dsgSkins(d),0) + sk, dn=cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0); $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? `${ns} sticker${ns > 1 ? 's' : ''}` : '', dn ? `${dn} laptop design${dn > 1 ? 's' : ''}` : '', freeCode() && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
+  const sk = Object.entries(packs).reduce((t, [k, q]) => t + (String(k).startsWith('skin~') ? q : 0), 0), nk = ds.reduce((t,d) => t + dsgSkins(d),0) + sk, dn=cleanDesigns().reduce((n,x)=>n+Math.max(1,+x.q||1),0); $('#bar-t').textContent = [np - sk ? `${np - sk} pack${np - sk > 1 ? 's' : ''}` : '', ns ? '1 singles sheet' : '', dn ? `${dn} laptop design${dn > 1 ? 's' : ''}` : '', freeCode() && count() ? '1 free' : '', nk ? `${nk} skin${nk > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') + ' in your cart';
   $('#bar-p').textContent = priceTxt(money(), !!nk);
   $('#bar').classList.toggle('show', n > 0);
   for (const id of ['#t-bd', '#nv-bd']) { $(id).hidden = !n; $(id).textContent = n; }
@@ -558,7 +558,7 @@ function shopMatches(list, q) {
 function shopGrid() {
   const base = shopList(SHOPF), found = shopMatches(base, SHOPQ), g = $('#g-grid'); let n = 0;
   const all = HOME_CAP && !SHOPQ ? found.slice(0, HOME_CAP) : found;
-  if (HOME_CAP && !SHOPQ && found.length > HOME_CAP) setTimeout(() => { if (!g || g.querySelector('.b3-k[href="#search"]')) return; const more = document.createElement('div'); more.className = 'own-c'; more.style.cssText = 'grid-column:1/-1;text-align:center;padding:18px 0 6px'; more.innerHTML = `<a class="b3 b3-k" href="#search">More designs →</a>`; g.appendChild(more); }, 0);
+  if (HOME_CAP && !SHOPQ && found.length > HOME_CAP) setTimeout(() => { if (!g || g.querySelector('.b3-k[href="#search"]')) return; const more = document.createElement('div'); more.className = 'own-c'; more.style.cssText = 'grid-column:1/-1;text-align:center;padding:18px 0 6px'; more.innerHTML = `<a class="b3 b3-k" href="/shop/">More designs →</a>`; g.appendChild(more); }, 0);
   if (SHOPIO) SHOPIO.disconnect();
   $('#g-count').textContent = `${all.length} ${all.length === 1 ? 'design' : 'designs'}${SHOPQ ? ` for “${SHOPQ}”` : ''}`;
   { const old = $('#g-ans'); if (old) old.remove(); if (SHOPQ && SMART && all.length) $('#g-count').insertAdjacentHTML('beforebegin', `<div class="sm-ans" id="g-ans"><b>${esc(SMART.line)}</b>${SMART.top ? `<a class="btn y" href="/design/?skin=${encodeURIComponent(SMART.top.slice(3))}">See the top pick on ${SMART.lap ? 'my ' + esc(SMART.lap) : 'my laptop'} in 3D</a>` : ''}</div>`); }
@@ -910,7 +910,7 @@ function initWorksWheelSection(opts){
   function tick(){
     requestAnimationFrame(tick);
     const $=id=>section.querySelector('#'+id);
-    const count=items.length;if(disposed)return;if(!count||!metrics.h){if(!metrics.h)computeMetrics();if(!count||!metrics.h)return;}{const rr0=section.getBoundingClientRect();if(rr0.bottom<-400||rr0.top>innerHeight+400)return;}
+    const count=items.length;if(disposed||!section.isConnected)return;if(!count||!metrics.h){if(!metrics.h)computeMetrics();if(!count||!metrics.h)return;}{const rr0=section.getBoundingClientRect();if(rr0.bottom<-400||rr0.top>innerHeight+400)return;}
     const last=count-1,gap=target-turn;
     turn=Math.abs(gap)<0.0005?target:turn+gap*EASE;
     const m=clamp(turn,0,1),pos=Math.max(0,turn-1);
@@ -2353,7 +2353,7 @@ function vHome() {
   if(worksCleanup){try{worksCleanup()}catch(e){}worksCleanup=null;}
   const oldW=document.getElementById('worksSection');if(oldW)oldW.remove();
   const cats = D.cats.filter(c => c.packs.some(id => PK[id]));
-  const chips = [['all', 'All'], ['stick', 'Stickers'], ['skins', 'Laptop skins'], ['art', 'Laptop art']];
+  const chips = [['all', 'All'], ['stick', 'Stickers'], ['skins', 'Laptop skins'], ['art', 'Laptop art'], ['inspo', 'Inspo']];
   const rv=viewed(4),wheelIds=[...new Set([...TOP_PACKS,...FEED].filter(id=>PK[id]))].slice(0,10),wheelPacks=wheelIds.map(id=>PK[id]).filter(Boolean),featureIds=HOME_SKIN_AUTOMATIC?[...new Set([...HOME_SKIN_IDS,...SKINS.filter(s=>/^sk-/.test(s[0])).map(s=>s[0]),...SKINS.filter(s=>s[2]==='photo').map(s=>s[0])])].slice(0,9):HOME_SKIN_IDS.slice(0,9),featureSkins=featureIds.map(id=>SKIN[id]).filter(Boolean);
   app.innerHTML = `<nav class="ux-rail" aria-label="Quick shop navigation"><a href="#explore">Shop stickers</a><a href="#stickers">Build a pack</a><a href="/design/">Design your laptop</a><a href="#inspo">Get ideas</a><a href="#contact">Contact</a></nav><section class="warp-host" aria-label="Skin Lab">
     <div id="hero-warp-root"></div>
@@ -2395,7 +2395,7 @@ function vHome() {
   };
   const drawSubs = main => { const sub = $('#g-subs'); if (!sub) return; const list = SUBS[main] || []; sub.hidden = !list.length; sub.innerHTML = list.map(([k, n]) => `<button type="button" role="tab" data-f="${esc(k)}" class="${k === SHOPF ? 'on' : ''}" aria-selected="${k === SHOPF}">${esc(n)}</button>`).join(''); };
   const setF = f => { SHOPF = f; const main = MAINS.includes(f) ? f : (f === 'packs' || f === 'singles' || CAT[f] ? 'stick' : (f.startsWith('skin:') ? 'skins' : 'all')); app.querySelectorAll('#g-chips [data-f]').forEach(b => { const on = b.dataset.f === main; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); drawSubs(main); app.querySelectorAll('#g-subs [data-f]').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); shopGrid(); };
-  $('#g-chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; setF(b.dataset.f); const t = $('#explore').getBoundingClientRect().top; if (t < 0) $('#explore').scrollIntoView(); };
+  $('#g-chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'inspo') { location.hash = '#inspo'; return; } setF(b.dataset.f); const t = $('#explore').getBoundingClientRect().top; if (t < 0) $('#explore').scrollIntoView(); };
   $('#g-subs').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; setF(b.dataset.f); };
   let qt = 0; $('#g-q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { SHOPQ = e.target.value.trim(); $('#g-x').hidden = !SHOPQ; shopGrid(); }, 120); };
   $('#g-q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
@@ -3162,19 +3162,50 @@ function vStickers(cat) {
     if (n < list.length && 'IntersectionObserver' in window) { PICKIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { more(); if (n >= list.length) PICKIO.disconnect(); else { PICKIO.unobserve(end); PICKIO.observe(end); } } }, { rootMargin: '1200px 0px' }); PICKIO.observe(end); }
     else while (n < list.length) more();
   };
-  const stat = () => { const ns = nSingles(), sub = ns * PRICE, short = Math.max(0, MIN_SINGLES - singlesSub()), need = Math.ceil(short / PRICE), el = $('#pk-st'); if (!el) return;
-    if (!ns) { el.innerHTML = '<span class="pk-hint">Tap stickers to start your sheet</span>'; return; }
-    const picked = Object.keys(cart).filter(c => CODE[c]);
-    const maxShow = PICKSIZE === 'A4' ? 12 : 18;
-    const thumbs = picked.slice(0, maxShow).map(c => { const en = CODE[c]; return '<span class="pk-sh-st" title="' + esc(c) + '">' + spr(en.p, en.it, 64) + '</span>'; }).join('');
-    el.innerHTML = '<div class="pk-sheetwrap"><div class="pk-sheet pk-sheet-' + PICKSIZE.toLowerCase() + '">' + thumbs + (ns > maxShow ? '<span class="pk-sh-more">+' + (ns - maxShow) + '</span>' : '') + '</div>' +
-      '<div class="pk-sheetbar"><span class="pk-progress"><b>' + ns + '</b> picked · ' + CUR + sub + '<i class="pk-meter"><i style="width:' + Math.min(100, Math.round((singlesSub() / MIN_SINGLES) * 100)) + '%"></i></i></span>' +
-      '<span class="pk-sheetacts">' + (short > 0 && !nPacks() ? '<span class="pk-need">Add ' + need + ' more to order</span>' : '') +
-      '<button type="button" class="btn" id="pk-size">' + PICKSIZE + ' sheet</button>' +
-      '<a class="btn" href="#cart">Cart</a>' +
-      '<a class="btn y" id="pk-laptop" href="/design/?stickers=' + encodeURIComponent(picked.join(',')) + '">Design on laptop →</a></span></div></div>';
-    const sz = $('#pk-size'); if (sz) sz.onclick = () => { PICKSIZE = PICKSIZE === 'A4' ? 'A3' : 'A4'; try { store.set('sl-picksize', PICKSIZE); } catch (e) {} stat(); };
+  const stat = () => { const ns = nSingles(), el = $('#pk-st'); if (!el) return;
+    if (!ns) { el.innerHTML = '<span class="pk-hint">Tap stickers to start your sheet</span>'; pkFloatHide(); return; }
+    const sub = ns * PRICE, short = Math.max(0, MIN_SINGLES - singlesSub()), need = Math.ceil(short / PRICE);
+    el.innerHTML = '<span class="pk-progress"><b>' + ns + '</b> picked · ' + CUR + sub + '</span>';
+    pkFloat(ns, sub, short, need);
   };
+  const SHEETS = { A4: [1, 1.414], A3: [1, 1.414], A5: [1, 1.414] };
+  let pkOpen = false;
+  const pkFloat = (ns, sub, short, need) => {
+    let w = document.getElementById('pkFloat');
+    if (!w) {
+      w = document.createElement('div'); w.id = 'pkFloat'; w.className = 'pkf' + (pkOpen ? ' open' : '');
+      w.innerHTML = '<div class="pkf-card"><div class="pkf-grip" title="Hold to move"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pkf-body"><div class="pkf-sheet" id="pkf-sheet"></div><div class="pkf-meta"><b id="pkf-n">0</b><span>stickers</span></div><div class="pkf-x"><div class="pkf-row"><label class="pkf-size"><span>Sheet</span><select id="pkf-size"></select></label><button type="button" class="pkf-btn" id="pkf-cart">Cart</button><a class="pkf-btn y" id="pkf-lap" href="#">Design on laptop →</a></div></div></div></div>';
+      document.body.appendChild(w);
+      const grip = w.querySelector('.pkf-grip');
+      let drag = null;
+      grip.addEventListener('pointerdown', e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); const r = w.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; w.classList.add('dragging'); });
+      grip.addEventListener('pointermove', e => { if (!drag) return; w.style.left = Math.max(6, Math.min(innerWidth - w.offsetWidth - 6, drag.l + e.clientX - drag.x)) + 'px'; w.style.top = Math.max(60, Math.min(innerHeight - w.offsetHeight - 6, drag.t + e.clientY - drag.y)) + 'px'; w.style.right = 'auto'; w.style.bottom = 'auto'; });
+      const endDrag = () => { drag = null; w.classList.remove('dragging'); try { sessionStorage.setItem('sl-pkf', JSON.stringify({ l: w.style.left, t: w.style.top })); } catch (e) {} };
+      grip.addEventListener('pointerup', endDrag); grip.addEventListener('pointercancel', endDrag);
+      w.addEventListener('click', e => { if (e.target.closest('.pkf-grip') || e.target.closest('button') || e.target.closest('a') || e.target.closest('select')) return; pkOpen = !pkOpen; w.classList.toggle('open', pkOpen); });
+      try { const p = JSON.parse(sessionStorage.getItem('sl-pkf') || 'null'); if (p && p.l && p.t) { w.style.left = p.l; w.style.top = p.t; w.style.right = 'auto'; w.style.bottom = 'auto'; } } catch (e) {}
+    }
+    const sizes = [['A4', 'A4 · 210×297'], ['A3', 'A3 · 297×420'], ['A5', 'A5 · 148×210']];
+    const sel = w.querySelector('#pkf-size');
+    if (sel.options.length !== sizes.length) sel.innerHTML = sizes.map(([k, n]) => '<option value="' + k + '">' + n + '</option>').join('');
+    if (sel.value !== PICKSIZE) sel.value = PICKSIZE;
+    sel.onchange = () => { PICKSIZE = sel.value; try { store.set('sl-picksize', PICKSIZE); } catch (e) {} stat(); };
+    const picked = Object.keys(cart).filter(c => CODE[c]);
+    const maxShow = PICKSIZE === 'A5' ? 8 : PICKSIZE === 'A3' ? 20 : 14;
+    const sheetEl = w.querySelector('#pkf-sheet');
+    sheetEl.className = 'pkf-sheet sz-' + PICKSIZE.toLowerCase();
+    sheetEl.innerHTML = picked.slice(0, maxShow).map(c => { const en = CODE[c]; return '<span class="pkf-st">' + spr(en.p, en.it, 56) + '</span>'; }).join('') + (ns > maxShow ? '<span class="pkf-more">+' + (ns - maxShow) + '</span>' : '');
+    w.querySelector('#pkf-n').textContent = ns;
+    w.querySelector('#pkf-cart').onclick = () => { location.hash = '#cart'; };
+    const lap = w.querySelector('#pkf-lap');
+    lap.href = '/design/?stickers=' + encodeURIComponent(picked.join(','));
+    lap.textContent = short > 0 && !nPacks() ? 'Design on laptop →' : 'Design on laptop →';
+    w.classList.add('has');
+    const needEl = w.querySelector('.pkf-need');
+    if (needEl) needEl.remove();
+    if (short > 0 && !nPacks()) { const s = document.createElement('span'); s.className = 'pkf-need'; s.textContent = 'Add ' + need + ' more to order'; w.querySelector('.pkf-meta').appendChild(s); }
+  };
+  const pkFloatHide = () => { const w = document.getElementById('pkFloat'); if (w) w.remove(); };
   draw(); stat();
   grid.onclick = e => { const t = e.target.closest('[data-pk]'); if (!t) return; const c = t.dataset.pk; toggle(c); const on = !!cart[c]; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } stat(); };
   $('#pk-chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; PICKF = b.dataset.f; $('#pk-chips').querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); history.replaceState(null, '', PICKF === 'all' ? '#stickers' : '#stickers=' + PICKF); draw(); const top = $('#pk-bar').getBoundingClientRect().top + scrollY - 70; if (scrollY > top) scrollTo(0, top); };
@@ -3381,10 +3412,12 @@ function render() {
   if (r === 'help' || r.startsWith('help-')) { vHelp(r.startsWith('help-') ? r.slice(5) : ''); return finishRoute(r); }
   if (r.startsWith('decal-') && DEC[r.slice(6)]) { store.set('sl-home', 'dc'); vHome(); finishRoute(''); setTimeout(() => decalSheet(r.slice(6)), 30); return; }
   if (r.startsWith('skin-') && SKIN[r.slice(5)]) { vHome(); finishRoute(''); setTimeout(() => skinSheet(r.slice(5)), 30); return; }
-  if (r === 'cart') { history.replaceState(null, '', location.pathname); cartAt = Date.now(); vHome(); setTimeout(openCart, 50); } else if (r === 'inspo') vInspo(); else if (r === 'mine') vMine(); else if (r === 'categories') vCats(); else if (r.startsWith('order-')) vOrder(r); else if (r.startsWith('v-')) vView(r.slice(2)); else if (r.startsWith('o-')) vSealed(r.slice(2).split('.')[0]); else if (r.startsWith('unlock-')) vUnlock(r.slice(7)); else if (r === 'unlocked') vUnlock(store.get('sl-owner', '')); else if (CAT[r]) vCat(CAT[r]); else if (PK[r]) vPack(PK[r]); else vHome();
+  const onShop = /^\/shop(\/|$)/.test(location.pathname);
+  if (r === 'cart') { history.replaceState(null, '', location.pathname); cartAt = Date.now(); onShop ? vSearch() : vHome(); setTimeout(openCart, 50); } else if (r === 'inspo') vInspo(); else if (r === 'mine') vMine(); else if (r === 'categories') vCats(); else if (r.startsWith('order-')) vOrder(r); else if (r.startsWith('v-')) vView(r.slice(2)); else if (r.startsWith('o-')) vSealed(r.slice(2).split('.')[0]); else if (r.startsWith('unlock-')) vUnlock(r.slice(7)); else if (r === 'unlocked') vUnlock(store.get('sl-owner', '')); else if (CAT[r]) vCat(CAT[r]); else if (PK[r]) vPack(PK[r]); else if (onShop) vSearch(); else vHome();
   scrollTo(0, 0);
-  const tab = r === 'inspo' || r === 'mine' ? 'inspo' : r === 'stickers' ? 'pick' : r.startsWith('design') || r === 'studio' ? 'design' : 'home'; document.body.classList.toggle('is-design', tab === 'design' && r !== 'design-pick' && !!G.lap);
-  ['home', 'design', 'inspo', 'pick'].forEach(k => { const t = $('#t-' + k); if (t) t.classList.toggle('on', tab === k); const nv = $('#nv-' + k); if (nv) nv.classList.toggle('on', tab === k); });
+  const onShop2 = /^\/shop(\/|$)/.test(location.pathname);
+  const tab = onShop2 ? 'shop' : r === 'stickers' ? 'pick' : r.startsWith('design') || r === 'studio' ? 'design' : 'home'; document.body.classList.toggle('is-design', tab === 'design' && r !== 'design-pick' && !!G.lap);
+  ['home', 'design', 'shop', 'pick'].forEach(k => { const t = $('#t-' + k); if (t) t.classList.toggle('on', tab === k); const nv = $('#nv-' + k); if (nv) nv.classList.toggle('on', tab === k); });
   updBar(); savedBadge(); document.documentElement.classList.remove('nh'); navOn(r);
 }
 // skins the owner adds in the admin (/api/skins): they join the shop, the studio, the cart and the feed like the built-in ones
