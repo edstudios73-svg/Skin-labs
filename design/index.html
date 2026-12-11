@@ -961,7 +961,7 @@ function bomb(pk) { snap(); const s = surf, rnd = (a, b) => a + Math.random() * 
   items[s].push(...add); sel = -1; refresh(); popIn(add, s, 45); if (!toPhotoOrGL()) go(s); toast(`${add.length} stickers on the ${SN[s].toLowerCase()}`); }
 // ---------- your own pack: the stickers from the laptop laid out on a Skin Lab sheet, sized A5 / A4 / A3 ----------
 const SHEETS = [['A5', 148, 210], ['A4', 210, 297], ['A3', 297, 420]];
-function layoutSheet(list) {   // Preserve edited sticker sizes; test alternate orders before choosing paper.
+function layoutSheet(list, want) {   // Preserve edited sticker sizes; test alternate orders before choosing paper.
   const angles = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90];
   const bounds = (w,h,a) => { const r=a*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r)); return {w:w*c+h*s,h:w*s+h*c}; };
   const fitOnce = (source,W,H,sorted) => {
@@ -986,13 +986,27 @@ function layoutSheet(list) {   // Preserve edited sticker sizes; test alternate 
     ];
     let best=null;for(const order of orders){const r=fitOnce(source,W,H,order),area=r.items.reduce((n,x)=>n+x.w*x.h,0);if(!best||r.items.length>best.items.length||r.items.length===best.items.length&&area>best.area)best={...r,area};if(!r.overflow.length)return r;}return best;
   };
-  // First try the entire arrangement on the smallest possible sheet.
-  for(const [size,W,H] of SHEETS){const r=fit(list,W,H);if(!r.overflow.length)return {size,W,H,items:r.items,pages:[{size,W,H,items:r.items}],scaled:false};}
-  // If it needs more paper, give every overflow page its smallest fit; once A3 is reached, overflow pages stay A3.
-  const pages=[];let pending=[...list],guard=0,a3Started=false;
-  while(pending.length&&guard++<=list.length){let chosen=null;for(const [size,W,H] of SHEETS){if(a3Started&&size!=='A3')continue;const r=fit(pending,W,H);if(r.items.length){chosen={size,W,H,...r};break;}}if(!chosen)return null;chosen.items.forEach(o=>o.sheet=pages.length);pages.push(chosen);if(chosen.size==='A3')a3Started=true;pending=chosen.overflow;}
-  if(pending.length||!pages.length)return null;
-  return {size:pages.length===1?pages[0].size:'Mixed',W:pages[0].W,H:pages[0].H,items:pages[0].items,pages,scaled:false};
+  // The sheet the customer chose (A4 default). Honour it: fit, then shrink stickers to fit, then add more sheets.
+  const chosenS = SHEETS.find(s => s[0] === want) || SHEETS[1];
+  const [size, W, H] = chosenS;
+  const exact = fit(list, W, H);
+  if (!exact.overflow.length) return { size, W, H, items: exact.items, pages: [{ size, W, H, items: exact.items }], scaled: false };
+  for (let sc = 0.95; sc >= 0.55 - 1e-9; sc = +(sc - 0.05).toFixed(2)) {
+    const shrunk = list.map(o => Object.assign({}, o, { w: o.w * sc, h: o.h * sc, sc }));
+    const r = fit(shrunk, W, H);
+    if (!r.overflow.length) return { size, W, H, items: r.items, pages: [{ size, W, H, items: r.items }], scaled: true, scale: sc };
+  }
+  const MIN = 0.55, shrunk = list.map(o => Object.assign({}, o, { w: o.w * MIN, h: o.h * MIN, sc: MIN }));
+  const pages = []; let pending = [...shrunk], guard = 0;
+  while (pending.length && guard++ <= list.length + 2) {
+    const r = fit(pending, W, H);
+    if (!r.items.length) return null;
+    r.items.forEach(o => o.sheet = pages.length);
+    pages.push({ size, W, H, items: r.items });
+    pending = r.overflow;
+  }
+  if (pending.length || !pages.length) return null;
+  return { size, W, H, items: pages[0].items, pages, scaled: true, scale: MIN };
 }
 function stickerImg(c) { const m = HDM[c]; if (m && m.userData.ok) return { im: m.map.image, sx: 0, sy: 0, sw: m.map.image.width, sh: m.map.image.height };
   const { p, it } = CODE[c], im = ready[p.id]; return im ? { im, sx: it[1], sy: it[2], sw: it[3], sh: it[4] } : null; }
@@ -1001,7 +1015,8 @@ async function drawSheet(name) {
   await Promise.all(all.map(o => img(hdSrc(o.c)).then(im => { if (im) hdMat(o.c); })));
   await new Promise(r => setTimeout(r, 60));
   const list = all.map(o => { const { it } = CODE[o.c], L_ = cmOf(o) * 10, a = it[3] / it[4]; return { c: o.c, w: a >= 1 ? L_ : L_ * a, h: a >= 1 ? L_ / a : L_ }; });
-  const lay = layoutSheet(list); if (!lay) return null;
+  const wantSheet = String((fromLink && fromLink.sheetSize) || new URLSearchParams(location.search).get('sheet') || 'A4').toUpperCase();
+  const lay = layoutSheet(list, wantSheet); if (!lay) return null;
   const renderPage = async (page, pageIdx) => {
   const PX = 1240, k = PX / page.W, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(page.H * k); const g = cv.getContext('2d'), W = cv.width, H = cv.height, hd = page.W * .15 * k;
   g.fillStyle = '#efefef'; g.fillRect(0, 0, W, H); g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, hd);
@@ -1033,7 +1048,7 @@ async function packSheet() {
   box.hidden = false; document.body.style.overflow = 'hidden';
   const close = () => { box.hidden = true; document.body.style.overflow = ''; }; $('#pkx').onclick = close; box.onclick = e => { if (e.target === box) close(); };
   let res = null, tm = 0; const gen = async () => { res = await drawSheet($('#pkname').value.trim()); const n = Object.values(items).flat().length;
-    if (res) { $('#pki').innerHTML = res.images.map((src,i)=>`<figure class="sheet-preview"><img class="sheet-art" src="${src}" alt="${res.sheetSizes[i]} sticker sheet ${i+1}"><figcaption>${res.sheetSizes[i]} · sheet ${i+1}/${res.images.length}</figcaption></figure>`).join(''); $('#pks').textContent = `${res.n} stickers · ${res.images.length} sheet${res.images.length===1?'':'s'} · unchanged sizes`; }
+    if (res) { $('#pki').innerHTML = res.images.map((src,i)=>`<figure class="sheet-preview"><img class="sheet-art" src="${src}" alt="${res.sheetSizes[i]} sticker sheet ${i+1}"><figcaption>${res.sheetSizes[i]} · sheet ${i+1}/${res.images.length}</figcaption></figure>`).join(''); $('#pks').textContent = `${res.n} stickers · ${res.images.length} sheet${res.images.length===1?'':'s'} · ${res.scaled ? 'sizes reduced to fit ' + (res.sheetSizes?.[0] || 'your sheet') : 'unchanged sizes'}`; }
     else $('#pki').innerHTML = `<span class="lbl">${n ? 'Could not fit all stickers on A3 sheets without changing their size' : 'Skin only, no sticker sheet'}</span>`;
     $('#pkgo').disabled = false; };
   $('#pkname').oninput = () => { clearTimeout(tm); tm = setTimeout(gen, 350); }; await gen();

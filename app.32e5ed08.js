@@ -783,7 +783,8 @@ function initWorksWheelSection(opts){
       // ---- paint pipeline (design paintBase/paintNow/paint/paintQ, adapted to lid-only) ----
       let curSkinId='';
       async function paintSkin(g,id,W,H){
-        const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+encodeURIComponent(id)+(W>700?'':'-s')+'.'+IX;});
+        let im=null;try{if(window.createImageBitmap){const r=await fetch('skins/'+encodeURIComponent(id)+(W>700?'':'-s')+'.'+IX);if(r.ok)im=await createImageBitmap(await r.blob());}}catch(e){}
+        if(!im)im=await new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='skins/'+encodeURIComponent(id)+(W>700?'':'-s')+'.'+IX;});
         g.fillStyle='#222';g.fillRect(0,0,W,H);
         if(im){const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);return true;}
         try{const art=await skinArt(id,W,H);if(art){const k=Math.max(W/art.width,H/art.height);g.drawImage(art,(W-art.width*k)/2,(H-art.height*k)/2,art.width*k,art.height*k);return true;}}catch(e){}
@@ -3198,7 +3199,7 @@ function vStickers(cat) {
     w.querySelector('#pkf-n').textContent = ns;
     w.querySelector('#pkf-cart').onclick = () => { location.hash = '#cart'; };
     const lap = w.querySelector('#pkf-lap');
-    lap.href = '/design/?stickers=' + encodeURIComponent(picked.join(','));
+    lap.href = '/design/?stickers=' + encodeURIComponent(picked.join(',')) + '&sheet=' + encodeURIComponent(PICKSIZE);
     lap.textContent = short > 0 && !nPacks() ? 'Design on laptop →' : 'Design on laptop →';
     w.classList.add('has');
     const needEl = w.querySelector('.pkf-need');
