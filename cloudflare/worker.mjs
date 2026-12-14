@@ -33,22 +33,57 @@ const withFallback = (h, env) => async (request, ctx) => {
   return r;
 };
 
+// Edge cache for the public read endpoints. The handlers already say what may be shared
+// (Cache-Control: public, s-maxage=N, stale-while-revalidate=M), as the Vercel CDN used to honour.
+// Here: fresh for s-maxage, then served instantly from cache while a refresh runs in the background,
+// for up to a day. Logged-in (admin/printer) requests and anything not marked public are never cached.
+const STALE_MAX = 86400;
+function cacheable(request) {
+  if (request.method !== 'GET') return false;
+  const u = new URL(request.url);
+  return !u.searchParams.has('key') && !request.headers.get('x-admin-key') && !request.headers.get('authorization') && !request.headers.get('cookie')?.includes('sl_');
+}
+const smax = r => { const cc = r.headers.get('cache-control') || ''; const m = /s-maxage=(\d+)/.exec(cc); return /public/.test(cc) && m ? +m[1] : 0; };
+async function store(cache, key, r, ctx) {
+  const s = smax(r); if (r.status !== 200 || !s) return r;
+  const copy = new Response(r.clone().body, r); copy.headers.set('x-sl-stored', String(Date.now())); copy.headers.set('x-sl-smax', String(s));
+  copy.headers.set('cache-control', `public, max-age=${s + STALE_MAX}`);
+  ctx.waitUntil(cache.put(key, copy).catch(() => {}));
+  return r;
+}
+const edge = (h) => async (request, env, ctx) => {
+  if (!cacheable(request) || typeof caches === 'undefined') return h(request, env, ctx);
+  const cache = caches.default, key = new Request(new URL(request.url).toString(), { method: 'GET' });
+  const hit = await cache.match(key).catch(() => null);
+  if (hit) {
+    const age = (Date.now() - +hit.headers.get('x-sl-stored')) / 1000, fresh = age < +hit.headers.get('x-sl-smax');
+    if (!fresh) ctx.waitUntil(Promise.resolve(h(key.clone(), env, ctx)).then(r => store(cache, key, r, ctx)).catch(() => {}));
+    const out = new Response(hit.body, hit); out.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+    out.headers.set('x-edge-cache', fresh ? 'HIT' : 'STALE'); out.headers.delete('x-sl-stored'); out.headers.delete('x-sl-smax');
+    return out;
+  }
+  return store(cache, key, await h(request, env, ctx), ctx);
+};
+
 async function helper(request, env) {   // forward to the Netlify functions, keeping method, headers and body
   const u = new URL(request.url), to = new URL(u.pathname + u.search, env.IMAGE_HELPER);
   const h = new Headers(request.headers); h.set('x-forwarded-host', u.host); h.delete('host');
   return fetch(to, { method: request.method, headers: h, body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body, redirect: 'manual' });
 }
 
-export default {
-  async fetch(request, env, ctx) {
+const routes = async (request, env, ctx) => {
     const url = new URL(request.url), p = url.pathname; let m;
     if ((m = /^\/print\/(packs|singles)\/(.+)$/.exec(p))) return Response.redirect(`${GH}/print/${m[1]}/${m[2]}`, 302);
     if (/^\/api\/production\/?$/.test(p)) return helper(request, env);
     if ((m = /^\/api\/([a-z]+)\/?$/.exec(p))) {
       const name = m[1];
       if (name === 'skins' || (name === 'catalog' && url.searchParams.get('kind') === 'skins')) {
-        if (request.method === 'POST') return helper(request, env);
-        return withFallback(skins({ kind: 'skins' }), env)(request, ctx);
+        // POST needs sharp; the GET list reads one stored file per skin (more than the free plan's 50 per visit)
+        const r = await helper(request, env);
+        if (request.method !== 'GET' || r.status !== 200 || url.searchParams.has('f')) return r;
+        const out = new Response(r.body, r);   // Netlify swaps the handler's sharing rule for no-store: put it back
+        out.headers.set('cache-control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
+        return out;
       }
       if (api[name]) return withFallback(api[name], env)(request, ctx);
     }
@@ -56,5 +91,19 @@ export default {
     if ((m = /^\/print\/skins\/(sk-[^/]+)$/.exec(p))) return skins({ kind: 'skins', f: 'print/skins/' + decodeURIComponent(m[1]) })(request, ctx);
     if ((m = /^\/o\/([^/]+)\/?$/.exec(p))) return withFallback(run(o, () => ({ id: decodeURIComponent(m[1]) }), ip), env)(request, ctx);
     return env.ASSETS.fetch(request);   // unknown path: the assets' own 404 handling
+};
+const cachedRoutes = edge(routes);
+
+export default {
+  fetch(request, env, ctx) {
+    const p = new URL(request.url).pathname;
+    // static files are served by Cloudflare before the worker runs; everything else comes here
+    return /^\/(api|o|skins|print\/skins)\//.test(p) || /^\/api\/[a-z]+$/.test(p) ? cachedRoutes(request, env, ctx) : routes(request, env, ctx);
+  },
+  // every 5 minutes: keep the Netlify helper warm and the shared caches filled, so first visitors don't wait
+  async scheduled(event, env, ctx) {
+    const base = env.SITE_URL || 'https://shop.baidencreatives.org';
+    await Promise.allSettled(['/api/skins/', '/api/catalog/', '/api/public/?a=popular', '/api/public/?a=reviews']
+      .map(p => cachedRoutes(new Request(base + p), env, ctx).then(r => r.arrayBuffer())));
   },
 };
