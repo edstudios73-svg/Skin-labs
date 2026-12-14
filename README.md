@@ -10,5 +10,5 @@ Static site, no build step. Deploy the folder as-is (Vercel: Framework "Other", 
 
 ## Hosting
 Live at https://shop.baidencreatives.org on Cloudflare Workers (`wrangler.toml`, `cloudflare/worker.mjs`).
-Every push to `main` builds and deploys automatically (Cloudflare Workers Builds: `sh scripts/cloudflare-build.sh`, then `npx wrangler deploy`).
+Every push to `main` builds and deploys automatically on Cloudflare (Cloudflare Workers Builds: `sh scripts/cloudflare-build.sh`, then `npx wrangler deploy`).
 Print packages and admin skin uploads run on the Netlify copy (`netlify/`), which shares the same Supabase storage.
