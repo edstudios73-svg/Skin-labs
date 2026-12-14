@@ -94,6 +94,21 @@ const routes = async (request, env, ctx) => {
 };
 const cachedRoutes = edge(routes);
 
+// Admin-uploaded skin pictures (/skins/sk-…) live in Supabase Storage. Rather than redirecting every
+// visitor there, the worker fetches each file once and keeps it in Cloudflare's cache near the visitor.
+// A re-rendered skin (same file name) shows within a day; browsers keep their copy for an hour.
+const SKIN_FILE = /^\/skins\/(sk-[a-z0-9-]{3,60}(?:-s)?\.(?:webp|avif|jpg))$/;
+async function skinFile(request, env, ctx, f) {
+  const cache = caches.default, key = new Request(new URL(request.url).origin + '/skins/' + f);
+  const hit = await cache.match(key).catch(() => null); if (hit) return hit;
+  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/public/blob/skins/${f}`);
+  if (!r.ok) return new Response('Not found', { status: 404, headers: { 'cache-control': 'public, max-age=60' } });
+  const type = f.endsWith('.avif') ? 'image/avif' : f.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+  const out = new Response(r.body, { headers: { 'content-type': type, 'cache-control': 'public, max-age=3600', 'cdn-cache-control': 'max-age=86400', 'x-content-type-options': 'nosniff' } });
+  ctx.waitUntil(cache.put(key, new Response(out.clone().body, { headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' } })).catch(() => {}));
+  return out;
+}
+
 // Auto-deploy: if GitHub main has a commit that isn't live yet, start a Cloudflare build through the
 // deploy hook (secret DEPLOY_HOOK). The live commit is dist/version.txt, written by the build script.
 // A started build is remembered for 10 minutes so a slow build isn't started twice.
@@ -112,7 +127,8 @@ async function autoDeploy(env) {
 
 export default {
   fetch(request, env, ctx) {
-    const p = new URL(request.url).pathname;
+    const p = new URL(request.url).pathname; let m;
+    if (request.method === 'GET' && (m = SKIN_FILE.exec(p))) return skinFile(request, env, ctx, m[1]);   // own cache, see skinFile
     // static files are served by Cloudflare before the worker runs; everything else comes here
     return /^\/(api|o|skins|print\/skins)\//.test(p) || /^\/api\/[a-z]+$/.test(p) ? cachedRoutes(request, env, ctx) : routes(request, env, ctx);
   },
