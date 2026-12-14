@@ -27,4 +27,4 @@ IMAGE_HELPER = "https://skin-labs-powg.netlify.app"
 enabled = true
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["* * * * *"]

@@ -16,3 +16,5 @@ for (const block of readFileSync('netlify.toml', 'utf8').split('[[headers]]').sl
 writeFileSync('dist/_headers', out.join('\n') + '\n');
 console.log('_headers:', out.filter(l => l.startsWith('/')).length, 'rules');
 JS
+# the commit being deployed, so the worker's timer can tell when GitHub main has moved on (see cloudflare/worker.mjs)
+git rev-parse HEAD > dist/version.txt 2>/dev/null || echo unknown > dist/version.txt

@@ -94,14 +94,32 @@ const routes = async (request, env, ctx) => {
 };
 const cachedRoutes = edge(routes);
 
+// Auto-deploy: if GitHub main has a commit that isn't live yet, start a Cloudflare build through the
+// deploy hook (secret DEPLOY_HOOK). The live commit is dist/version.txt, written by the build script.
+// A started build is remembered for 10 minutes so a slow build isn't started twice.
+async function autoDeploy(env) {
+  if (!env.DEPLOY_HOOK) return;
+  const live = (await (await env.ASSETS.fetch('https://assets.local/version.txt')).text()).trim();
+  const refs = await (await fetch('https://github.com/edstudios73-svg/Skin-labs.git/info/refs?service=git-upload-pack', { headers: { 'user-agent': 'skin-labs-autodeploy' } })).text();
+  const m = /([0-9a-f]{40}) refs\/heads\/main\b/.exec(refs); if (!m) return;
+  const head = m[1]; if (head === live) return;
+  const cache = caches.default, mark = new Request('https://autodeploy.local/started/' + head);
+  if (await cache.match(mark)) return;
+  const r = await fetch(`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/${env.DEPLOY_HOOK}`, { method: 'POST' });
+  console.log('auto-deploy', head.slice(0, 7), 'live', live.slice(0, 7), 'hook', r.status);
+  if (r.ok) await cache.put(mark, new Response('1', { headers: { 'cache-control': 'max-age=600' } }));
+}
+
 export default {
   fetch(request, env, ctx) {
     const p = new URL(request.url).pathname;
     // static files are served by Cloudflare before the worker runs; everything else comes here
     return /^\/(api|o|skins|print\/skins)\//.test(p) || /^\/api\/[a-z]+$/.test(p) ? cachedRoutes(request, env, ctx) : routes(request, env, ctx);
   },
-  // every 5 minutes: keep the Netlify helper warm and the shared caches filled, so first visitors don't wait
+  // Every minute: auto-deploy check. Every 5 minutes: keep the Netlify helper warm and the shared caches filled.
   async scheduled(event, env, ctx) {
+    await autoDeploy(env).catch(e => console.error('auto-deploy check', String(e && e.message || e)));
+    if (new Date(event.scheduledTime).getUTCMinutes() % 5) return;
     const base = env.SITE_URL || 'https://shop.baidencreatives.org';
     await Promise.allSettled(['/api/skins/', '/api/catalog/', '/api/public/?a=popular', '/api/public/?a=reviews']
       .map(p => cachedRoutes(new Request(base + p), env, ctx).then(r => r.arrayBuffer())));
