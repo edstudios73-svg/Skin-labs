@@ -21,6 +21,17 @@ const H = { admin, art, catalog, o, order, pay, paystack, moolre: paystack, publ
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
+// The free Workers plan allows 50 outgoing requests per visit. Reads that touch many stored files
+// (e.g. the admin skins list: one request per skin) can pass that, so a failed GET is answered by
+// IMAGE_HELPER instead (same code, same Supabase storage, no such limit). Writes are never retried.
+const withFallback = (h, env) => async (request, ctx) => {
+  const r = await h(request, ctx);
+  if (r.status >= 500 && ['GET', 'HEAD'].includes(request.method) && env.IMAGE_HELPER) {
+    const f = await helper(request, env).catch(() => null);
+    if (f && f.status < 500) { const out = new Response(f.body, f); out.headers.set('x-served-by', 'helper'); return out; }
+  }
+  return r;
+};
 
 async function helper(request, env) {   // forward to the Netlify functions, keeping method, headers and body
   const u = new URL(request.url), to = new URL(u.pathname + u.search, env.IMAGE_HELPER);
@@ -37,13 +48,13 @@ export default {
       const name = m[1];
       if (name === 'skins' || (name === 'catalog' && url.searchParams.get('kind') === 'skins')) {
         if (request.method === 'POST') return helper(request, env);
-        return skins({ kind: 'skins' })(request, ctx);
+        return withFallback(skins({ kind: 'skins' }), env)(request, ctx);
       }
-      if (api[name]) return api[name](request, ctx);
+      if (api[name]) return withFallback(api[name], env)(request, ctx);
     }
     if ((m = /^\/skins\/(sk-[^/]+)$/.exec(p))) return skins({ kind: 'skins', f: decodeURIComponent(m[1]) })(request, ctx);
     if ((m = /^\/print\/skins\/(sk-[^/]+)$/.exec(p))) return skins({ kind: 'skins', f: 'print/skins/' + decodeURIComponent(m[1]) })(request, ctx);
-    if ((m = /^\/o\/([^/]+)\/?$/.exec(p))) return run(o, () => ({ id: decodeURIComponent(m[1]) }), ip)(request, ctx);
+    if ((m = /^\/o\/([^/]+)\/?$/.exec(p))) return withFallback(run(o, () => ({ id: decodeURIComponent(m[1]) }), ip), env)(request, ctx);
     return env.ASSETS.fetch(request);   // unknown path: the assets' own 404 handling
   },
 };

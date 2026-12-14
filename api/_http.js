@@ -44,7 +44,7 @@ export function run(handler, extra, ipOf = (context, headers) => context?.ip || 
         },
       };
       Promise.resolve(handler(req, res)).then(() => { if (!done) res.end(); }).catch(e => {
-        console.error(e); if (!done) { done = true; resolve(new Response(JSON.stringify({ error: 'Server error' }), { status: 500, headers: { 'content-type': 'application/json' } })); } else reject(e);
+        console.error('handler failed:', String(e && e.message || e), e); if (!done) { done = true; resolve(new Response(JSON.stringify({ error: 'Server error' }), { status: 500, headers: { 'content-type': 'application/json' } })); } else reject(e);
       });
     });
   };
