@@ -4,13 +4,15 @@
 set -e
 sh "$(dirname "$0")/netlify-build.sh"
 rm -f dist/_redirects
-python3 - <<'PY'
-import tomllib
-rules = tomllib.load(open('netlify.toml', 'rb')).get('headers', [])
-out = []
-for r in rules:
-    out.append(r['for'])
-    out += [f"  {k}: {v}" for k, v in r['values'].items()]
-open('dist/_headers', 'w').write('\n'.join(out) + '\n')
-print(f"_headers: {len(rules)} rules")
-PY
+node --input-type=module <<'JS'
+// netlify.toml [[headers]] blocks -> dist/_headers (no TOML library needed: the blocks are simple)
+import { readFileSync, writeFileSync } from 'node:fs';
+const out = [];
+for (const block of readFileSync('netlify.toml', 'utf8').split('[[headers]]').slice(1)) {
+  const path = /for\s*=\s*"([^"]+)"/.exec(block); if (!path) continue;
+  const vals = block.split(/\[headers\.values\]/)[1] || '';
+  out.push(path[1], ...[...vals.matchAll(/^\s*([A-Za-z-]+)\s*=\s*"([^"]*)"/gm)].map(m => `  ${m[1]}: ${m[2]}`));
+}
+writeFileSync('dist/_headers', out.join('\n') + '\n');
+console.log('_headers:', out.filter(l => l.startsWith('/')).length, 'rules');
+JS

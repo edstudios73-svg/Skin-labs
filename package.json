@@ -2,7 +2,7 @@
   "name": "skin-lab",
   "private": true,
   "type": "module",
-  "description": "Skin Lab shop: static site + order backend (Vercel Functions, Supabase Storage)",
+  "description": "Skin Lab shop: static site + order backend (Cloudflare Workers; Netlify Functions as image helper; Supabase Storage)",
   "dependencies": {
     "@netlify/blobs": "^8.2.0",
     "@vercel/functions": "^2.2.13",
@@ -10,5 +10,8 @@
     "pdf-lib": "^1.17.1",
     "sharp": "^0.34.5",
     "web-push": "3.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }
