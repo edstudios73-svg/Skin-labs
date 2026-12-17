@@ -3531,7 +3531,7 @@ new MutationObserver(ms => ms.forEach(m => { if (m.attributeName === 'hidden' &&
 function navOn(r) { const k = !r ? 'home' : r === 'inspo' || r === 'mine' ? 'inspo' : r === 'contact' || r === 'help' || r.startsWith('help-') ? 'contact' : r === 'account' || r === 'saved' || r.startsWith('saved=') ? '' : r === 'stickers' || r.startsWith('stickers=') ? 'pick' : 'shop';
   ['home', 'shop', 'pick', 'inspo', 'contact'].forEach(x => { const e = $('#nv-' + x); if (e) { e.classList.toggle('on', x === k); e.toggleAttribute('aria-current', x === k); } }); }
 let cartAt = 0;   // a late re-render (live stickers loading) must not close a cart that was just opened
-function finishRoute(r) { scrollTo(0, 0); ['home', 'design', 'inspo'].forEach(k => { $('#t-' + k).classList.toggle('on', k === 'home'); $('#nv-' + k).classList.toggle('on', k === 'home'); }); updBar(); savedBadge(); document.documentElement.classList.remove('nh'); navOn(route()); }
+function finishRoute(r) { scrollTo(0, 0); ['home', 'design', 'shop', 'inspo', 'pick'].forEach(k => { const a = $('#t-' + k); if (a) a.classList.toggle('on', k === 'home'); const b = $('#nv-' + k); if (b) b.classList.toggle('on', k === 'home'); }); try { updBar(); } catch (e) {} try { savedBadge(); } catch (e) {} document.documentElement.classList.remove('nh'); try { navOn(route()); } catch (e) {} }
 function render() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
