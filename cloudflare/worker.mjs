@@ -1,4 +1,4 @@
-// Skin Lab on Cloudflare Workers. The static shop is served from the assets in dist/ (wrangler.toml);
+﻿// Skin Lab on Cloudflare Workers. The static shop is served from the assets in dist/ (wrangler.toml);
 // requests that match no file land here and run the same api/*.js handlers used before.
 // Two jobs need the "sharp" image library, which can't run on Workers: building print packages
 // (/api/production) and processing a skin photo the admin uploads (POST /api/skins). Those are passed
@@ -15,9 +15,10 @@ import pub from '../api/public.js';
 import submit from '../api/submit.js';
 import subscribe from '../api/subscribe.js';
 import templates from '../api/templates.js';
+import testimony from '../api/testimony.js';
 
 const ip = (context, headers) => headers['cf-connecting-ip'] || '';
-const H = { admin, art, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates };
+const H = { admin, art, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony };
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
