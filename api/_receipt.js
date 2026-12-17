@@ -83,10 +83,15 @@ export function toE164(phone) {
 
 // POST /v1/messages: text the customer a link (1 credit per ~160 chars, refunded on carrier failure).
 // Same retry rules as every other Xqivo call: only 429/5xx, with backoff.
-async function postSms(phone, message, documentId, key) {
-  const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'sklab-sms-' + phone + '-' + Date.now() };
-  const body = { phone, message: String(message).slice(0, 640) };
+async function postSms(phone, message, documentId, key, opts) {
+  const o = opts || {};
+  const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'sklab-sms-' + (phone || o.clientId || 'x') + '-' + Date.now() };
+  const body = { message: String(message).slice(0, 640) };
+  if (phone) body.phone = phone;
+  if (o.clientId) body.clientId = o.clientId;
   if (documentId) body.documentId = documentId;
+  else if (o.includePaymentLink) body.includePaymentLink = true;
+  if (o.sender) body.sender = o.sender;
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     let res, json;
@@ -99,6 +104,21 @@ async function postSms(phone, message, documentId, key) {
     return { ok: true, data: (json && json.data) || json };
   }
   return { ok: false, status: 0, error: { message: (lastErr && lastErr.message) || 'xqivo sms unreachable' } };
+}
+
+// DM any customer about their order (the dashboard's "message this client" over the API).
+// Uses their phone; attaches the order's receipt link when we have one, else includePaymentLink.
+export async function dmClient(order, message, opts) {
+  const key = process.env.XQIVO_API_KEY || '';
+  if (!key) return { ok: false, skipped: 'XQIVO_API_KEY not set' };
+  const text = String(message || '').trim().slice(0, 640);
+  if (!text) return { ok: false, error: { message: 'Message is empty' } };
+  const o = opts || {};
+  const to = toE164(o.phone || (order && order.phone) || '');
+  const receipt = order && order.receipt;
+  if (receipt && receipt.id) return postSms(to, text, receipt.id, key);
+  if (!to) return { ok: false, skipped: 'no phone' };
+  return postSms(to, text, null, key, { includePaymentLink: !!(order && order.paid) });
 }
 
 // Texts the receipt to the customer. Never throws: SMS failing (no credits, bad number) must never

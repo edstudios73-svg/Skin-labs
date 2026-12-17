@@ -7,7 +7,7 @@ import { list, del } from './_blob.js';
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
 import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc } from './_lib.js';
-import { sendReceipt, resendReceipt } from './_receipt.js';
+import { sendReceipt, resendReceipt, dmClient } from './_receipt.js';
 
 const SL = /^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/;   // a Skin Labs Moolre reference
 const str = (s, n) => String(s ?? '').trim().slice(0, n);
@@ -80,6 +80,14 @@ export default async function handler(req, res) {
     const r = await sendReceipt(o);
     if (r && (r.ok || !r.skipped)) await saveOrder(f.dir, o);
     return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, receipt: o.receipt } : { error: (r && r.error && r.error.message) || (r && r.skipped) || 'xqivo error', detail: o.receiptError || null });
+  }
+  if (b.a === 'dm') {   // text the customer from the admin (Xqivo /v1/messages)
+    const msg = String(b.message || '').trim().slice(0, 640);
+    if (!msg) return json(res, 400, { error: 'Write a message first' });
+    const r = await dmClient(o, msg, { phone: b.phone });
+    o.history.push({ s: 'dm', at: Date.now(), by: by, ok: !!(r && r.ok), msg: msg.slice(0, 120) });
+    await saveOrder(f.dir, o);
+    return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, to: r.data && r.data.to, parts: r.data && r.data.parts } : { error: (r && r.error && r.error.message) || (r && r.skipped) || 'SMS failed' });
   }
   if (b.a === 'status') {
     const s = b.status; if (!STATUSES.includes(s)) return json(res, 400, { error: 'Unknown status' });
