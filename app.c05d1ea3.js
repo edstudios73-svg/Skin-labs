@@ -2526,7 +2526,7 @@ function vHome() {
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
   </section>
-     <div id="tst-home"></div>${myOrders()}${lastOrder()}
+     <div id="tst-home"></div><section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section>${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
         <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search anything… e.g. a skin for my MacBook, I’m a tech guy"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
@@ -2544,6 +2544,11 @@ function vHome() {
       <a class="b3 b3-k" href="/design/?upload=1">Create Your Own Skin</a></div>
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
+  try{
+    const _getAdminSkins=()=>WHEEL.map(([id,title,cat])=>({id,title,category:cat,image:(SKIN[id]&&SKIN[id][5])||('skins/'+id+'-s.'+IX),slug:id}));
+    const _w=initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{setF('skins');const t=document.getElementById('explore');if(t)t.scrollIntoView({behavior:'smooth'});},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
+    worksCleanup=_w&&_w.dispose;
+  }catch(e){console.error('works',e);}
   // testimonials: live from the admin store (/api/testimony ?a=public). If there are no approved
   // stories yet, the section renders the empty state with the review button (no fake entries).
   mountTstHome();
@@ -3258,6 +3263,8 @@ function searchWords(q) { const words = q.toLowerCase().replace(/[^\p{L}\p{N}+#\
     .filter(Boolean).sort((a, b) => b.s - a.s).map(x => itemOf(x.r.k)).filter(Boolean); }
 let SF = { type: '', cat: '', max: 0, size: '', newOnly: false, sort: 'best' };
 function vTestimony(){
+  const done = store.get('sl-tst-done', null);
+  if (done && done.id) { vTestimonyDone(done.id); return; }
   const saved = store.get('sl-tst', {}) || {};
   app.innerHTML = `<section class="sec tst-page" style="padding-top:14px">
     <div class="crumb"><a href="/">Home</a> / <span>Testimonials</span></div>
@@ -3277,8 +3284,8 @@ function vTestimony(){
         </div>
         <label class="fl"><span>Link to your social <i>· optional</i></span><input id="tl" maxlength="300" placeholder="https://instagram.com/yourname (or TikTok, X, LinkedIn)"><small class="lbl">Add a link to your Instagram, TikTok or LinkedIn if you would like the shop to tag you.</small></label>
         <label class="ck"><input type="checkbox" id="tok"><span>I am happy for Skin Lab to show this story with my name and these details on the shop.</span></label>
-        <button type="submit" class="tst-submit">Continue &amp; pay</button>
-        <p class="lbl tst-note">Publishing a story is a small paid service (GH₵10) so we can keep reviews real. Payment opens on the next step; then we review it before it appears.</p>
+        <button type="submit" class="tst-submit">Submit my review</button>
+        <p class="lbl tst-note">One review per person. We read every story and, once approved, it appears on the shop.</p>
         <p class="err" id="terr" role="alert"></p>
       </form>
       <aside class="tst-side">
@@ -3302,16 +3309,16 @@ function vTestimony(){
       const r = await fetch('/api/testimony/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote, name, role: $('#tr').value.trim(), company: $('#tc').value.trim(), place: $('#tp').value.trim(), when: $('#tw').value.trim(), links }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Could not send your story');
+      store.set('sl-tst-done', { id: j.id, at: Date.now() });
       vTestimonyDone(j.id);
-    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Continue & pay'; }
+    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Submit my review'; }
   };
 }
 function vTestimonyDone(id){
-  app.innerHTML = `<section class="sec tst-page" style="padding-top:14px"><div class="crumb"><a href="/">Home</a> / <span>Thank you</span></div>
-    <div class="tst-hero"><span class="journey-k">Story received</span><h1>We got it. <em>Thank you.</em></h1>
-      <p>Your story is queued for review. We read every one and, once approved, it will appear on the shop. Reference <b>${esc(id)}</b>.</p>
-      <p class="lbl">Questions about the fee or your story? Message us on WhatsApp.</p>
-      <div class="tst-done-acts"><a class="b3 b3-k" href="/">Back to the shop</a><a class="b3" href="/#testimonials">See other stories</a></div></div></section>`;
+  app.innerHTML = '<section class="sec tst-page"><div class="tst-done"><div class="tst-tick"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="tst-tick-c" cx="26" cy="26" r="24" fill="none"/><path class="tst-tick-p" fill="none" d="M14 27l8 8 16-17"/></svg></div><p class="tst-done-k">Submitted</p><p class="tst-done-sub">Thank you. We read every story, and once it is approved it will appear on the shop.</p><p class="tst-done-ref">Ref ' + esc(id) + '</p><a class="sl-cf-cta" href="/">Back to the shop</a></div></section>';
+  // leave them here for a moment so the tick can play, then home
+  const justPaid = !document.referrer || document.referrer.indexOf('/testimony') >= 0;
+  if (justPaid) setTimeout(() => { try { location.href = '/'; } catch (e) {} }, 2600);
 }
 function vSearch(q0) {
   const recent = store.get('sl-recent', []) || [];
