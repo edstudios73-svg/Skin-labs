@@ -1,5 +1,6 @@
-// Shared helpers for the Skin Lab order backend (Vercel Functions + Vercel Blob).
+﻿// Shared helpers for the Skin Lab order backend (Vercel Functions + Vercel Blob).
 import { list, put, del } from './_blob.js';
+import { sendReceipt } from './_receipt.js';
 import { timingSafeEqual } from 'crypto';
 
 // Order lifecycle. Payment is never a status staff can set: only a verified Moolre payment marks an order paid.
@@ -255,6 +256,7 @@ export async function confirmPayment(reference, trustedTx = null) {
   delete o.payIssue; (o.history ||= []).push({ s: 'paid', at: Date.now(), by: 'Moolre' });
   if (o.status === 'new') { o.status = 'confirmed'; o.history.push({ s: 'confirmed', at: Date.now(), by: 'Moolre' }); }
   await saveOrder(f.dir, o);
+  try { const rr = await sendReceipt(o); if (rr && rr.ok) await saveOrder(f.dir, o); else if (rr && !rr.skipped) await saveOrder(f.dir, o); } catch (e) { console.error('receipt', e && e.message); }
   await import('./production.js').then(m => m.ensureJob(o).then(() => m.kickGenerate(SITE, o.id))).catch(() => null);
   const designList=o.designs||(o.design?[o.design]:[]),job = [...(o.packs || []).map(p => `${p.q}× ${p.label}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + x.q, 0)} singles` : '',...designList.map(d=>`${Math.max(1,+d.q||1)}× custom ${d.size||''} pack`)].filter(Boolean).join(' · ');
   await pushAll({ title: `💰 Paid GH₵${rec.amount} · ${o.id}`, body: `${o.name} · ${rec.channel === 'mobile_money' ? 'MoMo' : rec.channel || ''}`, url: `/admin/#${o.id}`, tag: o.id + '-paid',

@@ -1,4 +1,4 @@
-// /api/admin : everything the Skin Lab team does in /admin and /printer. Three logins (see role() in _lib.js):
+﻿// /api/admin : everything the Skin Lab team does in /admin and /printer. Three logins (see role() in _lib.js):
 // owner = everything, payments = everything but deleting orders and the sticker catalog, printer = the print queue only.
 // GET  ?a=orders | payments[&all=1] | tickets | reviews
 // POST {a: status | note | delete | sync | refund | push-test | ticket | review, ...}
@@ -7,6 +7,7 @@ import { list, del } from './_blob.js';
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
 import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc } from './_lib.js';
+import { sendReceipt, resendReceipt } from './_receipt.js';
 
 const SL = /^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/;   // a Skin Labs Moolre reference
 const str = (s, n) => String(s ?? '').trim().slice(0, n);
@@ -74,6 +75,12 @@ export default async function handler(req, res) {
   }
   const f = await findOrder(id); if (!f) return json(res, 404, { error: 'No such order' });
   const o = f.order; o.history ||= [];
+  if (b.a === 'receipt') {   // (re)issue the Xqivo receipt for this paid order
+    if (!o.paid) return json(res, 400, { error: 'The order is not paid yet' });
+    const r = await sendReceipt(o);
+    if (r && (r.ok || !r.skipped)) await saveOrder(f.dir, o);
+    return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, receipt: o.receipt } : { error: (r && r.error && r.error.message) || (r && r.skipped) || 'xqivo error', detail: o.receiptError || null });
+  }
   if (b.a === 'status') {
     const s = b.status; if (!STATUSES.includes(s)) return json(res, 400, { error: 'Unknown status' });
     if (s === 'refunded' && o.paid && o.paid.provider === 'moolre') return json(res, 400, { error: 'This order was paid with Moolre: use Refund, it sends the money back to the customer’s Mobile Money' });
