@@ -15,9 +15,14 @@ export const FITS = { auto: 'Auto', crop: 'Fill the lid', rotate: 'Turn sideways
 // one record per skin (skins-db/<id>/doc-<time>.json): many uploads at once never overwrite each other
 const PUB = () => `${process.env.SUPABASE_URL}/storage/v1/object/public/blob/`;
 let CACHE = null, CACHED = 0;
-const load = async () => ({ skins: (await loadDocs('skins-db/')).sort((a, b) => b.at - a.at) });
-const saveOne = async s => { await saveDoc(`skins-db/${s.id}`, s); CACHE = null; };
-const dropOne = async s => { const { blobs } = await list({ prefix: `skins-db/${s.id}/` }); if (blobs.length) await del(blobs.map(b => b.url)).catch(() => {}); CACHE = null; };
+// plus one index file (settings/skins-index) holding every record, so the list is a single read: Cloudflare's free
+// plan allows 50 storage requests per visit and reading each skin's own file needs two per skin
+const INDEX = 'settings/skins-index';
+const rebuild = async () => { const skins = (await loadDocs('skins-db/')).sort((a, b) => b.at - a.at); await saveDoc(INDEX, { skins, at: Date.now() }); return { skins }; };
+const load = async () => { const ix = await loadDoc(INDEX).catch(() => null); return ix && Array.isArray(ix.skins) ? { skins: ix.skins.sort((a, b) => b.at - a.at) } : rebuild(); };
+const reindex = async (s, gone) => { const c = await load(); c.skins = c.skins.filter(x => x.id !== s.id); if (!gone) c.skins.unshift(s); await saveDoc(INDEX, { skins: c.skins.sort((a, b) => b.at - a.at), at: Date.now() }); };
+const saveOne = async s => { await saveDoc(`skins-db/${s.id}`, s); await reindex(s); CACHE = null; };
+const dropOne = async s => { const { blobs } = await list({ prefix: `skins-db/${s.id}/` }); if (blobs.length) await del(blobs.map(b => b.url)).catch(() => {}); await reindex(s, true); CACHE = null; };
 const str = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'skin';
 
@@ -118,6 +123,7 @@ export default async function handler(req, res) {
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
   const b = req.body || {}, c = b.a === 'add' ? null : await load(), find = () => c.skins.find(s => s.id === b.id);
   const reply = s => json(res, 200, { skin: s, prices: prices(), tags: TAGS, fits: FITS });
+  if (b.a === 'reindex') { const c = await rebuild(); CACHE = null; return json(res, 200, { ok: true, n: c.skins.length }); }
   if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
   if (b.a === 'home-featured') {
     const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,9):[];

@@ -4,7 +4,7 @@ set -e
 rm -rf dist && mkdir dist
 for f in * .well-known; do
   [ -e "$f" ] || continue
-  case "$f" in dist|api|netlify|node_modules|scripts|review-screenshots|package.json|package-lock.json|vercel.json|netlify.toml|wrangler.toml|cloudflare|README.md|laptops3d-sources.json) continue;; esac
+  case "$f" in dist|api|netlify|node_modules|scripts|review-screenshots|package.json|package-lock.json|vercel.json|netlify.toml|wrangler.toml|cloudflare|art-src|README.md|laptops3d-sources.json) continue;; esac
   cp -al "$f" dist/ 2>/dev/null || cp -R "$f" dist/
 done
 rm -rf dist/print/packs dist/print/singles   # served from GitHub (see netlify.toml)

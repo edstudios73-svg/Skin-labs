@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css"><script src="lib.js"></script>
+<style>
+body{margin:0}
+.sk{width:1200px;height:800px;position:relative;overflow:hidden}
+.abs{position:absolute}
+.chrome{background:linear-gradient(180deg,#ffffff 0%,#e3e7ee 24%,#8a93a3 46%,#262b33 50%,#8d96a6 56%,#eef1f6 78%,#aab2c0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grain{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.mono{font:700 18px 'Space Mono';letter-spacing:3px}
+</style></head><body>
+
+<!-- A: GEN Z III -->
+<div class="sk" id="skin-genz3" style="background:radial-gradient(ellipse at 70% 40%,#2a0508 0%,#0b0b0e 60%)">
+ <svg class="abs" width="1200" height="800" id="sa"></svg>
+ <div class="abs" style="left:0;right:0;top:250px;text-align:center;transform:rotate(-5deg)">
+  <span class="chrome" style="font-family:Bungee;font-size:230px;letter-spacing:-6px;-webkit-text-stroke:3px #000;paint-order:stroke fill">GEN Z</span><span style="font-family:Anton;font-size:330px;color:#e0101f;margin-left:20px;-webkit-text-stroke:6px #fff;paint-order:stroke fill;text-shadow:0 0 50px rgba(255,20,40,.7);vertical-align:-40px">III</span>
+ </div>
+ <div class="abs mono" style="left:60px;bottom:50px;color:#f6c94a">ALORG × MANAMEPEE — ACCRA, GH +233</div>
+ <div class="abs" style="right:60px;bottom:50px;display:flex;height:16px;width:240px"><i style="flex:1;background:#e0101f"></i><i style="flex:1;background:#f6c94a"></i><i style="flex:1;background:#006b3f"></i></div>
+ <div class="abs mono" style="left:60px;top:46px;color:#8a93a3">EDITION 003 / SKIN LAB</div>
+ <div class="grain"></div>
+</div>
+
+<!-- B: ALORG REBEL -->
+<div class="sk" id="skin-alorg" style="background:#d50f1d">
+ <div class="abs" id="rows" style="left:-100px;top:-60px;width:1600px;transform:rotate(-8deg);font-family:Anton;font-size:110px;line-height:1.02;letter-spacing:2px;white-space:nowrap"></div>
+ <svg class="abs" width="1200" height="800" id="sb"></svg>
+ <div class="abs" style="left:640px;top:220px;width:460px;height:420px;background:#0b0b0e;transform:rotate(4deg);border:8px solid #fff;box-shadow:16px 16px 0 #0b0b0e"></div>
+ <div class="abs" style="left:665px;top:250px;transform:rotate(4deg);color:#fff">
+  <div class="mono" style="font-size:22px;color:#f6c94a">ALORG IS A</div>
+  <div style="font-family:'Rubik Glitch';font-size:118px;line-height:1.05;color:#ff2233;text-shadow:-5px 0 #fff">REBEL</div>
+  <div style="font-family:'Permanent Marker';font-size:66px;line-height:1.1">First off I'm<br>proud of G</div>
+ </div>
+ <div class="grain"></div>
+</div>
+
+<!-- C: MANAMEPEE WOWO -->
+<div class="sk" id="skin-manamepee" style="background:#b6ff2e">
+ <div class="abs" style="left:0;top:0;bottom:0;width:150px;background:repeating-conic-gradient(#0b0b0e 0 25%,#b6ff2e 0 50%) 0 0/50px 50px"></div>
+ <div class="abs" style="left:150px;top:0;bottom:0;width:16px;background:#0b0b0e"></div>
+ <div class="abs" style="left:226px;top:150px;font-family:'Bowlby One SC';font-size:255px;line-height:1;color:#fff;-webkit-text-stroke:16px #0b0b0e;paint-order:stroke fill;text-shadow:16px 18px 0 #0b0b0e;letter-spacing:-10px;transform:rotate(-5deg)">WOWO</div>
+ <svg class="abs" width="1200" height="800" id="sc"></svg>
+ <div class="abs" style="left:240px;top:520px;transform:skewX(-10deg) rotate(-5deg);background:#0b0b0e;padding:10px 30px;border-radius:16px">
+  <span class="chrome" style="font-family:'Rubik Mono One';font-size:92px">MANAMEPEE</span></div>
+ <div class="abs mono" style="right:50px;top:40px;color:#0b0b0e;font-size:22px">GEN Z III · #19 GH</div>
+ <div class="abs" style="right:40px;bottom:30px;font-family:Monoton;font-size:56px;color:#ff2fc0">MA NAME PEE</div>
+ <div class="grain"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// A: braid curtain sweeping across
+{let s='';const R=rnd(11);
+ for(let i=0;i<26;i++){const x=-60+i*52+R()*20;const len=500+R()*420;s+=braid(sway(x,-40-R()*60,len,Math.PI/2+0.35-R()*0.2,40+R()*30,0.7+R()*.5,R()*6,70),34+R()*10,{taper:.4})}
+ s+='<rect x="0" y="0" width="1200" height="800" fill="url(#fade)"/><defs><radialGradient id="fade" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#0b0b0e" stop-opacity=".85"/><stop offset=".7" stop-color="#0b0b0e" stop-opacity=".25"/><stop offset="1" stop-color="#0b0b0e" stop-opacity="0"/></radialGradient></defs>';
+ s+=star(1080,110,46,'#f6c94a');$('sa').innerHTML=s}
+// B: rows of text alternating solid/outline
+{let h='';const t='ALORG IS A REBEL ★ PUT IT ON GOD ★ MY BROTHERS ★ TOMORROW ★ ';for(let i=0;i<9;i++){const o=i%2;h+=`<div style="color:${o?'transparent':'#0b0b0e'};-webkit-text-stroke:${o?'3px #0b0b0e':'0'};margin-left:${-i*90}px;opacity:${o?.9:.95}">${t+t}</div>`}$('rows').innerHTML=h;
+ let s='';const R=rnd(5);for(let i=0;i<9;i++)s+=braid(sway(80+i*60,-30,380+R()*200,Math.PI/2+0.15-i*0.03,30,1,i,60),36,{});
+ s+=star(300,600,150,'#0b0b0e','stroke="#fff" stroke-width="10"');$('sb').innerHTML=s}
+// C: sparkles + stars
+{const sp=(x,y,r,c)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="${c}" stroke="#0b0b0e" stroke-width="6"/>`;
+ $('sc').innerHTML=sp(1110,130,56,'#fff')+sp(1140,250,28,'#ff2fc0')+sp(260,110,40,'#fff')+sp(1110,520,44,'#f6c94a')+star(900,690,50,'#0b0b0e')}
+document.fonts.ready.then(()=>document.body.dataset.ready=1);
+</script></body></html>

@@ -1,7 +1,7 @@
 ﻿// Skin Lab on Cloudflare Workers. The static shop is served from the assets in dist/ (wrangler.toml);
 // requests that match no file land here and run the same api/*.js handlers used before.
 // Two jobs need the "sharp" image library, which can't run on Workers: building print packages
-// (/api/production) and processing a skin photo the admin uploads (POST /api/skins). Those are passed
+// (/api/production) and processing a skin photo the admin uploads (POST /api/skins add). Those are passed
 // to the Netlify copy of the backend (IMAGE_HELPER), which shares the same Supabase storage.
 import { run } from '../api/_http.js';
 import { loadDoc, saveDoc } from '../api/_lib.js';
@@ -80,12 +80,17 @@ const routes = async (request, env, ctx) => {
     if ((m = /^\/api\/([a-z]+)\/?$/.exec(p))) {
       const name = m[1];
       if (name === 'skins' || (name === 'catalog' && url.searchParams.get('kind') === 'skins')) {
-        // POST needs sharp; the GET list reads one stored file per skin (more than the free plan's 50 per visit)
-        const r = await helper(request, env);
-        if (request.method !== 'GET' || r.status !== 200 || url.searchParams.has('f')) return r;
-        const out = new Response(r.body, r);   // Netlify swaps the handler's sharing rule for no-store: put it back
-        out.headers.set('cache-control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
-        return out;
+        // Only making a skin's pictures needs sharp (adding one, or changing how it fits): that goes to the helper.
+        // The list, publish, rename and delete run here (one index file, see api/_skins.js).
+        if (request.method === 'POST') {
+          const b = await request.clone().json().catch(() => ({}));
+          if (b.a === 'add' || (b.a === 'update' && b.fit !== undefined)) {
+            const r = await helper(request, env).catch(() => null);
+            if (r && r.status !== 503) return r;
+            return Response.json({ error: 'Skin uploads are paused: the picture helper (Netlify) is over its free usage. The shop and everything else still work' }, { status: 503 });
+          }
+        }
+        return skins({ kind: 'skins' })(request, ctx);
       }
       if (api[name]) return withFallback(api[name], env)(request, ctx);
     }
