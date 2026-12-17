@@ -37,7 +37,7 @@ function lineItems(order) {
 async function postReceipt(order, key) {
   const body = {
     type: 'receipt',
-    template: 'minimal',
+    template: 'custom',
     client: {
       name: order.name || 'Customer',
       company: '',
@@ -49,6 +49,7 @@ async function postReceipt(order, key) {
     items: lineItems(order),
     details: {
       currency: 'GHS',
+      customLayout: 'split',
       accentColor: '#FFD21F',
       notes: `Order ${order.id || ''} · paid with ${order.paid && order.paid.channel === 'mobile_money' ? 'Mobile Money' : (order.paid && order.paid.channel) || 'MoMo'} on ${new Date((order.paid && order.paid.at) || Date.now()).toLocaleDateString('en-GB')}. Thank you for shopping with Skin Lab.`,
       paymentMethod: 'Mobile Money',
@@ -70,6 +71,52 @@ async function postReceipt(order, key) {
   return { ok: false, status: 0, error: { message: (lastErr && lastErr.message) || 'xqivo unreachable' } };
 }
 
+// E.164 for Ghana numbers as the shop stores them (0XXXXXXXXX).
+export function toE164(phone) {
+  const p = String(phone || '').replace(/[^0-9+]/g, '');
+  if (!p) return '';
+  if (p.startsWith('+')) return p;
+  if (p.startsWith('233')) return '+' + p;
+  if (p.startsWith('0')) return '+233' + p.slice(1);
+  return '+' + p;
+}
+
+// POST /v1/messages: text the customer a link (1 credit per ~160 chars, refunded on carrier failure).
+// Same retry rules as every other Xqivo call: only 429/5xx, with backoff.
+async function postSms(phone, message, documentId, key) {
+  const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'sklab-sms-' + phone + '-' + Date.now() };
+  const body = { phone, message: String(message).slice(0, 640) };
+  if (documentId) body.documentId = documentId;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let res, json;
+    try {
+      res = await fetch(BASE + '/v1/messages', { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    } catch (e) { lastErr = e; await sleep(600 * Math.pow(2, attempt)); continue; }
+    if (res.status === 429 || res.status >= 500) { lastErr = new Error('xqivo sms ' + res.status); await sleep(800 * Math.pow(2, attempt)); continue; }
+    try { json = await res.json(); } catch (e) { json = null; }
+    if (!res.ok) return { ok: false, status: res.status, error: (json && json.error) || { message: 'xqivo ' + res.status } };
+    return { ok: true, data: (json && json.data) || json };
+  }
+  return { ok: false, status: 0, error: { message: (lastErr && lastErr.message) || 'xqivo sms unreachable' } };
+}
+
+// Texts the receipt to the customer. Never throws: SMS failing (no credits, bad number) must never
+// break payment processing; the receipt itself is already stored on the order.
+export async function textReceipt(order, receipt) {
+  const key = process.env.XQIVO_API_KEY || '';
+  if (!key || !order || !receipt) return { ok: false, skipped: 'not configured' };
+  const to = toE164(order.phone || (order.client && order.client.phone));
+  if (!to || to.length < 9) return { ok: false, skipped: 'no phone' };
+  const link = receipt.shareLink || '';
+  const msg = 'Skin Lab: thank you for your order ' + (order.id || '') + '. Your receipt' + (receipt.number ? ' ' + receipt.number : '') + (link ? ': ' + link : ' is on your order page.') + ' Questions? WhatsApp 0508818758';
+  const r = await postSms(to, msg, receipt.id, key);
+  order.receiptSms = r.ok
+    ? { ok: true, to, parts: r.data && r.data.parts, creditsUsed: r.data && r.data.creditsUsed, balance: r.data && r.data.balanceRemaining, at: Date.now() }
+    : { ok: false, to, status: r.status, message: (r.error && r.error.message) || 'sms failed', at: Date.now() };
+  return r;
+}
+
 // Called after an order is first marked paid. Safe to call repeatedly: the order keeps the receipt id,
 // and an order that already has one is never sent again.
 export async function sendReceipt(order) {
@@ -80,6 +127,7 @@ export async function sendReceipt(order) {
   const r = await postReceipt(order, key);
   if (r.ok && r.doc) {
     order.receipt = { id: r.doc.id, number: r.doc.number, shareLink: r.doc.shareLink || '', at: Date.now() };
+    try { await textReceipt(order, order.receipt); } catch (e) { console.error('receipt sms', e && e.message); }
   } else {
     order.receiptError = { at: Date.now(), status: r.status, message: (r.error && r.error.message) || 'xqivo error' };
   }
