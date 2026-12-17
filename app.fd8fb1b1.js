@@ -583,8 +583,6 @@ function catRow(id, title, sub, items, f) {
 function categoryStickerItems(){return D.cats.map(c=>{const p=(c.packs||[]).map(id=>PK[id]).find(x=>x&&x.items&&x.items.length),it=p&&p.items.find(x=>!isFree(x[0])&&CODE[x[0]]);return p&&it?{category:c.name||c.id,pack:p,item:it}:null;}).filter(Boolean);}
 function heroStickerCarousel(items){if(!items.length)return '';return `<section class="hero-warp" aria-label="One featured sticker from each category"><div class="hero-warp-stage" id="hero-warp-stage" tabindex="0" role="region" aria-label="Featured sticker carousel"><div class="hero-warp-ring" id="hero-warp-ring">${items.map((x,i)=>`<a class="hero-warp-card" href="#${esc(x.pack.id)}" style="--card-glow:${skinPalette([x.pack.cat])[0]};--card-deep:${skinPalette([x.pack.cat])[1]}" aria-label="${esc(x.category)}: ${esc(x.item[0])}"><span class="hero-warp-glass"></span><span class="hero-warp-top"><small>${esc(x.category)}</small><i>${String(i+1).padStart(2,'0')} / ${String(items.length).padStart(2,'0')}</i></span><span class="hero-warp-art">${spr(x.pack,x.item,170)}</span><span class="hero-warp-copy"><b>${esc(x.pack.nice||x.pack.name)}</b><small>${esc(x.pack.tag||'Laptop sticker')}</small></span></a>`).join('')}</div><div class="hero-warp-count" id="hero-warp-count">01 / ${String(items.length).padStart(2,'0')}</div><div class="hero-warp-controls"><button type="button" data-hero-step="-1" aria-label="Previous category sticker">←</button><button type="button" data-hero-step="1" aria-label="Next category sticker">→</button></div></div><p class="hero-warp-note">One sticker from every category · tap a card to shop that pack</p></section>`;}
 function wireHeroStickerCarousel(items){const stage=$('#hero-warp-stage'),ring=$('#hero-warp-ring');if(!stage||!ring||!items.length)return()=>{};const cards=[...ring.querySelectorAll('.hero-warp-card')],n=cards.length;let active=0,timer=0,visible=true,startX=null;const mod=(a,m)=>((a%m)+m)%m,draw=()=>{cards.forEach((card,i)=>{const d=mod(i-active+n/2,n)-n/2,abs=Math.abs(d),x=d*Math.min(stage.clientWidth*.68,220),z=-abs*75;card.style.transform=`translate3d(${x}px,0,${z}px) rotateY(${d*-22}deg) rotateZ(${d*1.5}deg) scale(${Math.max(.78,1-abs*.055)})`;card.style.opacity=abs>2.5?'0':'1';card.style.zIndex=String(50-Math.round(abs*5));});$('#hero-warp-count').textContent=`${String(active+1).padStart(2,'0')} / ${String(n).padStart(2,'0')} · ${items[active].category}`;},set=i=>{active=mod(i,n);draw();},stop=()=>{if(timer){clearInterval(timer);timer=0;}},start=()=>{if(!timer&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>set(active+1),3600);};const buttons=[...stage.querySelectorAll('[data-hero-step]')],handlers=buttons.map(b=>{const f=()=>{stop();set(active+Number(b.dataset.heroStep));start();};b.addEventListener('click',f);return f;}),down=e=>{startX=e.clientX;},move=e=>{if(startX===null)return;const dx=startX-e.clientX;if(Math.abs(dx)>24){stop();set(active+Math.round(dx/150));startX=e.clientX;}},up=()=>{if(startX!==null){startX=null;start();}};stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();set(active+1);}else if(e.key==='ArrowLeft'){e.preventDefault();set(active-1);}});const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)start();else stop();});io.observe(stage);draw();start();return()=>{stop();io.disconnect();stage.removeEventListener('pointerdown',down);stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);buttons.forEach((b,i)=>b.removeEventListener('click',handlers[i]));};}
-function stickerWheel(list){if(!list.length)return '';return `<section class="sticker-wheel" id="sticker-wheel" aria-label="Sticker packs to swipe through"><div class="wheel-head"><div><span class="journey-k">Sticker picks</span><h2>Find your <em>people.</em></h2><p>Slide through packs. Tap one to see what’s inside.</p></div><div class="wheel-controls"><button type="button" data-wheel="-1" aria-label="Previous sticker packs">←</button><button type="button" data-wheel="1" aria-label="Next sticker packs">→</button></div></div><div class="wheel-track" id="sticker-wheel-track">${list.map((p,i)=>`<a class="wheel-card liquid-glass" href="#${esc(p.id)}" style="--tilt:${i%2?'2deg':'-2deg'}"><div class="wheel-card-art" style="--card-bg:${esc(p.bg||'#171717')}"><img src="${sh(p.id,'sheets-sm')}" alt="${esc(p.nice)} sticker sheet" loading="lazy"></div><span class="wheel-card-meta"><small>${esc((CAT[p.cat]||{}).name||'Sticker pack')}</small><b>${esc(p.nice)}</b><i>${p.a5?`from ${CUR}${p.p5}`:`${CUR}${p.price}`}</i></span><span class="wheel-card-arrow">↗</span></a>`).join('')}</div><div class="wheel-foot"><span>${list.length} sticker packs · swipe to explore</span><a href="#explore">See every design →</a></div></section>`;}
-const skinPalette = s => ({heroes:['#ff714a','#581627'],anime:['#e98bbd','#40224f'],code:['#55d8d0','#124558'],cars:['#8db6ff','#152c58'],girly:['#ff92ba','#59273b'],street:['#ffab60','#5a2c17'],art:['#8ee3a1','#164c43']}[SKTAG[s[0]]||'art']);
 function skinWheelShowcase(list){if(!list.length)return '';return `<section class="skin-cosmos" id="skin-showcase" style="--skin-glow:#86dfca;--skin-deep:#173f45"><div class="skin-wheel-stage" id="skin-wheel-stage" tabindex="0" role="listbox" aria-label="Rotating wheel of nine featured laptop skins"><div class="skin-wheel-ring" id="skin-wheel-ring">${list.slice(0,9).map((s,i)=>{const [glow,deep]=skinPalette(s);return `<a class="skin-wheel-card" href="/design/?skin=${encodeURIComponent(s[0])}" data-title="${esc(s[1])}" aria-selected="${i===0}" aria-label="Preview ${esc(s[1])} in the laptop designer" style="--card-glow:${glow};--card-deep:${deep}"><span class="skin-wheel-face"><img src="skins/${s[0]}-s.${IX}" alt="${esc(s[1])} laptop skin" loading="lazy" draggable="false"><i class="skin-wheel-action">Try in 3D ↗</i></span></a>`;}).join('')}</div><div class="skin-wheel-label" id="skin-wheel-label">Skin Lab<br><b>nine looks</b></div><div class="skin-wheel-title" id="skin-wheel-title" aria-live="polite"></div><ol class="skin-wheel-index" id="skin-wheel-index">${list.slice(0,9).map((s,i)=>`<li><button type="button">${esc(s[1])}</button></li>`).join('')}</ol></div></section>`;}
 function wireHomeSkinWheel(){const stage=$('#skin-wheel-stage'),ring=$('#skin-wheel-ring');if(!stage||!ring)return()=>{};const cards=[...ring.querySelectorAll('.skin-wheel-card')],count=cards.length;if(!count)return()=>{};const last=Math.max(count-1,0),clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v)),lerp=(a,b,t)=>a+(b-a)*t,rad=d=>d*Math.PI/180,bowAt=(drumDeg,bow)=>-bow*(1-Math.cos(rad(drumDeg))),place=(ringDeg,drumDeg,ringR,drumR,bow,m)=>`translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`,CARD_H=.38,CARD_MAX_W=.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=.12;let turn=0,target=0,active=0,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,ref=0,settling=0,drag=null;const labelEl=$('#skin-wheel-label'),titleEl=$('#skin-wheel-title'),indexEl=$('#skin-wheel-index'),countEl=$('#skin-wheel-count'),prevBtn=$('#skin-wheel-prev'),nextBtn=$('#skin-wheel-next');const measure=()=>{const _r=stage.getBoundingClientRect();const w=stage.clientWidth||_r.width,h=stage.clientHeight||_r.height,cardW=Math.min(h*CARD_H*CARD_RATIO,w*CARD_MAX_W),cardH=cardW/CARD_RATIO,drumR=cardH*DRUM,ringR=cardH*RING_R,ringScale=count?clamp(((2*Math.PI*ringR)/count*.82)/(cardW||1),.16,1):1;return{cardW,cardH,ringR,ringScale,drumR,bow:cardH*BOW,depth:cardH*LENS,title:cardH*.124,index:cardH*.04};};let M=measure();stage.style.perspective=M.depth+'px';if(labelEl)labelEl.style.fontSize=M.title+'px';if(titleEl)titleEl.style.fontSize=M.title+'px';if(indexEl)indexEl.style.fontSize=M.index+'px';const draw=()=>{cancelAnimationFrame(ref);ref=requestAnimationFrame(draw);const gap=target-turn;if(Math.abs(gap)<.0005)turn=target;else turn+=gap*(reduced?1:EASE);const t=turn,m=clamp(t,0,1),pos=Math.max(0,t-1);ring.style.transform=`translateZ(${-m*M.drumR}px)`;cards.forEach((card,i)=>{const d=i-pos,drumDeg=d*STEP;card.style.transform=place(d*(360/count),drumDeg,M.ringR,M.drumR,M.bow,m);card.style.opacity=m>.5&&Math.abs(d)>CULL?'0':'1';card.style.zIndex=String(Math.round(100-Math.abs(d)*2));card.style.width=M.cardW+'px';card.style.height=M.cardH+'px';card.style.marginLeft=(-M.cardW/2)+'px';card.style.marginTop=(-M.cardH/2)+'px';const face=card.firstElementChild;if(face)face.style.transform=`scale(${lerp(M.ringScale,1,m)})`;});if(labelEl)labelEl.style.opacity=String(1-m);if(titleEl){titleEl.style.opacity=String(m);if(cards[active])titleEl.textContent=cards[active].dataset.title||'';}const near=clamp(Math.round(pos),0,last);if(near!==active){active=near;if(indexEl)[...indexEl.children].forEach((li,i)=>li.classList.toggle('on',i===active));if(countEl)countEl.textContent=`${String(active+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`;cards.forEach((c,i)=>c.toggleAttribute('aria-selected',i===active));}};const to=next=>{target=clamp(next,0,last+1);draw();};const onWheel=e=>{const next=target+e.deltaY/WHEEL_UNITS;if(next>0&&next<last+1)e.preventDefault();to(next);clearTimeout(settling);settling=setTimeout(()=>to(Math.round(target)),SETTLE);};stage.addEventListener('wheel',onWheel,{passive:false});const down=e=>{drag=e.clientY;stage.setPointerCapture?.(e.pointerId);},move=e=>{if(drag===null)return;to(target+(drag-e.clientY)/DRAG_UNITS);drag=e.clientY;},up=()=>{if(drag===null)return;drag=null;if(target>1)to(Math.round(target));},key=e=>{if(e.key==='ArrowDown'){e.preventDefault();to(Math.round(target)+1);}else if(e.key==='ArrowUp'){e.preventDefault();to(Math.round(target)-1);}};stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('keydown',key);const idxHook=[];if(indexEl)[...indexEl.children].forEach((li,i)=>{const b=li.firstElementChild||li,f=()=>to(i+1);b.addEventListener('click',f);idxHook.push([b,f]);});const pf=()=>to(Math.round(target)-1),nf=()=>to(Math.round(target)+1);if(prevBtn)prevBtn.addEventListener('click',pf);if(nextBtn)nextBtn.addEventListener('click',nf);const wheel=$('#sticker-wheel-track'),hook=[];if(wheel)app.querySelectorAll('[data-wheel]').forEach(b=>{const f=()=>wheel.scrollBy({left:+b.dataset.wheel*(wheel.clientWidth*.78),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});b.addEventListener('click',f);hook.push([b,f]);});const ro=new ResizeObserver(()=>{M=measure();stage.style.perspective=M.depth+'px';if(labelEl)labelEl.style.fontSize=M.title+'px';if(titleEl)titleEl.style.fontSize=M.title+'px';if(indexEl)indexEl.style.fontSize=M.index+'px';draw();});ro.observe(stage);draw();return()=>{cancelAnimationFrame(ref);clearTimeout(settling);ro.disconnect();stage.removeEventListener('wheel',onWheel);stage.removeEventListener('pointerdown',down);stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);stage.removeEventListener('keydown',key);idxHook.forEach(([b,f])=>b.removeEventListener('click',f));if(prevBtn)prevBtn.removeEventListener('click',pf);if(nextBtn)nextBtn.removeEventListener('click',nf);hook.forEach(([b,f])=>b.removeEventListener('click',f));};}
 function initWorksWheelSection(opts){
@@ -2356,6 +2354,159 @@ function mountWarpCarousel(host, opt = {}) {
   };
 }
 
+// ---------- Testimonials: 3D coverflow, live from the admin store ----------
+const TST_SECTION = items => {
+  const has = items.length > 0;
+  return `<section id="testimonialCoverflow" aria-roledescription="carousel" aria-label="What people say" class="sl-cf-section${has ? '' : ' is-empty'}">
+    <div class="sl-cf-glow" id="slCfGlow" aria-hidden="true"></div>
+    <div class="sl-cf-header">
+      <div><p class="sl-cf-kicker">Verified buyers · Accra</p><h2 class="sl-cf-title">What people say</h2></div>
+      <div class="sl-cf-controls">
+        ${has && items.length > 1 ? `<button type="button" id="slCfAutoToggle" class="sl-cf-btn" aria-label="Pause auto-slide" title="Pause auto-slide">❚❚</button><button type="button" id="slCfPrev" class="sl-cf-btn" aria-label="Previous testimonial">‹</button><button type="button" id="slCfNext" class="sl-cf-btn" aria-label="Next testimonial">›</button>` : ''}
+      </div>
+    </div>
+    ${has ? `<div id="slCfStage" tabindex="0" role="group" aria-label="Use left and right arrow keys, or drag to browse testimonials" class="sl-cf-stage"><ul id="slCfTrack" class="sl-cf-track" aria-live="polite"></ul></div>
+    <div class="sl-cf-footer"><div class="sl-cf-progress-track"><div id="slCfProgressFill" class="sl-cf-progress-fill"></div></div><div id="slCfDots" class="sl-cf-dots" role="tablist" aria-label="Testimonial pagination"></div><span id="slCfCounter" class="sl-cf-counter">01 / 01</span></div>`
+      : `<div class="sl-cf-empty"><p>No testimonials yet.</p><p class="sl-cf-empty-sub">Be the first: share how your stickers turned out.</p><a class="sl-cf-cta" href="/testimony">Write a review →</a></div>`}
+    ${has ? `<div class="sl-cf-cta-row"><a class="sl-cf-cta ghost" href="/testimony">Write a review →</a></div>` : ''}
+  </section>`;
+};
+
+function mountTstHome(){
+  const host = document.getElementById('tst-home'); if (!host) return;
+  host.innerHTML = TST_SECTION([]);                                  // empty state first: no flash of fake cards
+  fetch('/api/testimony/?a=public', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : { testimonials: [] })
+    .then(j => {
+      const items = (j && j.testimonials) || [];
+      if (!document.body.contains(host)) return;
+      if (!items.length) { host.innerHTML = TST_SECTION([]); return; }
+      host.innerHTML = TST_SECTION(items);
+      wireTstCoverflow(items);
+    })
+    .catch(() => { if (document.body.contains(host)) host.innerHTML = TST_SECTION([]); });
+}
+
+function wireTstCoverflow(items){
+  const MAX_DOTS = 5, AUTO_MS = 3800;
+  const sec = document.getElementById('testimonialCoverflow'), stage = document.getElementById('slCfStage');
+  const track = document.getElementById('slCfTrack'), glow = document.getElementById('slCfGlow');
+  const fill = document.getElementById('slCfProgressFill'), dotsWrap = document.getElementById('slCfDots');
+  const counter = document.getElementById('slCfCounter'), prevBtn = document.getElementById('slCfPrev');
+  const nextBtn = document.getElementById('slCfNext'), autoBtn = document.getElementById('slCfAutoToggle');
+  if (!sec || !stage || !track) return;
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const pad = x => String(x).padStart(2, '0');
+  let active = 0, pos = 0, target = 0, vel = 0, cardW = 340, autoPlay = true, paused = false, timer = null, drag = null;
+  const cards = [];
+  const maxIdx = () => Math.max(0, items.length - 1);
+
+  items.forEach((it, i) => {
+    const li = document.createElement('li');
+    li.className = 'sl-cf-card'; li.setAttribute('aria-roledescription', 'slide'); li.setAttribute('aria-label', (i + 1) + ' of ' + items.length);
+    const initials = esc((it.initials || (it.name || 'SL')).slice(0, 2).toUpperCase());
+    const av = it.avatarUrl
+      ? '\u003cimg src="' + esc(it.avatarUrl) + '" alt="" loading="lazy" onerror="this.parentElement.textContent=\u0027' + initials + '\u0027"\u003e'
+      : initials;
+    li.innerHTML = '<figure class="sl-cf-figure"><div class="sl-cf-orb" data-px="3" aria-hidden="true"></div>'
+      + '<div class="sl-cf-quote-mark" data-px="2" aria-hidden="true">“</div>'
+      + '<blockquote class="sl-cf-quote" data-px="1">' + esc(it.quote || '') + '</blockquote>'
+      + '<figcaption class="sl-cf-caption"><span class="sl-cf-avatar" data-px="3">' + av + '</span>'
+      + '<span class="sl-cf-who"><span class="sl-cf-name">' + esc(it.name || 'Skin Lab customer') + '</span>'
+      + '<span class="sl-cf-role">' + esc([it.role, it.when].filter(Boolean).join(' · ') || 'Verified buyer') + '</span></span>'
+      + (it.company || it.place ? '<span class="sl-cf-company">' + esc(it.company || it.place) + '</span>' : '') + '</figcaption></figure>';
+    li.addEventListener('click', () => { if (!drag && i !== active) goTo(i); });
+    track.appendChild(li); cards.push(li);
+  });
+
+  const measure = () => { cardW = clamp(stage.offsetWidth - 40, 240, 380); cards.forEach(el => { el.style.width = cardW + 'px'; el.style.marginLeft = (-cardW / 2) + 'px'; }); };
+  const renderDots = () => {
+    if (!dotsWrap) return;
+    dotsWrap.innerHTML = '';
+    const n = items.length, count = Math.min(n, MAX_DOTS);
+    let start = Math.max(0, active - Math.floor(MAX_DOTS / 2));
+    if (start + count > n) start = Math.max(0, n - count);
+    for (let k = 0; k < count; k++) {
+      const idx = start + k, on = idx === active, outL = k === 0 && start > 0, outR = k === count - 1 && start + count < n;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sl-cf-dot' + (on ? ' is-active' : '');
+      b.setAttribute('aria-label', 'Show testimonial ' + (idx + 1) + ' of ' + n); b.setAttribute('aria-current', on ? 'true' : 'false');
+      b.style.width = on ? '18px' : '6px';
+      b.style.transform = (outL || outR) ? 'scale(0.68)' : 'scale(1)';
+      b.style.opacity = (outL || outR) ? '0.55' : '';
+      b.addEventListener('click', () => goTo(idx));
+      dotsWrap.appendChild(b);
+    }
+  };
+  const updateUI = () => {
+    if (counter) counter.textContent = pad(items.length ? active + 1 : 0) + ' / ' + pad(items.length);
+    if (prevBtn) prevBtn.disabled = active <= 0;
+    if (nextBtn) nextBtn.disabled = active >= items.length - 1;
+    renderDots();
+  };
+  const goTo = idx => { active = clamp(idx, 0, maxIdx()); target = active; updateUI(); };
+  const scheduleAuto = () => {
+    clearInterval(timer);
+    if (!autoPlay || paused || items.length <= 1) return;
+    timer = setInterval(() => { if (document.hidden) return; goTo(active + 1 >= items.length ? 0 : active + 1); }, AUTO_MS);
+  };
+
+  let running = true;
+  const tick = () => {
+    if (running === false) return;
+    if (!drag) {
+      vel = (vel + (-0.14 * (pos - target))) * 0.78; pos += vel;
+      if (Math.abs(pos - target) < 0.001 && Math.abs(vel) < 0.001) { pos = target; vel = 0; }
+    }
+    const denom = Math.max(1, items.length - 1), pct = clamp((pos / denom) * 100, 0, 100);
+    if (fill) fill.style.width = pct + '%';
+    if (glow) glow.style.background = 'radial-gradient(60% 60% at ' + (20 + pct * 0.6) + '% 42%, rgba(250,204,21,.14), rgba(56,189,248,.06) 45%, transparent 72%)';
+    cards.forEach((el, i) => {
+      const d = i - pos, ad = Math.abs(d);
+      const x = Math.sign(d) * Math.min(ad, 1) * cardW * 0.62 + Math.max(0, ad - 1) * cardW * 0.3 * Math.sign(d);
+      const rotY = clamp(d, -1.4, 1.4) * -38, sc = 1 - Math.min(ad, 2) * 0.12, z = -Math.min(ad, 2) * 120;
+      const op = ad > 2.4 ? 0 : Math.max(0, 1 - ad * 0.38), blur = Math.min(ad, 2) * 1.6;
+      el.style.transform = 'translateX(' + x + 'px) translateZ(' + z + 'px) rotateY(' + rotY + 'deg) scale(' + sc + ')';
+      el.style.opacity = String(op);
+      el.style.filter = blur > 0.05 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
+      el.style.zIndex = String(100 - Math.round(ad * 10));
+      el.style.pointerEvents = op > 0.05 ? 'auto' : 'none';
+      el.setAttribute('aria-hidden', i === active ? 'false' : 'true');
+      el.querySelectorAll('[data-px]').forEach(node => { const k = +node.getAttribute('data-px'); const shift = k === 1 ? d * -26 : k === 2 ? d * -12 : d * 18; node.style.transform = 'translateX(' + shift.toFixed(1) + 'px)'; });
+    });
+    requestAnimationFrame(tick);
+  };
+
+  stage.addEventListener('pointerdown', e => { paused = true; scheduleAuto(); try { stage.setPointerCapture(e.pointerId); } catch (x) {} drag = { x: e.clientX, p: pos, t: performance.now(), v: 0 }; vel = 0; });
+  stage.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const next = drag.p - (e.clientX - drag.x) / (cardW * 0.62), now = performance.now();
+    drag.v = ((next - pos) / Math.max(1, now - drag.t)) * 1000; drag.t = now;
+    pos = clamp(next, -0.4, Math.max(0, items.length - 0.6));
+  });
+  const endDrag = () => { if (!drag) return; const fling = drag.v * 0.12; drag = null; goTo(Math.round(pos + fling)); paused = false; scheduleAuto(); };
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goTo(active + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(active - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); goTo(items.length - 1); }
+  });
+  sec.addEventListener('mouseenter', () => { paused = true; scheduleAuto(); });
+  sec.addEventListener('mouseleave', () => { paused = false; scheduleAuto(); });
+  sec.addEventListener('focusin', () => { paused = true; scheduleAuto(); });
+  sec.addEventListener('focusout', () => { paused = false; scheduleAuto(); });
+  const vis = () => { if (document.hidden) { clearInterval(timer); } else scheduleAuto(); };
+  document.addEventListener('visibilitychange', vis);
+  if (prevBtn) prevBtn.onclick = () => goTo(active - 1);
+  if (nextBtn) nextBtn.onclick = () => goTo(active + 1);
+  if (autoBtn) autoBtn.onclick = () => { autoPlay = !autoPlay; autoBtn.textContent = autoPlay ? '❚❚' : '▶'; autoBtn.setAttribute('aria-label', autoPlay ? 'Pause auto-slide' : 'Play auto-slide'); scheduleAuto(); };
+  window.addEventListener('resize', measure);
+
+  measure(); updateUI(); scheduleAuto(); requestAnimationFrame(tick);
+}
+
 let HOME_SKIN_IDS=[],HOME_SKIN_AUTOMATIC=true;
 function vHome() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
@@ -2375,7 +2526,7 @@ function vHome() {
       <span class="price-pill">STICKERS FROM GH₵3</span>
     </div>
   </section>
-     ${stickerWheel(wheelPacks)}<section class="skin-intro" aria-label="Skin Lab featured skins"><div class="skin-wheel-head"><span class="journey-k">Skin Lab · 9 featured skins</span><h2>Find your next<br><em>laptop look.</em></h2><p>Turn the wheel like a dial. The first notch opens it into a drum; tap any skin to try it on your exact laptop in 3D.</p><a class="intro-search" href="#search">Search the shop →</a></div></section>${myOrders()}${lastOrder()}
+     <div id="tst-home"></div>${myOrders()}${lastOrder()}
     <section class="gal" id="explore" aria-label="All products">
       <div id="fbar-s" aria-hidden="true"></div><div class="fbar" id="fbar"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Search the shop</span>
         <input id="g-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search anything… e.g. a skin for my MacBook, I’m a tech guy"><button type="button" class="fx" id="g-x" hidden aria-label="Clear search">×</button></label>
@@ -2393,11 +2544,9 @@ function vHome() {
       <a class="b3 b3-k" href="/design/?upload=1">Create Your Own Skin</a></div>
       <div class="own-art" aria-hidden="true"><span class="lid lid0"><img src="skins/ph-gojo-s.${IX}" alt="" loading="lazy"><i class="cam"></i></span></div></section>
     ${reviewsBlock()}${footer}`;
-  try{
-    const _getAdminSkins=()=>WHEEL.map(([id,title,cat])=>({id,title,category:cat,image:(SKIN[id]&&SKIN[id][5])||('skins/'+id+'-s.'+IX),slug:id}));
-    const _w=initWorksWheelSection({getAdminSkins:_getAdminSkins,onOpenSkin3D:it=>{if(it&&it.slug)location.href='/design/?skin='+encodeURIComponent(it.slug);},onBrowseAll:()=>{setF('skins');const t=document.getElementById('explore');if(t)t.scrollIntoView({behavior:'smooth'});},setGlassTilesPalette:p=>{if(window.__TilePalette)window.__TilePalette(p);},mountAfterEl:app.querySelector('.skin-intro')||app,});
-    worksCleanup=_w&&_w.dispose;
-  }catch(e){console.error('works',e);}
+  // testimonials: live from the admin store (/api/testimony ?a=public). If there are no approved
+  // stories yet, the section renders the empty state with the review button (no fake entries).
+  mountTstHome();
     const MAINS = ['all', 'stick', 'skins', 'art'];
   const SUBS = {
     stick: [['packs', 'Sticker packs'], ['singles', 'Single stickers'], ...cats.filter(c => c.packs.some(id => PK[id])).map(c => [c.id, c.name])],
@@ -3108,6 +3257,62 @@ function searchWords(q) { const words = q.toLowerCase().replace(/[^\p{L}\p{N}+#\
   return IDX().map(r => { let s = 0; for (const w of words) { const i = r.text.indexOf(w); if (i < 0) return null; s += i === 0 ? 4 : r.text[i - 1] === ' ' ? 3 : 1; } return { r, s: s + (POP.has(r.k) ? 1 : 0) }; })
     .filter(Boolean).sort((a, b) => b.s - a.s).map(x => itemOf(x.r.k)).filter(Boolean); }
 let SF = { type: '', cat: '', max: 0, size: '', newOnly: false, sort: 'best' };
+function vTestimony(){
+  const saved = store.get('sl-tst', {}) || {};
+  app.innerHTML = `<section class="sec tst-page" style="padding-top:14px">
+    <div class="crumb"><a href="/">Home</a> / <span>Testimonials</span></div>
+    <div class="tst-hero"><span class="journey-k">Share your story</span><h1>Tell us how it <em>stuck.</em></h1>
+      <p>Your words help the next student or creator find their look. Stories are read by us first, then approved to appear on the shop.</p></div>
+    <div class="tst-page-grid">
+      <form class="tst-form" id="tf" novalidate>
+        <label class="fl"><span>Your story <i>· required</i></span><textarea id="tq" rows="5" maxlength="900" placeholder="What did you order, and what was it like? The stickers, the print quality, the delivery…"></textarea><small class="lbl" id="tq-n">0 / 900</small></label>
+        <label class="fl"><span>Name <i>· required</i></span><input id="tn" maxlength="60" placeholder="The name to show on your story" value="${esc(saved.name || '')}"></label>
+        <div class="fl-row">
+          <label class="fl"><span>What you do <i>· optional</i></span><input id="tr" maxlength="60" placeholder="e.g. Student, Teacher, Designer, Worker" value="${esc(saved.role || '')}"></label>
+          <label class="fl"><span>School or workplace <i>· optional</i></span><input id="tc" maxlength="60" placeholder="e.g. KNUST, my office, freelance" value="${esc(saved.company || '')}"></label>
+        </div>
+        <div class="fl-row">
+          <label class="fl"><span>City or country <i>· optional</i></span><input id="tp" maxlength="80" placeholder="e.g. Accra, Kumasi, Tema" value="${esc(saved.place || '')}"></label>
+          <label class="fl"><span>When did you order <i>· optional</i></span><input id="tw" maxlength="40" placeholder="e.g. March 2026" value="${esc(saved.when || '')}"></label>
+        </div>
+        <label class="fl"><span>Link to your social <i>· optional</i></span><input id="tl" maxlength="300" placeholder="https://instagram.com/yourname (or TikTok, X, LinkedIn)"><small class="lbl">Add a link to your Instagram, TikTok or LinkedIn if you would like the shop to tag you.</small></label>
+        <label class="ck"><input type="checkbox" id="tok"><span>I am happy for Skin Lab to show this story with my name and these details on the shop.</span></label>
+        <button type="submit" class="tst-submit">Continue &amp; pay</button>
+        <p class="lbl tst-note">Publishing a story is a small paid service (GH₵10) so we can keep reviews real. Payment opens on the next step; then we review it before it appears.</p>
+        <p class="err" id="terr" role="alert"></p>
+      </form>
+      <aside class="tst-side">
+        <h3>What makes a good story</h3>
+        <ul><li>What you ordered and how it looked in person</li><li>How the print and the stickers held up</li><li>How delivery or pickup went</li><li>One honest line to the next customer</li></ul>
+        <a class="b3" href="/#testimonials">See what others said →</a>
+      </aside>
+    </div></section>`;
+  const q = $('#tq'), n = $('#tn'), err = $('#terr');
+  q.oninput = () => { const e = $('#tq-n'); if (e) e.textContent = q.value.length + ' / 900'; };
+  $('#tf').onsubmit = async e => {
+    e.preventDefault(); err.textContent = '';
+    const quote = q.value.trim(), name = n.value.trim();
+    if (quote.length < 12) { err.textContent = 'Tell us a little more — at least 12 characters.'; q.focus(); return; }
+    if (!name) { err.textContent = 'Please add your name.'; n.focus(); return; }
+    if (!$('#tok').checked) { err.textContent = 'Please tick the box so we can show your story.'; return; }
+    const links = [$('#tl').value.trim()].filter(Boolean);
+    store.set('sl-tst', { name, role: $('#tr').value.trim(), company: $('#tc').value.trim(), place: $('#tp').value.trim(), when: $('#tw').value.trim() });
+    const btn = $('#tf .tst-submit'); btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/testimony/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote, name, role: $('#tr').value.trim(), company: $('#tc').value.trim(), place: $('#tp').value.trim(), when: $('#tw').value.trim(), links }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Could not send your story');
+      vTestimonyDone(j.id);
+    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Continue & pay'; }
+  };
+}
+function vTestimonyDone(id){
+  app.innerHTML = `<section class="sec tst-page" style="padding-top:14px"><div class="crumb"><a href="/">Home</a> / <span>Thank you</span></div>
+    <div class="tst-hero"><span class="journey-k">Story received</span><h1>We got it. <em>Thank you.</em></h1>
+      <p>Your story is queued for review. We read every one and, once approved, it will appear on the shop. Reference <b>${esc(id)}</b>.</p>
+      <p class="lbl">Questions about the fee or your story? Message us on WhatsApp.</p>
+      <div class="tst-done-acts"><a class="b3 b3-k" href="/">Back to the shop</a><a class="b3" href="/#testimonials">See other stories</a></div></div></section>`;
+}
 function vSearch(q0) {
   const recent = store.get('sl-recent', []) || [];
   app.innerHTML = `<section class="sec" style="padding-top:14px"><div class="crumb"><a href="#">Shop</a> / <span>Search</span></div>
@@ -3406,7 +3611,7 @@ new MutationObserver(ms => ms.forEach(m => { if (m.attributeName === 'hidden' &&
 function navOn(r) { const k = !r ? 'home' : r === 'inspo' || r === 'mine' ? 'inspo' : r === 'contact' || r === 'help' || r.startsWith('help-') ? 'contact' : r === 'account' || r === 'saved' || r.startsWith('saved=') ? '' : r === 'stickers' || r.startsWith('stickers=') ? 'pick' : 'shop';
   ['home', 'shop', 'pick', 'inspo', 'contact'].forEach(x => { const e = $('#nv-' + x); if (e) { e.classList.toggle('on', x === k); e.toggleAttribute('aria-current', x === k); } }); }
 let cartAt = 0;   // a late re-render (live stickers loading) must not close a cart that was just opened
-function finishRoute(r) { scrollTo(0, 0); ['home', 'design', 'inspo'].forEach(k => { $('#t-' + k).classList.toggle('on', k === 'home'); $('#nv-' + k).classList.toggle('on', k === 'home'); }); updBar(); savedBadge(); document.documentElement.classList.remove('nh'); navOn(route()); }
+function finishRoute(r) { scrollTo(0, 0); ['home', 'design', 'shop', 'inspo', 'pick'].forEach(k => { const a = $('#t-' + k); if (a) a.classList.toggle('on', k === 'home'); const b = $('#nv-' + k); if (b) b.classList.toggle('on', k === 'home'); }); try { updBar(); } catch (e) {} try { savedBadge(); } catch (e) {} document.documentElement.classList.remove('nh'); try { navOn(route()); } catch (e) {} }
 function render() {
   if(glassCleanup){glassCleanup();glassCleanup=null;}
   if(heroStickerCleanup){heroStickerCleanup();heroStickerCleanup=null;}
@@ -3424,6 +3629,8 @@ function render() {
   if (r.startsWith('decal-') && DEC[r.slice(6)]) { store.set('sl-home', 'dc'); vHome(); finishRoute(''); setTimeout(() => decalSheet(r.slice(6)), 30); return; }
   if (r.startsWith('skin-') && SKIN[r.slice(5)]) { vHome(); finishRoute(''); setTimeout(() => skinSheet(r.slice(5)), 30); return; }
   const onShop = /^\/shop(\/|$)/.test(location.pathname);
+  const onTst = /^\/testimony(\/|$)/.test(location.pathname);
+  if (onTst) { vTestimony(); return finishRoute(''); }
   if (r === 'cart') { history.replaceState(null, '', location.pathname); cartAt = Date.now(); onShop ? vSearch() : vHome(); setTimeout(openCart, 50); } else if (r === 'inspo') vInspo(); else if (r === 'mine') vMine(); else if (r === 'categories') vCats(); else if (r.startsWith('order-')) vOrder(r); else if (r.startsWith('v-')) vView(r.slice(2)); else if (r.startsWith('o-')) vSealed(r.slice(2).split('.')[0]); else if (r.startsWith('unlock-')) vUnlock(r.slice(7)); else if (r === 'unlocked') vUnlock(store.get('sl-owner', '')); else if (CAT[r]) vCat(CAT[r]); else if (PK[r]) vPack(PK[r]); else if (onShop) vSearch(); else vHome();
   scrollTo(0, 0);
   const onShop2 = /^\/shop(\/|$)/.test(location.pathname);
