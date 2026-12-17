@@ -4,8 +4,8 @@
 // GET  ?a=all     -> every testimonial incl. pending (owner)
 // POST {quote,name,role,company,links,...} -> queue a new one (pending)
 // POST {a:'approve'|'reject'|'hide'|'show'|'delete', id} -> owner moderation
-import { json, limited, rid, saveDoc, loadDoc, loadDocs, del, role, adminName } from './_lib.js';
-import { list } from './_blob.js';
+import { json, limited, rid, saveDoc, loadDoc, loadDocs, role, adminName } from './_lib.js';
+import { list, del } from './_blob.js';
 
 const str = (s, n) => String(s ?? '').trim().slice(0, n);
 const cleanUrl = u => { const s = str(u, 300); return /^https?:\/\//i.test(s) ? s.replace(/[<>"]/g, '') : ''; };

@@ -4,6 +4,7 @@
 // (/api/production) and processing a skin photo the admin uploads (POST /api/skins). Those are passed
 // to the Netlify copy of the backend (IMAGE_HELPER), which shares the same Supabase storage.
 import { run } from '../api/_http.js';
+import { loadDoc, saveDoc } from '../api/_lib.js';
 import admin from '../api/admin.js';
 import art from '../api/art.js';
 import catalog from '../api/catalog.js';
@@ -112,18 +113,20 @@ async function skinFile(request, env, ctx, f) {
 
 // Auto-deploy: if GitHub main has a commit that isn't live yet, start a Cloudflare build through the
 // deploy hook (secret DEPLOY_HOOK). The live commit is dist/version.txt, written by the build script.
-// A started build is remembered for 10 minutes so a slow build isn't started twice.
+// Attempts are recorded in storage (settings/autodeploy): one try per 20 minutes for the same commit,
+// at most 3 tries, so a commit whose build fails doesn't burn build minutes; a new commit starts fresh.
 async function autoDeploy(env) {
   if (!env.DEPLOY_HOOK) return;
   const live = (await (await env.ASSETS.fetch('https://assets.local/version.txt')).text()).trim();
   const refs = await (await fetch('https://github.com/edstudios73-svg/Skin-labs.git/info/refs?service=git-upload-pack', { headers: { 'user-agent': 'skin-labs-autodeploy' } })).text();
   const m = /([0-9a-f]{40}) refs\/heads\/main\b/.exec(refs); if (!m) return;
   const head = m[1]; if (head === live) return;
-  const cache = caches.default, mark = new Request('https://autodeploy.local/started/' + head);
-  if (await cache.match(mark)) return;
+  const last = (await loadDoc('settings/autodeploy').catch(() => null)) || {};
+  const tries = last.head === head ? (last.tries || 0) : 0;
+  if (tries >= 3 || (last.head === head && Date.now() - (last.at || 0) < 20 * 60e3)) return;
+  await saveDoc('settings/autodeploy', { head, at: Date.now(), tries: tries + 1 });
   const r = await fetch(`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/${env.DEPLOY_HOOK}`, { method: 'POST' });
-  console.log('auto-deploy', head.slice(0, 7), 'live', live.slice(0, 7), 'hook', r.status);
-  if (r.ok) await cache.put(mark, new Response('1', { headers: { 'cache-control': 'max-age=600' } }));
+  console.log('auto-deploy', head.slice(0, 7), 'live', live.slice(0, 7), 'try', tries + 1, 'hook', r.status);
 }
 
 export default {
