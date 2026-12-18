@@ -68,12 +68,6 @@ export default async function handler(req, res) {
     }
     await saveDoc(dir, doc); return json(res, 200, { ok: true, doc });
   }
-  const id = String(b.id || ''); if (!/^SL-[2-9A-Z]{5}$/.test(id)) return json(res, 400, { error: 'Bad order id' });
-  if (b.a === 'delete') {
-    if (who !== 'owner') return json(res, 403, { error: 'Only the owner can delete orders' });
-    const { blobs } = await list({ prefix: `orders/${id}-` }); if (!blobs.length) return json(res, 404, { error: 'No such order' });
-    await del(blobs.map(x => x.url)); return json(res, 200, { ok: true, removed: blobs.length });
-  }
   if (b.a === 'dm-direct') {   // message any customer (order optional) and log it
     const msg = String(b.message || '').trim().slice(0, 640);
     if (!msg) return json(res, 400, { error: 'Write a message first' });
@@ -84,6 +78,12 @@ export default async function handler(req, res) {
     try { await saveDoc('messages/' + rec.id, rec); } catch (e) {}
     if (ord && ord.history) { ord.history.push({ s: 'dm', at: rec.at, by: by, ok: rec.ok, msg: msg.slice(0, 120) }); try { const fo2 = await findOrder(oid); if (fo2) await saveOrder(fo2.dir, ord); } catch (e) {} }
     return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, to: r.data && r.data.to, parts: r.data && r.data.parts } : { error: rec.err || 'SMS failed' });
+  }
+  const id = String(b.id || ''); if (!/^SL-[2-9A-Z]{5}$/.test(id)) return json(res, 400, { error: 'Bad order id' });
+  if (b.a === 'delete') {
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owner can delete orders' });
+    const { blobs } = await list({ prefix: `orders/${id}-` }); if (!blobs.length) return json(res, 404, { error: 'No such order' });
+    await del(blobs.map(x => x.url)); return json(res, 200, { ok: true, removed: blobs.length });
   }
   const f = await findOrder(id); if (!f) return json(res, 404, { error: 'No such order' });
   const o = f.order; o.history ||= [];
