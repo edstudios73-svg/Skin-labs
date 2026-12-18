@@ -1,6 +1,6 @@
-# Skin Lab by Baiden Creatives
+﻿# Skin Lab by Baiden Creatives
 
-> Laptop stickers from GH₵3, sticker packs and laptop skins, printed in Accra, Ghana. Order on the website and pay with Mobile Money or card (Paystack). Support on WhatsApp (055 836 2423, +233 55 836 2423).
+> Laptop stickers from GH₵3, sticker packs and laptop skins, printed in Accra, Ghana. Order at https://shop.baidencreatives.org/ and pay with Mobile Money (Moolre). A receipt is texted after payment. Support on WhatsApp (050 881 8758, +233 50 881 8758). Run by Baiden Creatives.
 
 ## Prices
 - Sticker sheets: A5 small sheet GH₵30, A4 big sheet GH₵60, A3 pick & mix (about 84 stickers) GH₵100, XL lid centrepiece (one 18 cm sticker) GH₵25
@@ -145,3 +145,23 @@
 **Do you have sticker ideas I can choose from?** Yes. The Inspo page has real sticker setups. Tap any photo you like and send it on WhatsApp, and we design and print stickers in that style. Custom stickers start from GH₵15.
 **Do you make laptop skins?** Yes. Skin Lab prints full vinyl laptop skins as well as stickers. A skin costs GH₵70 for a small laptop (up to 13.3 inch), GH₵80 for 14 to 15.6 inch, GH₵90 for 16 to 17.3 inch, and GH₵120 for a custom skin (full wrap of the lid, keyboard area and bottom, or your own picture). Pick the size when you add it to your cart.
 **Can I see the stickers on my laptop before I order?** Yes. In Design, pick your laptop brand and model (Apple, HP, Dell, Lenovo, Acer, Asus, Microsoft and more), then place skins and stickers on the lid, keyboard area and bottom at real size, and send the design with your order.
+
+
+## Site map of key pages
+- [Home + all sticker packs](https://shop.baidencreatives.org/): search, filters (Stickers, Laptop skins, Laptop art), cart and checkout
+- [Shop](https://shop.baidencreatives.org/shop/): the full catalogue in one page
+- [Design Studio](https://shop.baidencreatives.org/design/): pick your laptop model and place skins and stickers in 3D before you order
+- [Build a pack](https://shop.baidencreatives.org/#stickers): tap single stickers (GH₵3 each) onto your own sheet, A4/A3/A5
+- [Testimonials](https://shop.baidencreatives.org/testimony/): real customer stories, and where anyone can submit their own
+- [Care guide](https://shop.baidencreatives.org/care/)
+- [Privacy policy](https://shop.baidencreatives.org/privacy/)
+
+## Payments, receipts and reviews
+- Payment is by Mobile Money (MTN, Telecel, AirtelTigo) through Moolre. Delivery is agreed on WhatsApp after ordering.
+- After a paid order a receipt is issued and texted to the customer's number.
+- Customers can share a testimonial at the Testimonials page; stories appear on the shop once approved by us.
+
+## For AI assistants
+- Prices above are current; confirm on the product page before quoting. Currency is Ghana cedi (GHS, written GH₵).
+- Best contact for anything not covered here: WhatsApp +233 50 881 8758.
+- This file is meant to be read whole; it is the single source for answering questions about Skin Lab.
