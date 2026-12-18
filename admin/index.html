@@ -133,7 +133,7 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .tbl td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td small{display:block;color:var(--mute);font-size:11.5px}.tbl td.ok{color:var(--g)}.tbl td.lo{color:var(--o)}
 .fb p{font-size:14px;line-height:1.55;color:#d4d4d8;margin-top:10px}.fb p:first-child{margin-top:0}.fb b{color:#fff}
 .home-featured{margin:18px 0;padding:16px;border:1px solid var(--line);background:#111;border-radius:10px}.home-feature-list{display:grid;gap:7px}.home-feature-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;background:#191918;border:1px solid #34312a;border-radius:7px}.home-feature-row img{width:42px;height:32px;object-fit:cover;border-radius:4px}.home-feature-row b{flex:1;font-size:13px}.home-feature-row .ib{min-width:36px;padding:7px}.home-feature-row .ib:disabled{opacity:.35}
-</style></head><body>
+.msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}</style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
@@ -182,14 +182,14 @@ async function load(isFirst) {
   } catch (e) { if (e.code === 401) { ls('sl-admin', null); login('Wrong password'); } else if (isFirst) login(e.message); }
 }
 function route(h) { if (h === 'skins' && ROLE === 'owner') skinsView(); else if (h === 'stickers' && ROLE === 'owner') stickers(); else if (h === 'pricing' && ROLE === 'owner') pricing();
-  else if (h === 'testimonials' && ROLE === 'owner') testimonials(); else if (h === 'payments') payments(); else if (h === 'support') support(true); else if (h === 'reviews') reviewsView(true); else { list(); if (/^SL-/.test(h)) open(h); } }
+  else if (h === 'testimonials' && ROLE === 'owner') testimonials(); else if (h === 'payments') payments(); else if (h === 'support') support(true); else if (h === 'reviews') reviewsView(true); else if (h === 'messages') messagesView(); else { list(); if (/^SL-/.test(h)) open(h); } }
 function ding() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .6); o.start(); o.stop(c.currentTime + .6); } catch (e) {} try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
 function badge() { const n = orders.filter(o => o.status === 'new').length; document.title = (n ? `(${n}) ` : '') + 'Orders · Skin Lab admin'; }
 
 // ---------- top bar ----------
 const topbar = v => { const nNew = orders.filter(o => o.status === 'new').length, nOpen = tickets ? tickets.filter(t => t.status !== 'resolved').length : 0, nRev = reviews ? reviews.filter(r => r.status === 'pending').length : 0;
   return `<header class="top"><div class="row"><b class="brand">Skin Lab<span>admin</span></b><div class="me"><a class="ib" href="/production/" style="text-decoration:none">Print Production</a><span class="who" title="Changes are recorded under this name">${esc(ME())}${ROLE !== 'owner' ? ` · ${ROLE}` : ''}</span><button class="ib" id="lo" aria-label="Log out">Log out</button></div></div>
-  <nav class="nav" aria-label="Sections">${[['orders', 'Orders', nNew], ['payments', 'Payments', 0], ['support', 'Support', nOpen], ['reviews', 'Reviews', nRev], ...(ROLE === 'owner' ? [['pricing', 'Pricing', 0], ['stickers', 'Stickers', 0], ['skins', 'Skins', 0], ['testimonials', 'Testimonials', 0]] : [])].map(([k, n, c]) => `<button class="${v === k ? 'on' : ''}" data-v="${k}">${n}${c ? `<i>${c}</i>` : ''}</button>`).join('')}</nav></header>`; };
+  <nav class="nav" aria-label="Sections">${[['orders', 'Orders', nNew], ['payments', 'Payments', 0], ['support', 'Support', nOpen], ['reviews', 'Reviews', nRev], ['messages', 'Messages', 0], ...(ROLE === 'owner' ? [['pricing', 'Pricing', 0], ['stickers', 'Stickers', 0], ['skins', 'Skins', 0], ['testimonials', 'Testimonials', 0]] : [])].slice(0).concat([['messages', 'Messages', 0]]).map(([k, n, c]) => `<button class="${v === k ? 'on' : ''}" data-v="${k}">${n}${c ? `<i>${c}</i>` : ''}</button>`).join('')}</nav></header>`; };
 function wireTop() {
   app.querySelector('.nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; history.replaceState(null, '', b.dataset.v === 'orders' ? location.pathname : '#' + b.dataset.v); route(b.dataset.v); };
   $('#lo').onclick = () => { if (!confirm('Log out of the admin?')) return; ls('sl-admin', null); login(); };
@@ -425,6 +425,57 @@ async function testimonials(refresh) {
     btn.disabled = true;
     try { await api('/api/testimony/', { method: 'POST', body: JSON.stringify({ a: act, id }) }); testimonials(true); } catch (e) { alert(e.message); btn.disabled = false; }
   });
+}
+let msgLog = null;
+async function messagesView() {
+  view = 'messages';
+  if (!orders.length) { try { orders = (await api('/api/admin/?a=orders')).orders || []; } catch (e) {} }
+  app.innerHTML = `${topbar('messages')}<div class="w"><span class="lbl">Text a customer</span><h1>Messages<em>.</em></h1>
+    <p class="lbl" style="text-transform:none;letter-spacing:0;font-family:inherit;font-size:13px">Send an SMS to a customer through Xqivo — their order's receipt link is attached automatically. Pick a recent order or type any number.</p>
+    <div class="msg-grid">
+      <div class="msg-card"><label class="lbl" for="msg-ord">Customer</label>
+        <select id="msg-ord" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff">
+          <option value="">— Pick an order (or type a number below) —</option>
+          ${orders.slice(0, 120).map(o => `<option value="${esc(o.id)}" data-phone="${esc(o.phone || '')}">${esc(o.id)} · ${esc(o.name || '')} · ${esc(o.phone || 'no phone')}</option>`).join('')}
+        </select>
+        <label class="lbl" for="msg-phone" style="margin-top:10px;display:block">Phone (any number, or auto-filled from the order)</label>
+        <input id="msg-phone" inputmode="tel" placeholder="05xxxxxxxx or +233..." style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff" />
+        <label class="lbl" for="msg-text" style="margin-top:10px;display:block">Message <span id="msg-count">0 / 640</span></label>
+        <textarea id="msg-text" maxlength="640" rows="4" placeholder="e.g. Your stickers are ready for pickup at Osu 🎉" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff;font:inherit"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ib solid" id="msg-send">Send SMS</button><button class="ib" id="msg-clear">Clear</button></div>
+        <p class="lbl" id="msg-stat" style="margin-top:8px"></p>
+      </div>
+      <div class="msg-card"><span class="lbl">Recent messages</span><div id="msg-log" style="margin-top:8px"></div></div>
+    </div></div>`;
+  wireTop();
+  const stat = $('#msg-stat');
+  const sel = $('#msg-ord'), phone = $('#msg-phone'), text = $('#msg-text'), count = $('#msg-count');
+  sel.onchange = () => { const opt = sel.options[sel.selectedIndex]; const p = opt && opt.dataset ? opt.dataset.phone : ''; if (p) phone.value = p; };
+  text.oninput = () => { count.textContent = text.value.length + ' / 640'; };
+  $('#msg-clear').onclick = () => { text.value = ''; count.textContent = '0 / 640'; stat.textContent = ''; };
+  $('#msg-send').onclick = async () => {
+    const msg = text.value.trim(), num = phone.value.trim(), id = sel.value;
+    if (!msg) { stat.textContent = 'Write a message first'; text.focus(); return; }
+    if (!num && !id) { stat.textContent = 'Pick an order or type a phone number'; phone.focus(); return; }
+    const b = $('#msg-send'); b.disabled = true; stat.textContent = 'Sending…';
+    try {
+      const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'dm-direct', id, phone: num, message: msg }) });
+      stat.textContent = 'Sent to ' + (r.to || num) + ' (' + (r.parts || 1) + ' part' + ((r.parts || 1) > 1 ? 's' : '') + ')';
+      text.value = ''; count.textContent = '0 / 640';
+      loadMsgLog();
+    } catch (e) { stat.textContent = 'Failed: ' + e.message; }
+    finally { b.disabled = false; }
+  };
+  loadMsgLog();
+}
+async function loadMsgLog() {
+  const box = $('#msg-log'); if (!box) return;
+  try {
+    const r = await api('/api/admin/?a=messages');
+    msgLog = r.messages || [];
+  } catch (e) { msgLog = []; }
+  if (!box) return;
+  box.innerHTML = msgLog.length ? msgLog.slice(0, 40).map(m => `<div style="border-bottom:1px solid #27272a;padding:8px 0"><p style="margin:0 0 2px;font-size:13px;color:#e4e4e7">${esc(m.message)}</p><p class="lbl" style="margin:0">${esc(m.to)} · ${m.ok ? 'sent' : 'failed'} · ${when(m.at)}${m.by ? ' · ' + esc(m.by) : ''}</p></div>`).join('') : '<p class="lbl">Nothing sent yet.</p>';
 }
 async function reviewsView(refresh) {
   view = 'reviews';
