@@ -74,6 +74,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .addto{display:flex;align-items:center;justify-content:space-between}
 .tray{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,64px);grid-auto-columns:64px;gap:6px;overflow-x:auto;scrollbar-width:none}.tray::-webkit-scrollbar{display:none}
 .tile{background:rgba(255,255,255,.05);display:grid;place-items:center;position:relative;height:64px}.tile .c{position:absolute;left:2px;bottom:1px;font-family:var(--mono);font-size:7.5px;color:#aaa}
+.skincat{position:sticky;top:58px;z-index:8;background:#000;transition:transform .2s ease,opacity .2s ease}.skincat.hide{transform:translateY(-130%);opacity:0;pointer-events:none}
+.skincat{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.skincat select{flex:1;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px}
+.skexpand{width:38px;height:38px;flex-shrink:0;border:1px solid #333;background:#111;color:#fff;border-radius:8px;font-size:16px;cursor:pointer}
+.skins.full{position:fixed;inset:58px 0 0;z-index:240;background:#060606;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-columns:auto;overflow-y:auto;padding:56px 12px 120px;gap:10px;align-content:start}
+.skins.full .skx{position:fixed;top:calc(58px + 8px);right:12px;z-index:242;width:38px;height:38px;border-radius:999px;border:1px solid #444;background:#111;color:#fff;font-size:15px;cursor:pointer;display:grid;place-items:center}
 .skins{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:92px;gap:8px;overflow-x:auto;scrollbar-width:none}.skins::-webkit-scrollbar{display:none}
 .sk{display:grid;gap:5px;text-align:left}.sk span:first-child{aspect-ratio:3/2;background:#111 center/cover;border:1px solid var(--line)}.sk.on span:first-child{outline:1px solid #fff;outline-offset:2px}.sk .lbl{font-size:8.5px;letter-spacing:.06em}
 .cols{display:flex;gap:12px;flex-wrap:wrap}.cols button{display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--mute)}.cols i{width:38px;height:38px;border-radius:50%;display:block}.cols .on i{outline:1px solid #fff;outline-offset:3px}.cols .on{color:#fff}
@@ -118,7 +124,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .md{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94)}.md button{height:34px;padding:0 13px;font-size:12.5px;color:#555;font-weight:500}.md button.on{background:#111;color:#fff}
 .shots{display:flex;gap:8px;margin:12px 0 4px;align-items:center;overflow-x:auto;scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots button{flex:none;width:76px;height:58px;background:#fff;display:grid;place-items:center;opacity:.6}.shots button.on{opacity:1;outline:1px solid #fff;outline-offset:2px}.shots img{max-width:88%;max-height:88%}.shots .lbl{margin-left:6px;white-space:nowrap}
 .row .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.texbox{position:fixed;inset:0;z-index:262;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:12px;backdrop-filter:blur(5px)}.texbox[hidden]{display:none}
+.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.texb-bottom{position:absolute;right:10px;bottom:10px;z-index:5;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:#111;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.16);box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer}
+.texb-bottom:active{transform:scale(.95)}
+.texbox{position:fixed;inset:0;z-index:262;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:12px;backdrop-filter:blur(5px)}.texbox[hidden]{display:none}
 .texcard{width:min(520px,100%);max-height:75dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);border-radius:16px;padding:16px;display:grid;gap:10px}
 .texhead{display:flex;align-items:center;justify-content:space-between}
 .texrow{display:flex;align-items:center;gap:10px;border:1px solid #27272a;border-radius:12px;padding:8px;background:#111113}
@@ -217,7 +225,12 @@ body.cmping #pane,body.cmping #surf{opacity:.45}
 .seg#tab button{font-size:13px}
 .row .ic.lp{width:88px;height:62px}.row .ic.lp img{background:transparent;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 .res .row{grid-template-columns:88px 1fr auto!important;gap:16px!important;padding:10px 0!important}
-@media(max-width:999px){body.is-design{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}.studio-return{display:none!important}.acts #cart{display:none!important}.studio-dock{display:flex!important;position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:250}.studio-dock #dock-count{font:600 10px var(--mono);letter-spacing:.04em;color:#d4d0c4}.topjump{bottom:calc(138px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:999px){body.is-design{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}.studio-return{display:none!important}.acts #cart{display:none!important}.studio-dock{display:flex!important;position:fixed;right:12px;left:auto!important;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:250}
+.dock-pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;color:#fff;background:rgba(24,24,27,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;transition:transform .12s ease}
+.dock-pill:active{transform:scale(.95)}
+.dock-pill b{font-weight:600;color:#e4e4e7}
+.dsec:last-of-type{padding-bottom:96px}
+.studio-dock{display:flex!important;position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:250}.studio-dock #dock-count{font:600 10px var(--mono);letter-spacing:.04em;color:#d4d0c4}.topjump{bottom:calc(138px + env(safe-area-inset-bottom,0px))}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/vendor/three/three.module.min.js"><link rel="modulepreload" href="/vendor/three/OrbitControls.js">
@@ -270,11 +283,17 @@ const LAPS = CAT_.l.map((l, i) => ({ i, brand: l[0], name: l[1], scr: l[2], w: l
 let PHOTOS = new Set(); fetch('/laptops-photo/index.json').then(r => r.ok ? r.json() : []).then(a => { PHOTOS = new Set(a); }).catch(() => {});
 const lapPic = l => PHOTOS.has(l.key) ? `/laptops-photo/${l.key}.webp` : `/laptops-r/${l.key}.webp`;
 const PHOTO = [['ph-black-king-2', 'Black King'], ['ph-warrior-angel', 'Warrior Angel'], ['ph-rose-gold-marble', 'Rose gold marble'], ['ph-silver-butterflies', 'Silver butterflies'], ['ph-blue-neon-shards', 'Blue neon shards'], ['ph-galaxy', 'Blue galaxy'], ['ph-gojo', 'Satoru Gojo'], ['ph-jinx', 'Jinx'], ['ph-tanjiro', 'Demon Slayer'], ['ph-graffiti', 'Red graffiti'], ['ph-starry', 'Starry Night'], ['ph-boondocks', 'Boondocks'], ['ph-joker', 'Joker'], ['ph-marvel', 'Marvel comics'], ['ph-girlpower', 'Girl power'], ['ph-pink', 'Pink waves'], ['ph-rose', 'Rose waves'], ['ph-avengers', 'Avengers'], ['ph-bvs', 'Batman v Superman'], ['ph-spidey-collage', 'Spider-Verse collage'], ['ph-porsche93', 'Porsche 93 race'], ['ph-spidey-comics', 'Spider-Man comics'], ['ph-amg-red', 'AMG red grunge'], ['ph-peaky', 'Peaky Blinders'], ['ph-stay-focused', 'Stay focused'], ['ph-kali', 'Kali hacker'], ['ph-reality', 'Wake up to reality'], ['ph-circuit', 'Circuit board'], ['ph-cute-hacker', 'Cute hacker'], ['ph-code-reaper', 'Code reaper'], ['ph-mountains', 'Comic mountains'], ['ph-coder-bomb', 'Coder sticker bomb'], ['ph-miles', 'Miles Morales'], ['ph-spidey-scrapbook', 'Spidey scrapbook'], ['ph-coding', 'Coding doodles'], ['ph-panther', 'Black Panther blueprint'], ['ph-waterfall', 'Blossom waterfall'], ['ph-tech-logos', 'Tech logos'], ['ph-astronaut', 'Astronaut puzzle'], ['ph-wasd', 'WASD splash'], ['ph-batman', 'Dark Knight'], ['ph-spider-logo', 'Spider logo'], ['ph-panda', 'Peeking panda'], ['ph-joker-ink', 'Joker ink'], ['ph-heisenberg', 'Heisenberg blueprint'], ['ph-butterfly', 'Glitter butterfly'], ['ph-heart-pink', 'Finger heart'], ['ph-heart-fluffy', 'Fluffy finger heart'], ['ph-popbomb', 'Pop culture bomb']];
+const SKINGRP = [["Anime & manga",["ph-gojo","ph-jinx","ph-tanjiro","ph-boondocks","ph-marvel","ph-avengers","ph-bvs","ph-spidey-collage","ph-spidey-comics","ph-miles","ph-spidey-scrapbook","ph-panther","ph-batman","ph-spider-logo","ph-peaky","ph-heisenberg","ph-cute-hacker","ph-kali"]],["Cars",["ph-porsche93","ph-amg-red"]],["Coding & tech",["ph-circuit","ph-code-reaper","ph-coder-bomb","ph-coding","ph-tech-logos","ph-stay-focused","ph-reality","ph-wasd"]],["Art & colour",["ph-rose-gold-marble","ph-silver-butterflies","ph-blue-neon-shards","ph-galaxy","ph-graffiti","ph-starry","ph-pink","ph-rose","ph-girlpower","ph-mountains","ph-waterfall","ph-astronaut","ph-panda","ph-butterfly","ph-heart-pink","ph-heart-fluffy","ph-popbomb","ph-black-king-2","ph-warrior-angel","ph-joker","ph-joker-ink"]],["Solid colours",[]]];
+const SKING = {}; SKINGRP.forEach(([g, ids]) => ids.forEach(id => SKING[id] = g)); SKING['s'] = 'Solid colours';
+
 const SOLID = [['s-black', 'Matte black', '#121213'], ['s-white', 'Gloss white', '#f2f2f0'], ['s-sand', 'Sand', '#d8cbb6'], ['s-red', 'Deep red', '#6e1a1f'], ['s-navy', 'Navy', '#1d2a44']];
 
 // ---------- state ----------
 let L = null, col = '', surf = 'lid', sel = -1, lidA = 108, hist = [], skinSize = '';
 const texture = { lid: 'smooth', kb: 'smooth', bot: 'smooth', pad: 'smooth' };
+let CATPICK = '', skFull = false;
+let __lastY = 0;
+addEventListener('scroll', () => { const y = scrollY, c = document.querySelector('.skincat'); if (c) c.classList.toggle('hide', y > __lastY + 4 && y > 140); __lastY = y; }, { passive: true });
 const MATS = {};   // filled by the 3D builder: the materials of the lid, keyboard and bottom panels
 let texTouched = false, texGate = false;   // rough = matte/sand lamination
 const PADP = 5;
@@ -906,9 +925,10 @@ async function vEditor() {
   syncSize();
   if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}…</div></div>`; await loadGL(); }
   app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}…</div>
-      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a> · <select id="szsel" aria-label="Skin size" style="background:#111;color:#fff;border:1px solid #333;border-radius:6px;padding:2px 6px;font:inherit">${Object.entries(SKINP).map(([k, v]) => `<option value="${k}" ${k === (skinSize || skinFor(L.scr)) ? 'selected' : ''}>${v.name} · ${v.fit}</option>`).join('')}</select></span></div>
-        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="texb" aria-label="Texture" title="Smooth or rough finish"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
+      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
+        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
       <span class="hint" id="hint">Drag to turn · pinch to zoom</span>
+      <button type="button" class="texb-bottom" id="texb" aria-label="Texture" title="Smooth or rough finish"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg> Texture</button>
       <div class="tf" id="tf" hidden><svg class="tfs"><polygon id="tfp"/><line id="tfl"/></svg><i class="hd" data-h="0"></i><i class="hd" data-h="1"></i><i class="hd" data-h="2"></i><i class="hd" data-h="3"></i>
         <i class="hr" data-h="r"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></i>
         <div class="tbar" id="tbar"><span id="tsz"></span><button data-a="dup" aria-label="Duplicate"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-a="front" aria-label="Bring to front"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-a="back" aria-label="Send to back"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="10" height="10" rx="1.5" fill="currentColor" opacity=".35"/></svg></button><button data-a="center" aria-label="Centre on this side"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button data-a="del" aria-label="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button data-a="ok" class="w">Done</button></div></div>
@@ -923,7 +943,7 @@ async function vEditor() {
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
       <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
-     </aside></div><div class="studio-dock"><small id="dock-count" aria-live="polite">No stickers selected</small><button type="button" class="btn y pill" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section>
+     </aside></div><div class="studio-dock"><button type="button" class="dock-pill" id="dock-cart"><span>+ Cart</span><b id="dock-price"></b></button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section>
 <section class="texbox" id="texbox" hidden aria-label="Texture">
   <div class="texcard">
     <div class="texhead"><b>Texture</b><button class="ib" id="texclose" type="button" aria-label="Close">✕</button></div>
@@ -970,9 +990,10 @@ async function vEditor() {
   const openTex = () => { const b = $('#texbox'); if (!b) return; b.hidden = false; applyTex(); renderTexList(); const done = $('#texdone'); if (done) done.textContent = texGate ? 'Add to cart' : 'Done'; };
   const closeTex = () => { const b = $('#texbox'); if (b) b.hidden = true; texGate = false; };
   if ($('#texb')) $('#texb').onclick = openTex;
+  { const st = $('#stage'); if (st) st.addEventListener('click', e => { if (e.target.closest('#texb')) openTex(); }); }
   if ($('#texclose')) $('#texclose').onclick = closeTex;
   if ($('#texdone')) $('#texdone').onclick = () => { if (texGate) { texGate = false; texTouched = true; closeTex(); $('#cart').click(); } else closeTex(); };
-  if ($('#szsel')) $('#szsel').onchange = e => { skinSize = e.target.value; try { refresh(); } catch (x) {} };
+
 
   $('#share').onclick = shareImages;
   $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
@@ -982,7 +1003,7 @@ async function vEditor() {
   const stg = $('#stage'); let sw0 = null, swDir = '';
   stg.addEventListener('touchstart', e => { swDir = ''; sw0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, cam: cam && cam.position.clone() } : null; }, { passive: true });
   stg.addEventListener('touchmove', e => { if (e.target.closest('.tbar, button, a')) return;
-    if (e.touches.length > 1 || (window.__stBusy && __stBusy()) || e.target.closest('#tf')) { e.preventDefault(); return; }
+    if (e.touches.length > 1 || e.target.closest('#tf')) { e.preventDefault(); return; }
     if (!swDir && sw0) { const dx = Math.abs(e.touches[0].clientX - sw0.x), dy = Math.abs(e.touches[0].clientY - sw0.y); if (dx + dy > 6) { swDir = dy > dx ? 'v' : 'h'; if (swDir === 'v' && ctl) { ctl.enabled = false; const d = ctl.enableDamping; ctl.enableDamping = false; ctl.update(); if (sw0.cam) cam.position.copy(sw0.cam); ctl.update(); ctl.enableDamping = d; window.__vswipe = (window.__vswipe || 0) + 1; } } } }, { passive: false });   // put the laptop back exactly where it was: no drift
   const swEnd = () => { if (swDir === 'v' && ctl && !(window.__stBusy && __stBusy())) ctl.enabled = true; swDir = ''; sw0 = null; };
   stg.addEventListener('touchend', swEnd, { passive: true }); stg.addEventListener('touchcancel', swEnd, { passive: true });
@@ -1004,7 +1025,7 @@ async function vEditor() {
     snap(); for (const k in items) items[k] = []; for (const k in skin) skin[k] = ''; sel = -1; refresh(); ['lid', 'kb', 'bot'].forEach(x => paint(x)); save3(); toast('Fresh start'); };
   $('#shot').onclick = () => { const n = Object.values(items).flat().length + Object.values(skin).filter(Boolean).length; if (!n) return toast('Add a sticker or a skin first');
     saveMine(v3()); toast('Saved to Inspo → Mine'); };
-  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); if (!texTouched && k && !texGate) { texGate = true; openTex(); return; } sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
+  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
     const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = texPrice();
     const saved = saveDesignToCart(d); if (saved) { toast('Skin added to your cart'); location.href = '/#cart'; } };
   let cmpS = null;   // before / after: take the design off for a moment, then put it back exactly as it was
@@ -1154,7 +1175,7 @@ function saveMine(d) { const mine = store.get('sl-mine', []).filter(m => m.id !=
   mine.unshift({ id: saveMine.id, at: Date.now(), name: d.name, d, thumb: d.thumb || thumb() }); store.set('sl-mine', mine.slice(0, 12)); }
 function refresh() { save3();
   document.querySelectorAll('#surf [data-s]').forEach(b => { const k = b.dataset.s; b.classList.toggle('on', k === uiSurf()); const n = (items[k] || []).length + (skin[k] ? 1 : 0); b.querySelector('i').textContent = n || ''; });
-  const dock=$('#dock-count'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock)dock.textContent=stickerCount||skinCount?`${stickerCount} sticker${stickerCount===1?'':'s'} · ${skinCount} skin surface${skinCount===1?'':'s'}`:'Choose a skin or sticker';
+  const dock=$('#dock-price'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock){const px=stickerCount*PRICE+(skinCount?SKINP[skinSize||'M'].price+Object.entries(texture).reduce((n,[k,v])=>n+(v==='rough'&&k!=='pad'?ROUGH:0),0):0);dock.textContent=(stickerCount||skinCount)?CUR+px:'';}
   const tb = $('#tab'); if (tb) { const pd = uiSurf() === 'pad'; tb.querySelectorAll('[data-t=stickers],[data-t=colour]').forEach(x => x.hidden = pd); }
   document.querySelectorAll('#tab [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   const sb = $('#selbar'); if (!sb) return; sb.hidden = true; $('#hint').hidden = sel >= 0; $('#hint').textContent = sel >= 0 ? (matchMedia('(pointer:coarse)').matches ? 'Drag to move · corners to resize · ↻ to turn' : 'Drag to move · corners to resize · ↻ to turn') : 'Drag to turn · pinch to zoom'; updateTF();
@@ -1177,13 +1198,19 @@ function pane() {
         o.s = Math.min(.36, 7 / L.w); toast(had ? 'Swapped your free sticker (1 per order)' : 'Free sticker added · 1 per order'); }
       items[surf].push(o); sel = items[surf].length - 1; refresh(); popIn([o], surf);
       if (toPhotoOrGL()) return; if (!idle && !tween) {} else go(surf); };
-  } else if (tab === 'skins') {
-    warmSkins(); const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
-    p.innerHTML = `<div class="skins" id="sk"><button class="sk ${!skin[tg] ? 'on' : ''}" data-x=""><span style="display:grid;place-items:center;color:#777">∅</span><span class="lbl">No skin</span></button>
-      ${PHOTO.map(([id, n]) => `<button class="sk ${skin[tg] === id ? 'on' : ''}" data-x="${id}"><span style="background-image:url(/skins/${id}-s.${IX})"></span><span class="lbl">${n}</span></button>`).join('')}
-      ${SOLID.map(([id, n, c]) => `<button class="sk ${skin[tg] === id ? 'on' : ''}" data-x="${id}"><span style="background:${c}"></span><span class="lbl">${n}</span></button>`).join('')}</div>
-      <p class="fitn">${tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : `Cut to fit your ${esc(L.brand)} ${L.scr}″. Your price shows in the cart.`}</p>`;
-    $('#sk').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });   // start decoding on touch, before the tap ends
+  } else if (tab === 'skins') { warmSkins(); const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
+    if (!CATPICK) CATPICK = '';
+    const inCat = x => !CATPICK || (SKING[x] || '') === CATPICK;
+    const photos = PHOTO.filter(([id]) => inCat(id)), solids = SOLID.filter(([id]) => inCat(id));
+    p.innerHTML = '<div class="skincat"><button type="button" class="skexpand" id="skexpand" aria-label="See all skins" title="See all skins">⤢</button><select id="skcat" aria-label="Skin category"><option value="">Choose category</option>' + SKINGRP.map(([g]) => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></div>' +
+      '<div class="skins' + (skFull ? ' full' : '') + '" id="sk">' + (skFull ? '<button class="skx" id="skx" type="button" aria-label="Close full screen">✕</button>' : '') + '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">∅</span><span class="lbl">No skin</span></button>' +
+      photos.map(([id, n]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + n + '</span></button>').join('') +
+      solids.map(([id, n, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + n + '</span></button>').join('') + '</div>' +
+      '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '″. Your price shows in the cart.') + '</p>';
+    const catSel = $('#skcat'); if (catSel) catSel.onchange = e => { CATPICK = e.target.value; pane(); };
+    const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => { skFull = true; pane(); };
+    const skx = $('#skx'); if (skx) skx.onclick = e => { e.stopPropagation(); skFull = false; pane(); };
+    $('#sk').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });
     $('#sk').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; snap(); skin[tg] = b.dataset.x; syncSize(); document.querySelectorAll('#sk .sk').forEach(x => x.classList.toggle('on', x === b)); paint(surf); if (!toPhotoOrGL()) go(surf); };
   } else if (tab === 'art') { artPane(p);
   } else {
