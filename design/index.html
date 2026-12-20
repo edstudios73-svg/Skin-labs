@@ -118,7 +118,27 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .md{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94)}.md button{height:34px;padding:0 13px;font-size:12.5px;color:#555;font-weight:500}.md button.on{background:#111;color:#fff}
 .shots{display:flex;gap:8px;margin:12px 0 4px;align-items:center;overflow-x:auto;scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots button{flex:none;width:76px;height:58px;background:#fff;display:grid;place-items:center;opacity:.6}.shots button.on{opacity:1;outline:1px solid #fff;outline-offset:2px}.shots img{max-width:88%;max-height:88%}.shots .lbl{margin-left:6px;white-space:nowrap}
 .row .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.sharebox{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.78);display:grid;place-items:end center;padding:12px;backdrop-filter:blur(6px)}.sharebox[hidden]{display:none}.sharecard{width:min(720px,100%);max-height:90dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);padding:16px;display:grid;gap:12px}.sharehead{display:flex;align-items:center;justify-content:space-between;gap:12px}.sharegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.shareitem{display:grid;gap:6px;color:#bbb;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.shareitem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f4f4f4}.sharelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sharelinks .btn{width:100%}.sharemsg{min-height:1.4em;color:#bbb;font-size:13px}@media (min-width:700px){.sharebox{place-items:center}}
+.ovr{display:flex;gap:8px;align-items:center}.fsb{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.94);color:#111}.texbox{position:fixed;inset:0;z-index:262;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:12px;backdrop-filter:blur(5px)}.texbox[hidden]{display:none}
+.texcard{width:min(520px,100%);max-height:75dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);border-radius:16px;padding:16px;display:grid;gap:10px}
+.texhead{display:flex;align-items:center;justify-content:space-between}
+.texrow{display:flex;align-items:center;gap:10px;border:1px solid #27272a;border-radius:12px;padding:8px;background:#111113}
+.texrow img{width:52px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#222}
+.texrow .nm{flex:1;min-width:0;font-size:13px}
+.texrow .nm small{display:block;color:#a1a1aa;font-size:11px}
+.texrow label{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#ddd;border:1px solid #3f3f46;border-radius:99px;padding:4px 8px;cursor:pointer}
+.texrow label input{accent-color:#facc15}
+.texrow label.on{background:#facc15;color:#000;border-color:#facc15}
+.texd summary{cursor:pointer;font-size:12.5px;color:#facc15;padding:6px 0}
+.texsw{width:96px;height:72px;border-radius:8px;overflow:hidden;display:block;position:relative}
+.texsw img{width:100%;height:100%;object-fit:cover;display:block}
+.sw-rough{background:radial-gradient(circle at 30% 30%,#6e5a3a 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#8a7350 0 1.5px,transparent 3px),radial-gradient(circle at 40% 80%,#6e5a3a 0 1.5px,transparent 3px),linear-gradient(135deg,#3a3126,#5b4c36 45%,#2e2820)}
+.sw-smooth{background:linear-gradient(115deg,#b3122a 0%,#e0243f 35%,#ff7b8a 45%,#e0243f 55%,#8f0d20 100%)}
+.texd-grid{display:grid;gap:10px;margin-top:8px}
+.texd-grid figure{margin:0;display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start}
+.texd-grid img{width:96px;height:72px;object-fit:cover;border-radius:8px}
+.texd-grid figcaption{font-size:12px;line-height:1.5;color:#bbb}
+.texd-grid b{color:#fff;display:block;margin-bottom:2px}
+.sharebox{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.78);display:grid;place-items:end center;padding:12px;backdrop-filter:blur(6px)}.sharebox[hidden]{display:none}.sharecard{width:min(720px,100%);max-height:90dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);padding:16px;display:grid;gap:12px}.sharehead{display:flex;align-items:center;justify-content:space-between;gap:12px}.sharegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.shareitem{display:grid;gap:6px;color:#bbb;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase}.shareitem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f4f4f4}.sharelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sharelinks .btn{width:100%}.sharemsg{min-height:1.4em;color:#bbb;font-size:13px}@media (min-width:700px){.sharebox{place-items:center}}
 .stage.fs{position:fixed!important;inset:0!important;top:0!important;height:100dvh!important;margin:0!important;z-index:200;border-radius:0}
 .stage.fs .ovl.t{top:calc(12px + env(safe-area-inset-top,0px))}
 .bomb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;margin-bottom:8px;background:linear-gradient(90deg,#fff,#e9e9e9);color:#000;text-align:left;font-weight:600;font-size:14px}
@@ -254,7 +274,11 @@ const SOLID = [['s-black', 'Matte black', '#121213'], ['s-white', 'Gloss white',
 
 // ---------- state ----------
 let L = null, col = '', surf = 'lid', sel = -1, lidA = 108, hist = [], skinSize = '';
-const PADP = 30;
+const texture = { lid: 'smooth', kb: 'smooth', bot: 'smooth', pad: 'smooth' };
+const MATS = {};   // filled by the 3D builder: the materials of the lid, keyboard and bottom panels
+let texTouched = false, texGate = false;   // rough = matte/sand lamination
+const PADP = 5;
+const ROUGH = 15;   // extra for a rough (matte/sand) lamination on a surface
 const PADPIC = new Set(['ph-gojo']);   // skins with their own trackpad artwork (skins/<id>-pad)
 const SKINP = { S: { name: 'Small', fit: 'up to 13.3″', price: 70 }, M: { name: 'Medium', fit: '14″ – 15.6″', price: 80 }, L: { name: 'Large', fit: '16″ – 17.3″', price: 90 }, C: { name: 'Custom', fit: 'full wrap or own picture', price: 120 } };
 const syncSize = () => { skinSize = skinFor(L.scr); };   // every skin, own picture included, is priced by the laptop's size
@@ -681,6 +705,7 @@ function build() {
   lid = new THREE.Group(); lid.position.set(0, tb, -d / 2); lap.add(lid);
   const lb = body(w, d, tl, r, mat); lb.position.z = d / 2; lid.add(lb);
   const lo = panel(w - .3, d - .3, r * .85, (x, z) => [(w / 2 - .15 - x) / (w - .3), (d / 2 - .15 - z) / (d - .3)], dm(TX.lid)); lo.position.y = tl + .005; lo.geometry.translate(0, 0, d / 2); lid.add(lo);
+  MATS.lid = lo.material; MATS.kb = kb.material; MATS.bot = bot.material;
   const sc = panel(w - .3, d - .3, r * .85, (x, z) => [(x + w / 2 - .15) / (w - .3), (d / 2 - .15 - z) / (d - .3)], (() => { const t = screenTex(w, d); return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.DoubleSide, color: 0xe8e8e8 }); })()); sc.position.y = -.005; sc.geometry.translate(0, 0, d / 2); lid.add(sc);
   { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.38, 'rgba(255,255,255,.04)'); gr.addColorStop(.4, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
     const gl = panel(w - .3, d - .3, r * .85, (x, z) => [(x + w / 2) / w, (d / 2 - z) / d], new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
@@ -845,9 +870,6 @@ async function shareImages() {
     let payload = '';
     try { let s = ''; new TextEncoder().encode(JSON.stringify(v3())).forEach(b => s += String.fromCharCode(b)); payload = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) {}
     const link = location.origin + '/design/#d-' + payload;
-    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'btn'; copy.textContent = 'Share link';
-    copy.onclick = async () => { try { await navigator.clipboard.writeText(link); msg.textContent = 'Design link copied.'; } catch (e) { msg.textContent = link; } };
-    links.appendChild(copy);
     if (navigator.share) { const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'btn'; sh.textContent = 'Share as link'; sh.onclick = () => navigator.share({ title: 'My Skin Lab laptop design', url: link }).catch(() => {}); links.appendChild(sh); }
   }
       const share = document.createElement('button'); share.type = 'button'; share.className = 'btn y'; share.textContent = 'Share images'; share.onclick = async () => { try { await navigator.share({ files: files.map(x => x.file), title: `${lapTitle(L)} laptop design`, text: 'My Skin Lab laptop design' }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'Sharing was unavailable. Tap each image to save it.'; } };
@@ -859,7 +881,7 @@ async function shareImages() {
   finally { btn.disabled = false; }
 }
 const EDIT = (() => { const p = new URLSearchParams(location.search); return p.get('edit') || ''; })();
-const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, laptop: `${L.brand} ${L.name}`, li: L.i, scr: L.scr, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
+const v3 = () => ({ v: 3, name: `${L.brand} ${L.name}`, laptop: `${L.brand} ${L.name}`, li: L.i, scr: L.scr, col, skin: { ...skin }, skinSize: skinSize || skinFor(L.scr), texture: { ...texture }, artT: JSON.parse(JSON.stringify(artT)), items: JSON.parse(JSON.stringify(items)) });
 const designCartKey=d=>JSON.stringify({laptop:d.laptop||d.name||'',packName:String(d.packName||'').trim().toLowerCase(),col:d.col||'',skin:d.skin||{},skinSize:d.skinSize||'',artT:d.artT||{},items:Object.fromEntries(Object.keys(d.items||{}).sort().map(k=>[k,(d.items[k]||[]).map(o=>[o.c,+o.s||0,+o.r||0,+o.x||0,+o.y||0]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))) ]))});
 function saveDesignToCart(d){
   const saved=store.get('sl-designs',[]),designs=Array.isArray(saved)?saved.filter(x=>x&&x.id&&x.d):[],legacy=store.get('sl-dsg',null);
@@ -871,7 +893,7 @@ function saveDesignToCart(d){
   const next=designs.slice(-20);try{store.set('sl-designs',next);store.set('sl-dsg',next[0]?.d||null);return true;}catch(e){toast('Your browser storage is full. Remove an old design or free phone storage, then try again.');return false;}
 }
 let redo = [];
-const snap = () => { hist.push(JSON.stringify({ items, skin, artT })); if (hist.length > 60) hist.shift(); redo = []; };
+const snap = () => { hist.push(JSON.stringify({ items, skin, artT, texture })); if (hist.length > 60) hist.shift(); redo = []; };
 
 // one laptop look everywhere: our own 3D model (the photo view was removed to keep the designer fast)
 const mode = '3d', realSet = () => null, phLayout = () => {}, phLid = () => {};
@@ -884,8 +906,8 @@ async function vEditor() {
   syncSize();
   if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}…</div></div>`; await loadGL(); }
   app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}…</div>
-      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
-        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
+      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}″ · ${L.w} × ${L.d} cm · <a class="chg lbl" href="#pick" id="chg">Change</a> · <select id="szsel" aria-label="Skin size" style="background:#111;color:#fff;border:1px solid #333;border-radius:6px;padding:2px 6px;font:inherit">${Object.entries(SKINP).map(([k, v]) => `<option value="${k}" ${k === (skinSize || skinFor(L.scr)) ? 'selected' : ''}>${v.name} · ${v.fit}</option>`).join('')}</select></span></div>
+        <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="texb" aria-label="Texture" title="Smooth or rough finish"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
       <span class="hint" id="hint">Drag to turn · pinch to zoom</span>
       <div class="tf" id="tf" hidden><svg class="tfs"><polygon id="tfp"/><line id="tfl"/></svg><i class="hd" data-h="0"></i><i class="hd" data-h="1"></i><i class="hd" data-h="2"></i><i class="hd" data-h="3"></i>
         <i class="hr" data-h="r"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></i>
@@ -901,12 +923,57 @@ async function vEditor() {
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
       <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
-     </aside></div><div class="studio-dock"><small id="dock-count" aria-live="polite">No stickers selected</small><button type="button" class="btn y pill" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>`;
+     </aside></div><div class="studio-dock"><small id="dock-count" aria-live="polite">No stickers selected</small><button type="button" class="btn y pill" id="dock-cart">Add to cart</button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section>
+<section class="texbox" id="texbox" hidden aria-label="Texture">
+  <div class="texcard">
+    <div class="texhead"><b>Texture</b><button class="ib" id="texclose" type="button" aria-label="Close">✕</button></div>
+    <p class="lbl" style="margin:0 0 8px">Choose the finish for each surface. Rough is a matte, sand-textured lamination; smooth is the glossy one.</p>
+    <div id="texlist"></div>
+    <details class="texd"><summary>What is the difference?</summary>
+      <div class="texd-grid">
+        <figure><span class="texsw sw-rough"><img src="/img/tex-rough.jpg" alt="" loading="lazy" onerror="this.remove()"></span><figcaption><b>Rough</b>Matte sand (santex) or glitter lamination. It scatters light, so fingerprints and small scratches barely show, it feels soft and grippy, and colours look calm and deep. Adds GH₵15 per rough surface.</figcaption></figure>
+        <figure><span class="texsw sw-smooth"><img src="/img/tex-smooth.jpg" alt="" loading="lazy" onerror="this.remove()"></span><figcaption><b>Smooth</b>Glossy lamination. It is shiny and vivid, colours pop, it reflects light, and it wipes clean easily. Included in the normal price.</figcaption></figure>
+      </div>
+    </details>
+    <button class="btn y" id="texdone" type="button" style="margin-top:12px;width:100%">Done</button>
+  </div>
+</section></div>`;
   PT('editor-html'); if (!R) initGL($('#stage')); else { $('#stage').appendChild(R.domElement); RO.disconnect(); RO.observe($('#stage')); resize(); }
   PT('initGL'); $('#stage .load').remove(); build(); PT('build'); const [hp, ht] = viewPos('hero'); cam.position.copy(hp); ctl.target.copy(ht); setLid(110); idle = true;
   let fullSaved=null;const fs = on => { const st = $('#stage'); if(on&&!st.classList.contains('fs')){fullSaved={position:cam.position.clone(),target:ctl.target.clone(),idle};const dir=cam.position.clone().sub(ctl.target),factor=innerWidth<700?1.7:1.18;cam.position.copy(ctl.target.clone().add(dir.multiplyScalar(factor)));cam.lookAt(ctl.target);ctl.update();}else if(!on&&fullSaved){cam.position.copy(fullSaved.position);ctl.target.copy(fullSaved.target);cam.lookAt(fullSaved.target);idle=fullSaved.idle;ctl.update();fullSaved=null;}st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
   $('#fsb').onclick = () => fs(!$('#stage').classList.contains('fs')); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stage')?.classList.contains('fs')) fs(false); });
   const topjump=$('#topjump'),scrollCheck=()=>topjump?.classList.toggle('on',scrollY>320&&!$('#stage')?.classList.contains('fs'));addEventListener('scroll',scrollCheck,{passive:true});scrollCheck();topjump.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('#dock-cart').onclick=()=>$('#cart').click();
+  // ---------- texture (smooth / rough lamination) ----------
+  const TEXN = { lid: 'Lid', kb: 'Keyboard', bot: 'Bottom', pad: 'Trackpad' };
+  const texPrice = () => Object.entries(texture).reduce((n, [k, v]) => n + (v === 'rough' && k !== 'pad' ? ROUGH : 0), 0);
+  const texSummary = () => Object.entries(texture).filter(([k, v]) => v === 'rough' && k !== 'pad').map(([k]) => TEXN[k]).join(', ');
+  const renderTexList = () => {
+    const box = $('#texlist'); if (!box) return;
+    box.innerHTML = ['lid', 'kb', 'pad', 'bot'].map(k => {
+      const on = k === 'pad' ? (skin.pad || items.kb.length) : (skin[k] || items[k].length);
+      if (!on) return '';
+      const img = k !== 'pad' && skin[k] ? '/skins/' + skin[k] + '-s.' + IX : k === 'pad' && skin.pad ? '/skins/' + skin.pad + '-s.' + IX : '';
+      const isR = texture[k] === 'rough';
+      return '<div class="texrow" data-k="' + k + '">' + (img ? '<img src="' + img + '" alt="">' : '<img alt="" style="display:grid;place-items:center;color:#777;font-size:10px;text-align:center;padding:4px">stickers</img>') +
+        '<div class="nm"><b>' + TEXN[k] + '</b><small>' + (isR ? 'Rough · +' + ROUGH : 'Smooth · included') + '</small></div>' +
+        '<label class="' + (!isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="smooth" ' + (!isR ? 'checked' : '') + '> Smooth</label>' +
+        '<label class="' + (isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="rough" ' + (isR ? 'checked' : '') + '> Rough</label></div>';
+    }).join('') || '<p class="lbl">Pick a skin or some stickers first, then choose a finish.</p>';
+    box.querySelectorAll('input[data-k]').forEach(cb => cb.onchange = () => {
+      const k = cb.dataset.k;
+      texture[k] = cb.checked ? cb.dataset.v : 'smooth';
+      texTouched = true;
+      applyTex(); renderTexList(); paint(surfOf(k)); schedule(surfOf(k));
+    });
+  };
+  const applyTex = () => { for (const [k, v] of Object.entries(texture)) { const m = MATS[k]; if (!m) continue; const rough = v === 'rough'; m.roughness = rough ? .97 : .55; m.metalness = rough ? 0 : .15; m.clearcoat = rough ? 0 : .35; m.needsUpdate = true; } };
+  const openTex = () => { const b = $('#texbox'); if (!b) return; b.hidden = false; applyTex(); renderTexList(); const done = $('#texdone'); if (done) done.textContent = texGate ? 'Add to cart' : 'Done'; };
+  const closeTex = () => { const b = $('#texbox'); if (b) b.hidden = true; texGate = false; };
+  if ($('#texb')) $('#texb').onclick = openTex;
+  if ($('#texclose')) $('#texclose').onclick = closeTex;
+  if ($('#texdone')) $('#texdone').onclick = () => { if (texGate) { texGate = false; texTouched = true; closeTex(); $('#cart').click(); } else closeTex(); };
+  if ($('#szsel')) $('#szsel').onchange = e => { skinSize = e.target.value; try { refresh(); } catch (x) {} };
+
   $('#share').onclick = shareImages;
   $('#shareclose').onclick = () => { $('#sharebox').hidden = true; $('#sharegrid').querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); }; $('#sharebox').onclick = e => { if (e.target === $('#sharebox')) $('#shareclose').click(); };
   const tf = $('#tf'); tf.addEventListener('pointerdown', tfDown); addEventListener('pointermove', tfMove, { passive: false }); addEventListener('pointerup', tfUp); addEventListener('pointercancel', tfUp);
@@ -937,8 +1004,8 @@ async function vEditor() {
     snap(); for (const k in items) items[k] = []; for (const k in skin) skin[k] = ''; sel = -1; refresh(); ['lid', 'kb', 'bot'].forEach(x => paint(x)); save3(); toast('Fresh start'); };
   $('#shot').onclick = () => { const n = Object.values(items).flat().length + Object.values(skin).filter(Boolean).length; if (!n) return toast('Add a sticker or a skin first');
     saveMine(v3()); toast('Saved to Inspo → Mine'); };
-  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
-    const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = 0;
+  $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); if (!texTouched && k && !texGate) { texGate = true; openTex(); return; } sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
+    const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = texPrice();
     const saved = saveDesignToCart(d); if (saved) { toast('Skin added to your cart'); location.href = '/#cart'; } };
   let cmpS = null;   // before / after: take the design off for a moment, then put it back exactly as it was
   const cmpOff = () => { if (!cmpS) return; const o = JSON.parse(cmpS); cmpS = null; Object.assign(items, o.items); Object.assign(skin, o.skin); ['lid', 'kb', 'bot'].forEach(x => { paint(x); syncStickers(x); }); $('#cmp').setAttribute('aria-pressed', 'false'); $('#cmp').textContent = 'Before / after'; $('#cmpb').hidden = true; document.body.classList.remove('cmping'); refresh(); };
@@ -1132,6 +1199,7 @@ const st = fromLink || store.get('sl-design3', null);
 if (st && st.skin) Object.assign(skin, st.skin);
 if (st && st.artT) Object.assign(artT, st.artT);
 if (st && st.skinSize === 'C') skinSize = 'C';
+if (st && st.texture) Object.assign(texture, st.texture);
 if (LL) { L = LL; col = L.cols.includes(fromLink.c) ? fromLink.c : L.cols[0]; for (const k in items) items[k] = ((fromLink.i || {})[k] || []).filter(o => CODE[o[0]]).map(([c, x, y, sz, r]) => ({ c, x, y, s: sz, r }));
   Object.assign(skin, { lid: '', kb: '', bot: '', pad: '', ...(fromLink.k || {}) }); if(fromLink.artT)Object.assign(artT,fromLink.artT); vEditor(); toast('Design from an order'); }
 else if (fromLink && LAPS[fromLink.li]) { L=LAPS[fromLink.li];col=L.cols.includes(fromLink.col)?fromLink.col:L.cols[0];for(const k in items)items[k]=(fromLink.items&&fromLink.items[k]||[]).filter(o=>CODE[o.c]);Object.assign(skin,{lid:'',kb:'',bot:'',pad:'',...(fromLink.skin||{})});if(fromLink.artT)Object.assign(artT,fromLink.artT);skinSize=fromLink.skinSize||skinFor(L.scr);vEditor(); }
