@@ -1175,7 +1175,7 @@ function saveMine(d) { const mine = store.get('sl-mine', []).filter(m => m.id !=
   mine.unshift({ id: saveMine.id, at: Date.now(), name: d.name, d, thumb: d.thumb || thumb() }); store.set('sl-mine', mine.slice(0, 12)); }
 function refresh() { save3();
   document.querySelectorAll('#surf [data-s]').forEach(b => { const k = b.dataset.s; b.classList.toggle('on', k === uiSurf()); const n = (items[k] || []).length + (skin[k] ? 1 : 0); b.querySelector('i').textContent = n || ''; });
-  const dock=$('#dock-price'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock){const px=stickerCount*PRICE+(skinCount?SKINP[skinSize||'M'].price+Object.entries(texture).reduce((n,[k,v])=>n+(v==='rough'&&k!=='pad'?ROUGH:0),0):0);dock.textContent=(stickerCount||skinCount)?CUR+px:'';}
+  const dock=$('#dock-price'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock){const SP=3,px=stickerCount*SP+(skinCount?SKINP[skinSize||'M'].price+Object.entries(texture).reduce((n,[k,v])=>n+(v==='rough'&&k!=='pad'?ROUGH:0),0):0);dock.textContent=(stickerCount||skinCount)?'GH₵'+px:'';}
   const tb = $('#tab'); if (tb) { const pd = uiSurf() === 'pad'; tb.querySelectorAll('[data-t=stickers],[data-t=colour]').forEach(x => x.hidden = pd); }
   document.querySelectorAll('#tab [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   const sb = $('#selbar'); if (!sb) return; sb.hidden = true; $('#hint').hidden = sel >= 0; $('#hint').textContent = sel >= 0 ? (matchMedia('(pointer:coarse)').matches ? 'Drag to move · corners to resize · ↻ to turn' : 'Drag to move · corners to resize · ↻ to turn') : 'Drag to turn · pinch to zoom'; updateTF();
