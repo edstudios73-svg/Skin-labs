@@ -174,7 +174,7 @@ const waFmt = t => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(https
 // ---------- cart + checkout: the order goes straight to the Skin Lab admin (no long WhatsApp text) ----------
 // skins have no price on the site: they are always "price on DM"
 const priceTxt = t => `${CUR}${t}`;
-const dsgRough = d => { const tx = (d && d.texture) || {}; let n = 0; if (tx.lid === 'rough') n += 15; if (tx.kb === 'rough') n += 15; if (d && d.skin && d.skin.bot) n += 15; return n; };
+const dsgRough = d => { const tx = (d && d.texture) || {}; let n = 0; if (Object.entries(tx).some(([k, v]) => v === 'rough' && k !== 'pad')) n += 15; if (d && d.skin && d.skin.bot) n += 15; return n; };
 const dsgPrice = d => d ? Object.values(d.items || {}).flat().filter(o => !isFree(o.c)).length * PRICE + (['lid', 'kb', 'bot'].some(k => (d.skin || {})[k]) ? SKINP[d.skinSize || 'M'].price : 0) + (dsgPad(d) ? XP.tp : 0) + dsgRough(d) : 0;
 // ---------- singles sheet: the single stickers a customer picks, laid out on the Skin Lab template ----------
 const PICK_CM = 5.5;
