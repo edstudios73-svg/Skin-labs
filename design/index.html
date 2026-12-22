@@ -74,6 +74,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .addto{display:flex;align-items:center;justify-content:space-between}
 .tray{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,64px);grid-auto-columns:64px;gap:6px;overflow-x:auto;scrollbar-width:none}.tray::-webkit-scrollbar{display:none}
 .tile{background:rgba(255,255,255,.05);display:grid;place-items:center;position:relative;height:64px}.tile .c{position:absolute;left:2px;bottom:1px;font-family:var(--mono);font-size:7.5px;color:#aaa}
+.skfull{position:fixed;left:0;right:0;top:58px;bottom:0;z-index:265;background:#060606;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 90px}
+.skfull-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;background:#060606;padding:6px 0 8px}
+.skfull-top select{flex:1;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:10px;font:inherit;font-size:14px}
+.skfull .skx{position:static;flex-shrink:0;width:40px;height:40px;border-radius:999px;border:1px solid #444;background:#111;color:#fff;font-size:15px;cursor:pointer;display:grid;place-items:center}
+.skfull-hint{margin:0 0 8px;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.skfull-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;align-content:start}
 .skincat{position:sticky;top:58px;z-index:8;background:#000;transition:transform .2s ease,opacity .2s ease}.skincat.hide{transform:translateY(-130%);opacity:0;pointer-events:none}
 .skincat{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .skincat select{flex:1;background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px}
@@ -236,7 +242,7 @@ body.cmping #pane,body.cmping #surf{opacity:.45}
 <link rel="modulepreload" href="/vendor/three/three.module.min.js"><link rel="modulepreload" href="/vendor/three/OrbitControls.js">
 </head><body>
 <header class="top"><a class="brand" href="/" style="color:#fff;text-decoration:none"><b>Skin Lab</b><i></i><small>BY BAIDEN<br>CREATIVES</small></a>
-<nav class="nav2" aria-label="Main"><a href="/">Home</a><a href="/#explore">Shop</a><a href="/design/" class="on" aria-current="page">Design Studio</a><a href="/#inspo">Inspiration</a><a href="/#contact">Contact</a></nav>
+<nav class="nav2" aria-label="Main"><a href="/">Home</a><a href="/shop/">Shop</a><a href="/#stickers">Build a pack</a><a href="/design/" class="on" aria-current="page">Design Studio</a><a href="/testimony/">Testimonials</a><a href="/contact/">Contact</a></nav>
 <div class="hic2"><a href="/#search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a><a href="/#account" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a><a href="/#cart" aria-label="Cart" class="hcart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="hbd" hidden></span></a></div></header>
 <main class="wrap" id="app"></main>
 <nav class="tabs"><a href="/">
@@ -943,7 +949,7 @@ async function vEditor() {
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
       <div class="acts"><button class="btn" id="undo" aria-label="Undo">↶ Undo</button><button class="btn" id="redo" aria-label="Redo">↷ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
-     </aside></div><div class="studio-dock"><button type="button" class="dock-pill" id="dock-cart"><span>+ Cart</span><b id="dock-price"></b></button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section>
+     </aside></div><div class="studio-dock"><button type="button" class="dock-pill" id="dock-cart"><span>+ Cart</span><b id="dock-price"></b></button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section></div>
 <section class="texbox" id="texbox" hidden aria-label="Texture">
   <div class="texcard">
     <div class="texhead"><b>Texture</b><button class="ib" id="texclose" type="button" aria-label="Close">✕</button></div>
@@ -957,7 +963,7 @@ async function vEditor() {
     </details>
     <button class="btn y" id="texdone" type="button" style="margin-top:12px;width:100%">Done</button>
   </div>
-</section></div>`;
+</section>`;
   PT('editor-html'); if (!R) initGL($('#stage')); else { $('#stage').appendChild(R.domElement); RO.disconnect(); RO.observe($('#stage')); resize(); }
   PT('initGL'); $('#stage .load').remove(); build(); PT('build'); const [hp, ht] = viewPos('hero'); cam.position.copy(hp); ctl.target.copy(ht); setLid(110); idle = true;
   let fullSaved=null;const fs = on => { const st = $('#stage'); if(on&&!st.classList.contains('fs')){fullSaved={position:cam.position.clone(),target:ctl.target.clone(),idle};const dir=cam.position.clone().sub(ctl.target),factor=innerWidth<700?1.7:1.18;cam.position.copy(ctl.target.clone().add(dir.multiplyScalar(factor)));cam.lookAt(ctl.target);ctl.update();}else if(!on&&fullSaved){cam.position.copy(fullSaved.position);ctl.target.copy(fullSaved.target);cam.lookAt(fullSaved.target);idle=fullSaved.idle;ctl.update();fullSaved=null;}st.classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : ''; $('#fsb').innerHTML = on ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(() => { resize(); phLayout(); }, 30); };
@@ -1026,6 +1032,7 @@ async function vEditor() {
   $('#shot').onclick = () => { const n = Object.values(items).flat().length + Object.values(skin).filter(Boolean).length; if (!n) return toast('Add a sticker or a skin first');
     saveMine(v3()); toast('Saved to Inspo → Mine'); };
   $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
+    if (!texTouched && k) { texGate = true; openTex(); return; }
     const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = texPrice();
     const saved = saveDesignToCart(d); if (saved) { toast('Skin added to your cart'); location.href = '/#cart'; } };
   let cmpS = null;   // before / after: take the design off for a moment, then put it back exactly as it was
@@ -1182,6 +1189,41 @@ function refresh() { save3();
   if (sel >= 0) { const o = items[surf][sel]; $('#ssz').value = Math.round(o.s * 100); $('#srt').value = o.r; }
   const n = Object.values(items).flat().length; $('#cart').textContent = 'Add to cart';   // no price while designing; the cart shows it
 }
+let skOverlay = null, skOverlayBack = false;
+window.addEventListener('popstate', () => { if (skOverlay) closeSkFull(true); });
+function closeSkFull(fromPop) {
+  if (!skOverlay) return;
+  try { skOverlay.remove(); } catch (e) {}
+  skOverlay = null; document.body.style.overflow = '';
+  if (!fromPop && skOverlayBack) { skOverlayBack = false; try { history.back(); } catch (e) {} } else skOverlayBack = false;
+}
+function paintSkFull() {
+  if (!skOverlay) return;
+  const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
+  const inCat = x => !CATPICK || skinCat(x) === CATPICK;
+  const photos = PHOTO.filter(([id]) => inCat(id)), solids = SOLID.filter(([id]) => inCat(id));
+  const grid = skOverlay.querySelector('#skfgrid'); if (!grid) return;
+  grid.innerHTML = '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">∅</span><span class="lbl">No skin</span></button>'
+    + photos.map(([id, nm]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + nm + '</span></button>').join('')
+    + solids.map(([id, nm, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + nm + '</span></button>').join('');
+}
+function openSkFull() {
+  if (skOverlay) return;
+  const el = document.createElement('div'); el.className = 'skfull'; el.id = 'skfull'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'All skins');
+  el.innerHTML = '<div class="skfull-top"><select id="skfcat" aria-label="Skin category"><option value="">All categories</option>' + skinCats().map(g => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select><button type="button" class="skx" id="skfx" aria-label="Close full screen">✕</button></div><p class="skfull-hint">Tap a skin to use it · phone back or ✕ closes</p><div class="skfull-grid" id="skfgrid"></div>';
+  document.body.appendChild(el); skOverlay = el; document.body.style.overflow = 'hidden';
+  el.querySelector('#skfcat').onchange = e => { CATPICK = e.target.value; paintSkFull(); };
+  el.querySelector('#skfx').onclick = () => closeSkFull(false);
+  el.querySelector('#skfgrid').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });
+  el.querySelector('#skfgrid').onclick = e => {
+    const b = e.target.closest('[data-x]'); if (!b) return;
+    snap(); const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
+    skin[tg] = b.dataset.x; syncSize(); paint(surf); try { refresh(); } catch (x) {}
+    paintSkFull(); try { pane(); } catch (x) {}
+  };
+  paintSkFull();
+  try { history.pushState({ skfull: 1 }, ''); skOverlayBack = true; } catch (e) { skOverlayBack = false; }
+}
 function pane() {
   const p = $('#pane'); refresh();
   if (tab === 'stickers') { const c = CAT[ccat], pk = PK[cpack]; warmAtlas(c.packs);
@@ -1208,7 +1250,7 @@ function pane() {
       solids.map(([id, n, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + n + '</span></button>').join('') + '</div>' +
       '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '″. Your price shows in the cart.') + '</p>';
     const catSel = $('#skcat'); if (catSel) catSel.onchange = e => { CATPICK = e.target.value; pane(); };
-    const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => { skFull = true; pane(); };
+    const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => openSkFull();
     const skx = $('#skx'); if (skx) skx.onclick = e => { e.stopPropagation(); skFull = false; pane(); };
     $('#sk').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });
     $('#sk').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; snap(); skin[tg] = b.dataset.x; syncSize(); document.querySelectorAll('#sk .sk').forEach(x => x.classList.toggle('on', x === b)); paint(surf); try { refresh(); } catch (x) {} if (!toPhotoOrGL()) go(surf); };
