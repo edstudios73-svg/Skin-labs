@@ -1,4 +1,4 @@
-Ôªø<!doctype html>
+<!doctype html>
 <html lang="en-GH"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -83,7 +83,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .skins{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:92px;gap:8px;overflow-x:auto;scrollbar-width:none}.skins::-webkit-scrollbar{display:none}
 .sk{display:grid;gap:5px;text-align:left}.sk span:first-child{aspect-ratio:3/2;background:#111 center/cover;border:1px solid var(--line)}.sk.on span:first-child{outline:1px solid #fff;outline-offset:2px}.sk .lbl{font-size:8.5px;letter-spacing:.06em}
 .cols{display:flex;gap:12px;flex-wrap:wrap}.cols button{display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--mute)}.cols i{width:38px;height:38px;border-radius:50%;display:block}.cols .on i{outline:1px solid #fff;outline-offset:3px}.cols .on{color:#fff}
-.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.btn.pill{border-radius:999px;background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}.acts .btn{min-width:0;padding:0 4px;font-size:14px}.acts .btn.y{grid-column:1/-1}.btn{height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500;border:1px solid var(--line2)}.btn.y{background:#fff;color:#000;border-color:#fff;justify-content:space-between;padding:0 16px}.btn.y:after{content:"‚Üí"}
+.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.btn.pill{border-radius:999px;background:linear-gradient(120deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}.acts .btn{min-width:0;padding:0 4px;font-size:14px}.acts .btn.y{grid-column:1/-1}.btn{height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500;border:1px solid var(--line2)}.btn.y{background:#fff;color:#000;border-color:#fff;justify-content:space-between;padding:0 16px}.btn.y:after{content:"?"}
 .s{display:block}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;height:66px;border-top:1px solid var(--line);background:rgba(0,0,0,.94);display:grid;grid-template-columns:repeat(5,1fr)}
 .tabs a{text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#7d7d7d;position:relative}.tabs svg{width:22px;height:22px}.tabs .on{color:#fff}.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#7d7d7d;position:relative}.tabs .on:after{content:"";position:absolute;bottom:5px;width:14px;height:1px;background:#fff}
@@ -268,7 +268,7 @@ function addDrops(cat) { if (!cat || !Array.isArray(cat.packs)) return 0; let n 
 try { addDrops(JSON.parse(localStorage.getItem('sl-drops') || 'null')); } catch (e) {}
 // free sticker (one per order): shown as the first tab in the tray
 function addFree(f) { if (!f || !Array.isArray(f.stickers) || PK['free-stickers']) return 0;
-  const items = f.stickers.map(x => [x.code, 0, 0, x.w, x.h, `/free/${x.code}-s.webp`, `/free/${x.code}.webp`]), p = { id: 'free-stickers', cat: 'free', name: 'FREE ¬∑ 1 PER ORDER', aw: 1, ah: 1, items, drop: 1, free: 1 };
+  const items = f.stickers.map(x => [x.code, 0, 0, x.w, x.h, `/free/${x.code}-s.webp`, `/free/${x.code}.webp`]), p = { id: 'free-stickers', cat: 'free', name: 'FREE ∑ 1 PER ORDER', aw: 1, ah: 1, items, drop: 1, free: 1 };
   PK[p.id] = p; items.forEach(it => CODE[it[0]] = { p, it }); return 1   /* free stickers are picked in the cart / checkout only, never in the studio */; }
 try { addFree(JSON.parse(localStorage.getItem('sl-free-cat') || 'null')); } catch (e) {}
 const isFree = c => String(c).startsWith('XQV-');
@@ -276,7 +276,7 @@ const hdSrc = c => (CODE[c] && CODE[c].it[6]) || `/hd/${c}.avif`;
 let IX = 'webp'; try { if (localStorage.getItem('sl-ix') === 'avif') IX = 'avif'; } catch (e) {}
 const spr = (p, it, box) => { const s = box / Math.max(it[3], it[4]); if (it[5]) return `<span class="s" style="width:${it[3] * s}px;height:${it[4] * s}px;background:url('${it[5]}') center/contain no-repeat"></span>`; return `<span class="s" style="width:${it[3] * s}px;height:${it[4] * s}px;background:url(/atlas/${p.id}.${IX}) ${-it[1] * s}px ${-it[2] * s}px/${p.aw * s}px ${p.ah * s}px no-repeat"></span>`; };
 const CAT_ = await (await fetch('/laptops3d.json')).json(), LCOL = CAT_.cols;
-const lapKey = (b, n) => `${b} ${n}`.toLowerCase().normalize('NFKD').replace(/[‚Ä≥"]/g, 'in').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90);
+const lapKey = (b, n) => `${b} ${n}`.toLowerCase().normalize('NFKD').replace(/[?"]/g, 'in').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90);
 const lapTitle = l => (l.name.toLowerCase().startsWith(l.brand.toLowerCase() + ' ') ? l.name : `${l.brand} ${l.name}`).replace(/ \(.+\)$/, '');   // display only: never 'HP HP 250 G9'
 const LAPS = CAT_.l.map((l, i) => ({ i, brand: l[0], name: l[1], scr: l[2], w: l[3], d: l[4], t: l[5], style: l[6], tags: l[7], cols: l[8].split(','), key: lapKey(l[0], l[1]) }));
 // laptop pictures: a licensed photo when the shop has one (laptops-photo/index.json), otherwise our render of the 3D model
@@ -284,7 +284,7 @@ let PHOTOS = new Set(); fetch('/laptops-photo/index.json').then(r => r.ok ? r.js
 const lapPic = l => PHOTOS.has(l.key) ? `/laptops-photo/${l.key}.webp` : `/laptops-r/${l.key}.webp`;
 const PHOTO = [['ph-black-king-2', 'Black King'], ['ph-warrior-angel', 'Warrior Angel'], ['ph-rose-gold-marble', 'Rose gold marble'], ['ph-silver-butterflies', 'Silver butterflies'], ['ph-blue-neon-shards', 'Blue neon shards'], ['ph-galaxy', 'Blue galaxy'], ['ph-gojo', 'Satoru Gojo'], ['ph-jinx', 'Jinx'], ['ph-tanjiro', 'Demon Slayer'], ['ph-graffiti', 'Red graffiti'], ['ph-starry', 'Starry Night'], ['ph-boondocks', 'Boondocks'], ['ph-joker', 'Joker'], ['ph-marvel', 'Marvel comics'], ['ph-girlpower', 'Girl power'], ['ph-pink', 'Pink waves'], ['ph-rose', 'Rose waves'], ['ph-avengers', 'Avengers'], ['ph-bvs', 'Batman v Superman'], ['ph-spidey-collage', 'Spider-Verse collage'], ['ph-porsche93', 'Porsche 93 race'], ['ph-spidey-comics', 'Spider-Man comics'], ['ph-amg-red', 'AMG red grunge'], ['ph-peaky', 'Peaky Blinders'], ['ph-stay-focused', 'Stay focused'], ['ph-kali', 'Kali hacker'], ['ph-reality', 'Wake up to reality'], ['ph-circuit', 'Circuit board'], ['ph-cute-hacker', 'Cute hacker'], ['ph-code-reaper', 'Code reaper'], ['ph-mountains', 'Comic mountains'], ['ph-coder-bomb', 'Coder sticker bomb'], ['ph-miles', 'Miles Morales'], ['ph-spidey-scrapbook', 'Spidey scrapbook'], ['ph-coding', 'Coding doodles'], ['ph-panther', 'Black Panther blueprint'], ['ph-waterfall', 'Blossom waterfall'], ['ph-tech-logos', 'Tech logos'], ['ph-astronaut', 'Astronaut puzzle'], ['ph-wasd', 'WASD splash'], ['ph-batman', 'Dark Knight'], ['ph-spider-logo', 'Spider logo'], ['ph-panda', 'Peeking panda'], ['ph-joker-ink', 'Joker ink'], ['ph-heisenberg', 'Heisenberg blueprint'], ['ph-butterfly', 'Glitter butterfly'], ['ph-heart-pink', 'Finger heart'], ['ph-heart-fluffy', 'Fluffy finger heart'], ['ph-popbomb', 'Pop culture bomb']];
 const SKINGRP = [["Anime & manga",["ph-gojo","ph-jinx","ph-tanjiro","ph-boondocks","ph-marvel","ph-avengers","ph-bvs","ph-spidey-collage","ph-spidey-comics","ph-miles","ph-spidey-scrapbook","ph-panther","ph-batman","ph-spider-logo","ph-peaky","ph-heisenberg","ph-cute-hacker","ph-kali"]],["Cars",["ph-porsche93","ph-amg-red"]],["Coding & tech",["ph-circuit","ph-code-reaper","ph-coder-bomb","ph-coding","ph-tech-logos","ph-stay-focused","ph-reality","ph-wasd"]],["Art & colour",["ph-rose-gold-marble","ph-silver-butterflies","ph-blue-neon-shards","ph-galaxy","ph-graffiti","ph-starry","ph-pink","ph-rose","ph-girlpower","ph-mountains","ph-waterfall","ph-astronaut","ph-panda","ph-butterfly","ph-heart-pink","ph-heart-fluffy","ph-popbomb","ph-black-king-2","ph-warrior-angel","ph-joker","ph-joker-ink"]],["Solid colours",[]]];
-const SKING = {}; SKINGRP.forEach(([g, ids]) => ids.forEach(id => SKING[id] = g)); SKING['s'] = 'Solid colours';
+const SKING = {}; SKINGRP.forEach(([g, ids]) => ids.forEach(id => SKING[id] = g)); const skinCat = x => SKING[x] || 'Other'; const skinCats = () => [...new Set(PHOTO.map(([id]) => skinCat(id)))]; SKING['s'] = 'Solid colours';
 
 const SOLID = [['s-black', 'Matte black', '#121213'], ['s-white', 'Gloss white', '#f2f2f0'], ['s-sand', 'Sand', '#d8cbb6'], ['s-red', 'Deep red', '#6e1a1f'], ['s-navy', 'Navy', '#1d2a44']];
 
@@ -299,7 +299,7 @@ let texTouched = false, texGate = false;   // rough = matte/sand lamination
 const PADP = 5;
 const ROUGH = 15;   // extra for a rough (matte/sand) lamination on a surface
 const PADPIC = new Set(['ph-gojo']);   // skins with their own trackpad artwork (skins/<id>-pad)
-const SKINP = { S: { name: 'Small', fit: 'up to 13.3‚Ä≥', price: 70 }, M: { name: 'Medium', fit: '14‚Ä≥ ‚Äì 15.6‚Ä≥', price: 80 }, L: { name: 'Large', fit: '16‚Ä≥ ‚Äì 17.3‚Ä≥', price: 90 }, C: { name: 'Custom', fit: 'full wrap or own picture', price: 120 } };
+const SKINP = { S: { name: 'Small', fit: 'up to 13.3?', price: 70 }, M: { name: 'Medium', fit: '14? ñ 15.6?', price: 80 }, L: { name: 'Large', fit: '16? ñ 17.3?', price: 90 }, C: { name: 'Custom', fit: 'full wrap or own picture', price: 120 } };
 const syncSize = () => { skinSize = skinFor(L.scr); };   // every skin, own picture included, is priced by the laptop's size
 const skinFor = inch => !inch ? 'M' : inch <= 13.5 ? 'S' : inch <= 15.7 ? 'M' : 'L';
 const items = { lid: [], kb: [], bot: [] }, skin = { lid: '', kb: '', bot: '', pad: '' };
@@ -309,15 +309,15 @@ const SN4 = { lid: 'Lid', kb: 'Keyboard', pad: 'Trackpad', bot: 'Bottom' };   //
 const uiSurf = () => surf === 'kb' && part === 'pad' ? 'pad' : surf;
 
 // ---------- steps + "Design on my laptop" from the shop ----------
-const steps = n => `<ol class="steps" aria-label="Design steps">${['Choose laptop', 'Design', 'Review & add to cart'].map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}><span>${i + 1 < n ? '‚úì' : i + 1}</span>${t}</li>`).join('')}</ol>`;
+const steps = n => `<ol class="steps" aria-label="Design steps">${['Choose laptop', 'Design', 'Review & add to cart'].map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}><span>${i + 1 < n ? '?' : i + 1}</span>${t}</li>`).join('')}</ol>`;
 const WANT = (() => { const u = new URLSearchParams(location.search); if (u.get('upload')) return { kind: 'upload', id: '' }; if (u.get('stickers')) return { kind: 'stickers', id: u.get('stickers') }; const k = ['skin', 'pack', 'sticker'].find(x => u.get(x)); return k ? { kind: k, id: u.get(k) } : null; })();
 const wantName = () => !WANT ? '' : WANT.kind === 'upload' ? 'Your own design' : WANT.kind === 'skin' ? `${(PHOTO.find(x => x[0] === WANT.id) || [, WANT.id.replace(/^(ph|sk)-/, '').replace(/-[a-z0-9]{4}$/, '').replace(/-/g, ' ')])[1]} skin` : WANT.kind === 'pack' ? (PK[WANT.id] ? PK[WANT.id].name.charAt(0) + PK[WANT.id].name.slice(1).toLowerCase() + ' stickers' : 'Sticker pack') : WANT.kind === 'stickers' ? 'Your sticker sheet' : `Sticker ${WANT.id}`;
-const wantPic = () => !WANT ? '' : WANT.kind === 'upload' ? '<span style="font-size:22px">‚Üë</span>' : WANT.kind === 'skin' ? `<img src="/skins/${encodeURIComponent(WANT.id)}-s.${IX}" alt="">` : WANT.kind === 'pack' && PK[WANT.id] ? spr(PK[WANT.id], PK[WANT.id].items[0], 44) : CODE[WANT.id] ? spr(CODE[WANT.id].p, CODE[WANT.id].it, 44) : '<span style="font-size:18px">‚ú¶</span>';
+const wantPic = () => !WANT ? '' : WANT.kind === 'upload' ? '<span style="font-size:22px">?</span>' : WANT.kind === 'skin' ? `<img src="/skins/${encodeURIComponent(WANT.id)}-s.${IX}" alt="">` : WANT.kind === 'pack' && PK[WANT.id] ? spr(PK[WANT.id], PK[WANT.id].items[0], 44) : CODE[WANT.id] ? spr(CODE[WANT.id].p, CODE[WANT.id].it, 44) : '<span style="font-size:18px">?</span>';
 function applyWant() { WANT.done = true; history.replaceState(null, '', location.pathname); const { kind, id } = WANT; surf = 'lid'; sel = -1;
   if (kind === 'upload') { tab = 'art'; part = 'kb'; pane(); go('lid'); return; }
   if (kind === 'skin') { if (!/^(ph|sk)-[a-z0-9-]+$/.test(id)) return toast('That design is not available'); if (!PHOTO.some(x => x[0] === id)) PHOTO.unshift([id, wantName().replace(/ skin$/, '')]);
     snap(); skin.lid = id; tab = 'skins'; pane(); go('lid'); /* the first paint (already running) picks the skin up; a second paint here would race it */ toast(`${wantName()} is on your lid`); return; }
-  if (kind === 'pack') { const pk = PK[id]; if (!pk) return toast('That pack is not available'); ccat = pk.cat in CAT ? pk.cat : ccat; cpack = id; tab = 'stickers'; pane(); bomb(pk); toast(`${wantName()} added to your lid ¬∑ Undo to clear`); return; }
+  if (kind === 'pack') { const pk = PK[id]; if (!pk) return toast('That pack is not available'); ccat = pk.cat in CAT ? pk.cat : ccat; cpack = id; tab = 'stickers'; pane(); bomb(pk); toast(`${wantName()} added to your lid ∑ Undo to clear`); return; }
   if (kind === 'stickers') {
     const codes = String(id).split(',').map(s => s.trim()).filter(c => CODE[c]);
     if (!codes.length) return toast('No stickers to transfer');
@@ -325,11 +325,11 @@ function applyWant() { WANT.done = true; history.replaceState(null, '', location
     const per = Math.ceil(Math.sqrt(codes.length)), s = Math.min(.26, 6.2 / L.w);
     codes.forEach((c, i) => { const o = { c, x: .5 + ((i % per) - (per - 1) / 2) * s * .62, y: .38 + Math.floor(i / per) * s * .62, s, r: 0 }; items.lid.push(o); });
     sel = items.lid.length - 1; pane(); refresh(); popIn(items.lid.slice(-codes.length), 'lid'); go('lid');
-    toast(codes.length + ' stickers from your sheet are on the lid ¬∑ drag to arrange');
+    toast(codes.length + ' stickers from your sheet are on the lid ∑ drag to arrange');
     return;
   }
   const c = CODE[id]; if (!c) return toast('That sticker is not available'); ccat = c.p.cat in CAT ? c.p.cat : ccat; cpack = c.p.id; tab = 'stickers'; snap();
-  const o = { c: id, x: .5, y: .45, s: Math.min(.32, 7 / L.w), r: 0 }; items.lid.push(o); sel = items.lid.length - 1; pane(); refresh(); popIn([o], 'lid'); go('lid'); toast(`Sticker ${id} is on your lid ¬∑ drag to move it`); }
+  const o = { c: id, x: .5, y: .45, s: Math.min(.32, 7 / L.w), r: 0 }; items.lid.push(o); sel = items.lid.length - 1; pane(); refresh(); popIn([o], 'lid'); go('lid'); toast(`Sticker ${id} is on your lid ∑ drag to move it`); }
 
 
 // ---------- "Your art": upload, crop, zoom, turn and place your own picture on any surface ----------
@@ -343,19 +343,19 @@ async function artPane(p) {
   if (tab !== 'art' || $('#pane') !== p) return;
   const cur = String(skin[tg]).startsWith('up:') ? skin[tg].slice(3) : '', a = list.find(x => x.id === cur) || null, t = artT[tg] || (artT[tg] = T0());
   const [cw, ch] = surfCm(tg);
-  p.innerHTML = `<label class="drop" id="drop"><input type="file" id="afile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif"><b>${list.length ? 'Upload another picture' : 'Upload your artwork'}</b><small>Picture, logo or design ¬∑ JPG, PNG or WebP ¬∑ up to 25 MB</small></label>
+  p.innerHTML = `<label class="drop" id="drop"><input type="file" id="afile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif"><b>${list.length ? 'Upload another picture' : 'Upload your artwork'}</b><small>Picture, logo or design ∑ JPG, PNG or WebP ∑ up to 25 MB</small></label>
     ${list.length ? `<div class="arts" id="arts" aria-label="Your pictures">${list.map(x => `<button class="art ${x.id === cur ? 'on' : ''}" data-a="${x.id}" aria-label="Use ${esc(x.name)} on the ${SN4[tg].toLowerCase()}"><img src="${x.thumb}" alt="">${x.sub ? '<i>Sent</i>' : ''}</button>`).join('')}</div>` : ''}
-    ${a ? `<div class="crop"><div class="cropbox" style="aspect-ratio:${cw.toFixed(2)}/${ch.toFixed(2)}"><canvas id="cropc"></canvas><span class="croph" id="croph">Tap ‚ÄúMove picture‚Äù to position it</span></div><button type="button" class="btn movb" id="amove" aria-pressed="false">‚úã Move picture</button>
+    ${a ? `<div class="crop"><div class="cropbox" style="aspect-ratio:${cw.toFixed(2)}/${ch.toFixed(2)}"><canvas id="cropc"></canvas><span class="croph" id="croph">Tap ìMove pictureî to position it</span></div><button type="button" class="btn movb" id="amove" aria-pressed="false">? Move picture</button>
       <div class="cropr"><label><span class="lbl">Zoom</span><input type="range" id="az" min="20" max="400" step="1" value="${Math.round(t.z * 100)}"></label><label><span class="lbl">Turn</span><input type="range" id="ar" min="-180" max="180" step="1" value="${Math.round(t.r)}"></label></div>
-      <div class="cropb"><button type="button" id="a90">‚Üª 90¬∞</button><button type="button" id="afit">${t.fit === 'cover' ? 'Show whole picture' : 'Fill the surface'}</button><button type="button" id="ac">Reset</button><button type="button" id="aoff">Take off</button></div>
+      <div class="cropb"><button type="button" id="a90">? 90∞</button><button type="button" id="afit">${t.fit === 'cover' ? 'Show whole picture' : 'Fill the surface'}</button><button type="button" id="ac">Reset</button><button type="button" id="aoff">Take off</button></div>
       <p class="fitn q-${artQuality(a, tg, t)[0]}" id="aq">${artQuality(a, tg, t)[1]}</p>
-      <div class="asub">${a.sub ? `<span>Sent for the catalogue (${esc(a.sub)}) ¬∑ waiting for approval</span>` : `<button type="button" id="asub">Submit this design to the public catalogue</button>`}<button type="button" class="adel" id="adel">Delete from this device</button></div></div>`
+      <div class="asub">${a.sub ? `<span>Sent for the catalogue (${esc(a.sub)}) ∑ waiting for approval</span>` : `<button type="button" id="asub">Submit this design to the public catalogue</button>`}<button type="button" class="adel" id="adel">Delete from this device</button></div></div>`
       : list.length ? `<p class="fitn">Tap a picture to put it on the ${SN4[tg].toLowerCase()}.</p>` : ''}
     <p class="fitn priv">Private: your pictures stay on this device. We only receive one when you order it or submit it for the catalogue.</p>`;
   const repaint = () => paintQ(surfOf(tg));
   const use = id => { snap(); skin[tg] = 'up:' + id; artT[tg] = T0(); syncSize(); repaint(); go(surfOf(tg)); pane(); };
-  $('#afile').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#drop').classList.add('busy'); $('#drop b').textContent = 'Preparing your picture‚Ä¶';
-    try { const x = await addArt(f); use(x.id); toast(`On your ${SN4[tg].toLowerCase()} ¬∑ drag to position`); } catch (err) { toast(err.message); pane(); } };
+  $('#afile').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#drop').classList.add('busy'); $('#drop b').textContent = 'Preparing your pictureÖ';
+    try { const x = await addArt(f); use(x.id); toast(`On your ${SN4[tg].toLowerCase()} ∑ drag to position`); } catch (err) { toast(err.message); pane(); } };
   const dz = $('#drop'); ['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); })); dz.addEventListener('dragleave', () => dz.classList.remove('over'));
   dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { const dt = new DataTransfer(); dt.items.add(f); $('#afile').files = dt.files; $('#afile').onchange({ target: $('#afile') }); } });
   if ($('#arts')) $('#arts').onclick = e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.a !== cur) use(b.dataset.a); };
@@ -368,7 +368,7 @@ async function artPane(p) {
     const q = artQuality(a, tg, t); $('#aq').textContent = q[1]; $('#aq').className = 'fitn q-' + q[0]; };
   draw(); new ResizeObserver(draw).observe(box);
   // on phones a finger on the picture scrolls the page; it moves the picture only after 'Move picture' is tapped (a mouse always drags)
-  let dr = null, moving = false; const setMove = on => { moving = on; box.classList.toggle('moving', on); const b = $('#amove'); b.textContent = on ? '‚úì Done' : '‚úã Move picture'; b.setAttribute('aria-pressed', on); $('#croph').textContent = on ? 'Drag to move it ¬∑ tap Done to scroll again' : 'Tap ‚ÄúMove picture‚Äù to position it'; };
+  let dr = null, moving = false; const setMove = on => { moving = on; box.classList.toggle('moving', on); const b = $('#amove'); b.textContent = on ? '? Done' : '? Move picture'; b.setAttribute('aria-pressed', on); $('#croph').textContent = on ? 'Drag to move it ∑ tap Done to scroll again' : 'Tap ìMove pictureî to position it'; };
   $('#amove').onclick = () => setMove(!moving);
   cv.onpointerdown = e => { if (e.pointerType !== 'mouse' && !moving) return; snap(); dr = { x: e.clientX, y: e.clientY, tx: t.x, ty: t.y }; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (!dr) return; t.x = dr.tx + (e.clientX - dr.x) / box.clientWidth; t.y = dr.ty + (e.clientY - dr.y) / box.clientHeight; draw(); repaint(); };
@@ -394,7 +394,7 @@ function submitArt(a) {   // a short form; nothing is published until the shop a
     <div class="sfb"><button type="button" class="btn" id="sf-x">Cancel</button><button type="button" class="btn y" id="sf-go">Submit for approval</button></div></div>`;
   document.body.appendChild(m); const close = () => m.remove(); $('#sf-x').onclick = close; m.onclick = e => { if (e.target === m) close(); };
   $('#sf-go').onclick = async () => { if (!$('#sf-r').checked) return toast('Please confirm you can use this artwork');
-    const go = $('#sf-go'); go.disabled = true; go.textContent = 'Sending‚Ä¶';
+    const go = $('#sf-go'); go.disabled = true; go.textContent = 'SendingÖ';
     try { const bm = await artBmp(a.id), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
       let img = c.toDataURL(a.alpha ? 'image/png' : 'image/jpeg', .9); if (img.length > 4.2e6) img = c.toDataURL('image/jpeg', .88);
       const r = await fetch('/api/submit/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ img, w: c.width, h: c.height, rights: true, title: $('#sf-t').value, name: $('#sf-n').value, contact: $('#sf-c').value }) });
@@ -410,23 +410,23 @@ const BRANDS = [...new Set(LAPS.map(l => l.brand))];
 function vPick() {
   app.innerHTML = `${steps(1)}${WANT ? `<div class="want"><span class="wimg">${wantPic()}</span><span><b>${esc(wantName())}</b><small>${WANT.kind === 'upload' ? 'Pick your laptop first, so your picture is cut to its exact size.' : `Pick your laptop and we'll put it on straight away.`}</small></span></div>` : ''}
     <h1>Find your <em>laptop.</em></h1><p class="psub">${LAPS.length} models with their real size, so your design fits.</p>
-    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search: ThinkPad T14, MacBook Air, Victus‚Ä¶" value="${esc(q)}" autocomplete="off"></label>
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Search: ThinkPad T14, MacBook Air, VictusÖ" value="${esc(q)}" autocomplete="off"></label>
     <div class="hs" id="ft">${TAGS.map(([k, n]) => `<button class="chip ${k === fTag ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
     <div class="hs" id="fb" style="margin-top:6px"><button class="chip ${!fBrand ? 'on' : ''}" data-b="">All brands</button>${BRANDS.map(b => `<button class="chip ${b === fBrand ? 'on' : ''}" data-b="${b}">${b}</button>`).join('')}</div>
     <div class="lbl" id="cnt" style="margin-top:16px"></div><div class="res" id="res"></div>`;
   const draw = () => {
     // the name Windows / macOS shows ("HP 250 15.6 inch G9 Notebook PC") also works: filler words are skipped, sizes match the screen
     const STOP = new Set(['inch', 'in', 'notebook', 'pc', 'laptop', 'computer', 'series', 'the', '-', 'with']);
-    const words = q.toLowerCase().replace(/["‚Ä≥‚Äù]/g, ' ').replace(/(\d)-?inch/g, '$1').split(/\s+/).filter(w => w && !STOP.has(w));
+    const words = q.toLowerCase().replace(/["?î]/g, ' ').replace(/(\d)-?inch/g, '$1').split(/\s+/).filter(w => w && !STOP.has(w));
     const hits = l => { if ((fTag && !l.tags.includes(fTag)) || (fBrand && l.brand !== fBrand)) return -1; const hay = (l.brand + ' ' + l.name).toLowerCase(), tight = hay.replace(/[^a-z0-9.]+/g, '');   // 'Gen2' finds 'Gen 2'
       return words.filter(w => hay.includes(w) || tight.includes(w.replace(/[^a-z0-9.]+/g, '')) || (/^\d{2}(\.\d)?$/.test(w) && Math.abs(+w - l.scr) < .15)).length; };
     let r = LAPS.filter(l => hits(l) === words.length), near = false;
     // a typo ('830 GB' for '830 G8') should not end in nothing: show the models that match every word but one
     if (!r.length && words.length >= 3) { const sc = LAPS.map(l => [l, hits(l)]).filter(([, n]) => n >= words.length - 1); r = sc.map(x => x[0]); near = r.length > 0; }
-    $('#cnt').textContent = near ? `No exact match ¬∑ ${r.length} close match${r.length === 1 ? '' : 'es'}` : `${r.length} match${r.length === 1 ? '' : 'es'}`;
+    $('#cnt').textContent = near ? `No exact match ∑ ${r.length} close match${r.length === 1 ? '' : 'es'}` : `${r.length} match${r.length === 1 ? '' : 'es'}`;
     $('#res').innerHTML = r.slice(0, shown).map(l => { const a = l.w / l.d, h = 36, w = Math.min(54, h * a);
       return `<button class="row" data-i="${l.i}"><span class="ic lp"><img src="${lapPic(l)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{style:'width:${w}px;height:${w / a}px;background:${LCOL[l.cols[0]]}'}))"></span>
-      <span><b>${esc(lapTitle(l))}</b><span class="lbl">${l.scr}‚Ä≥ ¬∑ ${l.w} √ó ${l.d} cm ¬∑ ${l.t} mm</span></span>
+      <span><b>${esc(lapTitle(l))}</b><span class="lbl">${l.scr}? ∑ ${l.w} ◊ ${l.d} cm ∑ ${l.t} mm</span></span>
       <span class="tagg">${l.tags.includes('g') ? 'Gamer' : l.tags.includes('p') ? 'Dev' : 'Student'}</span></button>`; }).join('') +
       (r.length > shown ? `<button class="more lbl" id="more" style="color:#fff">Show ${Math.min(40, r.length - shown)} more</button>` : '');
     const m = $('#more'); if (m) m.onclick = () => { shown += 40; draw(); };
@@ -474,8 +474,8 @@ async function addArt(file) {   // decode, shrink to print size (3000 px long si
   if (file.size > 25e6) throw new Error('That picture is over 25 MB. Try a smaller one.');
   if (file.type && !file.type.startsWith('image/')) throw new Error('Please pick a picture (JPG, PNG or WebP).');
   let bm; try { bm = await createImageBitmap(file); } catch (e0) { bm = await new Promise(ok => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const s = Math.min(1, 4000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * s); c.height = Math.round(i.naturalHeight * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); }; i.onerror = () => { URL.revokeObjectURL(u); ok(null); }; i.src = u; }); }   // iPhone: HEIC and very large photos decode through <img>
-  if (!bm) { const e = 0; throw new Error(/hei[cf]/i.test(file.type + file.name) ? 'iPhone HEIC photos cannot be read here. Share it as JPG (Settings ‚Üí Camera ‚Üí Most Compatible) and try again.' : 'We could not read that picture. Please use JPG, PNG or WebP.'); }
-  if (bm.width < 300 || bm.height < 300) throw new Error('That picture is too small to print sharp (at least 300 √ó 300 px).');
+  if (!bm) { const e = 0; throw new Error(/hei[cf]/i.test(file.type + file.name) ? 'iPhone HEIC photos cannot be read here. Share it as JPG (Settings ? Camera ? Most Compatible) and try again.' : 'We could not read that picture. Please use JPG, PNG or WebP.'); }
+  if (bm.width < 300 || bm.height < 300) throw new Error('That picture is too small to print sharp (at least 300 ◊ 300 px).');
   const k = Math.min(1, 3000 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
   c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
   const alpha = /png|webp|gif|avif/.test(file.type), blob = await new Promise(ok => c.toBlob(ok, alpha ? 'image/png' : 'image/jpeg', .92));
@@ -483,7 +483,7 @@ async function addArt(file) {   // decode, shrink to print size (3000 px long si
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(file.name || 'My picture').replace(/\.[a-z0-9]+$/i, '').slice(0, 60), blob, w: c.width, h: c.height, src: [bm.width, bm.height], at: Date.now(), thumb: tc.toDataURL('image/jpeg', .8), alpha, sub: '' };
   try { await ART.put(a); } catch (e) {   // phone storage full: drop the oldest saved pictures (not the ones on this design) and try once more
     const used = new Set(Object.values(skin).filter(v => String(v).startsWith('up:')).map(v => v.slice(3))); const all = (await ART.all().catch(() => [])).filter(x => !used.has(x.id)).sort((x, y) => x.at - y.at);
-    for (const x of all.slice(0, 3)) await ART.del(x.id).catch(() => {}); try { await ART.put(a); } catch (e2) { throw new Error('Your phone‚Äôs browser storage is full. Remove some pictures under ‚ÄúYour art‚Äù or free space on the phone, then try again.'); } }
+    for (const x of all.slice(0, 3)) await ART.del(x.id).catch(() => {}); try { await ART.put(a); } catch (e2) { throw new Error('Your phoneís browser storage is full. Remove some pictures under ìYour artî or free space on the phone, then try again.'); } }
   ARTB[a.id] = Promise.resolve(createImageBitmap(blob)); return a;
 }
 const warmSkins = () => LOWMEM ? 0 : PHOTO.slice(0, 6).forEach(([id], k) => setTimeout(() => skinImg(id), k * 120));   // a few on computers; on phones a skin loads when tapped
@@ -571,7 +571,7 @@ const popEnd = {};
 // real size on the laptop, so people feel what they get
 const cmOf = o => { const { it } = CODE[o.c]; return o.s * L.w; };
 let szT = '';
-function sizeLabel() { if (sel < 0 || !items[surf][sel]) return; const t = `‚âà ${cmOf(items[surf][sel]).toFixed(1)} cm`; if (t === szT) return; szT = t; const el = $('#szl'); if (el) el.textContent = t; }
+function sizeLabel() { if (sel < 0 || !items[surf][sel]) return; const t = `ò ${cmOf(items[surf][sel]).toFixed(1)} cm`; if (t === szT) return; szT = t; const el = $('#szl'); if (el) el.textContent = t; }
 function schedule(s) { sizeLabel(); syncStickers(s); if (s === 'lid' && mode === 'ph' && !phQ) phQ = requestAnimationFrame(() => { phQ = 0; phLid(); }); }
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -581,24 +581,24 @@ function keyboard(g, W, H, light) {
   const kx = W * (spk ? .14 : mac ? .085 : .045), kw = W - 2 * kx, ky = H * .045, kh = H * .55;
   const deck = light && !skin.kb ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.32)'; g.fillStyle = deck; rr(g, kx - W * .008, ky - H * .012, kw + W * .016, kh + H * .024, W * .008); g.fill();
   const cap = light && !skin.kb ? ['#2e2f33', '#1f2023'] : ['#1a1b1e', '#0b0b0d'], ink = 'rgba(255,255,255,.82)', ink2 = 'rgba(255,255,255,.55)';
-  const F = mac ? ['esc', ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1)), '‚èª'] : ['Esc', ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1)), 'Del'];
+  const F = mac ? ['esc', ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1)), '?'] : ['Esc', ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1)), 'Del'];
   const rows = mac ? [
     F.map(k => [k, 1]), [['`', 1], ...'1234567890-='.split('').map(k => [k, 1]), ['delete', 1.5]],
     [['tab', 1.5], ...'QWERTYUIOP[]\\'.split('').map(k => [k, 1])], [['caps lock', 1.8], ...'ASDFGHJKL;\''.split('').map(k => [k, 1]), ['return', 1.8]],
-    [['shift', 2.3], ...'ZXCVBNM,./'.split('').map(k => [k, 1]), ['shift', 2.3]], [['fn', 1], ['control', 1], ['option', 1], ['command', 1.25], ['', 5], ['command', 1.25], ['option', 1], ['‚óÄ', 1], ['‚ñ≤‚ñº', 1], ['‚ñ∂', 1]]]
-  : [F.map(k => [k, 1]), [['`', 1], ...'1234567890-='.split('').map(k => [k, 1]), ['‚å´', 2]],
+    [['shift', 2.3], ...'ZXCVBNM,./'.split('').map(k => [k, 1]), ['shift', 2.3]], [['fn', 1], ['control', 1], ['option', 1], ['command', 1.25], ['', 5], ['command', 1.25], ['option', 1], ['?', 1], ['??', 1], ['?', 1]]]
+  : [F.map(k => [k, 1]), [['`', 1], ...'1234567890-='.split('').map(k => [k, 1]), ['?', 2]],
     [['Tab', 1.5], ...'QWERTYUIOP[]\\'.split('').map(k => [k, 1])], [['Caps', 1.8], ...'ASDFGHJKL;\''.split('').map(k => [k, 1]), ['Enter', 2.2]],
-    [['Shift', 2.3], ...'ZXCVBNM,./'.split('').map(k => [k, 1]), ['Shift', 2.7]], [['Ctrl', 1.2], ['Fn', 1], ['‚äû', 1], ['Alt', 1.2], ['', 5.2], ['Alt', 1.2], ['Ctrl', 1.2], ['‚óÄ', 1], ['‚ñ≤‚ñº', 1], ['‚ñ∂', 1]]];
+    [['Shift', 2.3], ...'ZXCVBNM,./'.split('').map(k => [k, 1]), ['Shift', 2.7]], [['Ctrl', 1.2], ['Fn', 1], ['?', 1], ['Alt', 1.2], ['', 5.2], ['Alt', 1.2], ['Ctrl', 1.2], ['?', 1], ['??', 1], ['?', 1]]];
   const mainW = pad ? kw * .8 : kw, gap = kw * .0055, rh = kh / rows.length;
   const key = (x, y, w, h, t) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, cap[0]); gr.addColorStop(1, cap[1]);
     g.fillStyle = 'rgba(0,0,0,.45)'; rr(g, x, y + h * .06, w, h, h * .16); g.fill(); g.fillStyle = gr; rr(g, x, y, w, h, h * .16); g.fill();
     if (!t) return; const small = t.length > 2; g.fillStyle = small ? ink2 : ink; g.font = `${small ? 500 : 600} ${h * (small ? .24 : .36)}px Geist, system-ui, sans-serif`;
     g.textAlign = small && !/^F\d/.test(t) && t !== 'Esc' && t !== 'esc' ? 'left' : 'center'; g.textBaseline = 'middle';
-    if (t === '‚äû') { const s = h * .13; g.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => g.fillRect(x + w / 2 + (a < 0 ? -s * 1.1 : s * .1), y + h / 2 + (b < 0 ? -s * 1.1 : s * .1), s, s)); return; }
+    if (t === '?') { const s = h * .13; g.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => g.fillRect(x + w / 2 + (a < 0 ? -s * 1.1 : s * .1), y + h / 2 + (b < 0 ? -s * 1.1 : s * .1), s, s)); return; }
     g.fillText(t, g.textAlign === 'left' ? x + h * .16 : x + w / 2, small && g.textAlign === 'left' ? y + h * .7 : y + h / 2); };
   rows.forEach((row, ri) => { const tot = row.reduce((a, k) => a + k[1], 0), h = rh * (ri === 0 ? .6 : .84), y = ky + ri * rh + (ri === 0 ? rh * .22 : rh * .08);
-    let x = kx; row.forEach(([t, u]) => { const w = u / tot * (mainW - gap * (row.length - 1)); if (t === '‚ñ≤‚ñº') { key(x, y, w, h / 2 - gap / 2, '‚ñ≤'); key(x, y + h / 2 + gap / 2, w, h / 2 - gap / 2, '‚ñº'); } else key(x, y, w, h, t); x += w + gap; });
-    if (pad && ri > 0) { const NP = [['Num', '/', '*', '-'], ['7', '8', '9', '+'], ['4', '5', '6', ''], ['1', '2', '3', '‚Üµ'], ['0', '', '.', '']][ri - 1], nw = (kw - mainW - gap * 4) / 4;
+    let x = kx; row.forEach(([t, u]) => { const w = u / tot * (mainW - gap * (row.length - 1)); if (t === '??') { key(x, y, w, h / 2 - gap / 2, '?'); key(x, y + h / 2 + gap / 2, w, h / 2 - gap / 2, '?'); } else key(x, y, w, h, t); x += w + gap; });
+    if (pad && ri > 0) { const NP = [['Num', '/', '*', '-'], ['7', '8', '9', '+'], ['4', '5', '6', ''], ['1', '2', '3', '?'], ['0', '', '.', '']][ri - 1], nw = (kw - mainW - gap * 4) / 4;
       NP.forEach((t, j) => key(kx + mainW + gap * 2 + j * (nw + gap), y, nw, h, t)); } });
   if (spk) [kx - W * .085, kx + kw + W * .018].forEach(sx => { g.fillStyle = light ? 'rgba(0,0,0,.35)' : 'rgba(0,0,0,.55)'; for (let yy = ky; yy < ky + kh; yy += W * .007) for (let xx = sx; xx < sx + W * .066; xx += W * .007) { g.beginPath(); g.arc(xx, yy, W * .0016, 0, 7); g.fill(); } });
   if (L.style === 'biz' || L.style === 'game') { const px = kx + kw - W * .03; g.fillStyle = cap[0]; rr(g, px, ky - H * .045, W * .03, H * .03, H * .012); g.fill(); }
@@ -616,7 +616,7 @@ function bottom(g, W, H, light) {
   if (L.style === 'game') for (let i = 0; i < 24; i++) { rr(g, W * .3 + i * W * .017, H * .62, W * .008, H * .16, W * .003); g.fill(); }
   g.fillStyle = '#0d0d0e'; (L.style === 'mac' ? [[.06, .08], [.94, .08], [.06, .92], [.94, .92]].map(([x, y]) => [x, y, .028, .028]) : [[.5, .06, .7, .03], [.5, .93, .7, .03]]).forEach(([x, y, w, h]) => { rr(g, (x - w / 2) * W, (y - h / 2) * H, w * W, h * H, h * H / 2); g.fill(); });
   g.fillStyle = light ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.22)'; [[.04, .5], [.96, .5], [.3, .96], [.7, .96], [.5, .5]].forEach(([x, y]) => { g.beginPath(); g.arc(x * W, y * H, W * .005, 0, 7); g.fill(); });
-  g.font = `${W * .009}px Geist, sans-serif`; g.textAlign = 'center'; g.fillText(lapTitle(L), W / 2, H * .83); g.fillText('Designed for Skin Lab ¬∑ Accra', W / 2, H * .86);
+  g.font = `${W * .009}px Geist, sans-serif`; g.textAlign = 'center'; g.fillText(lapTitle(L), W / 2, H * .83); g.fillText('Designed for Skin Lab ∑ Accra', W / 2, H * .86);
 }
 const GR = {};
 function grain(g, light) { const k = light ? 1 : 0; if (!GR[k]) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r0 = mulberry(7);
@@ -829,7 +829,7 @@ function updateTF() { const tf = $('#tf'); if (!tf || !cam) return; const o = se
   const hr = tf.querySelector('.hr'); hr.style.left = rx + 'px'; hr.style.top = ry + 'px'; const ln = $('#tfl'); ln.setAttribute('x1', mx); ln.setAttribute('y1', my); ln.setAttribute('x2', rx); ln.setAttribute('y2', ry);
   const st = $('#stage').getBoundingClientRect(), ys = P.map(p => p[1]).concat(ry), top = Math.min(...ys), bot = Math.max(...P.map(p => p[1])), tb = $('#tbar');
   let ty = top - 50; if (ty < 54) ty = Math.min(st.height - 46, bot + 16); tb.style.top = ty + 'px'; tb.style.left = Math.min(st.width - tb.offsetWidth / 2 - 8, Math.max(tb.offsetWidth / 2 + 8, cx)) + 'px';
-  $('#tsz').textContent = `${cmOf(o).toFixed(1)} cm ¬∑ ${((Math.round(o.r) % 360) + 360) % 360}¬∞`; }
+  $('#tsz').textContent = `${cmOf(o).toFixed(1)} cm ∑ ${((Math.round(o.r) % 360) + 360) % 360}∞`; }
 function tfDown(e) { const h = e.target.closest('[data-h]'); if (!h || sel < 0) return; e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); snap();
   const o = items[surf][sel], r = $('#stage').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   const A = projQ(o, surf), B = projQ({ ...o, r: o.r + 10 }, surf), ang = P => Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]);
@@ -876,7 +876,7 @@ async function shareImages() {
   const sides = ['lid', 'kb', 'bot'].filter(hasDesign);
   if (!sides.length) return toast('Add a skin or sticker first');
   const btn = $('#share'), grid = $('#sharegrid'), links = $('#sharelinks'), msg = $('#sharemsg'), box = $('#sharebox');
-  grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); btn.disabled = true; msg.textContent = 'Preparing images‚Ä¶'; box.hidden = false; grid.innerHTML = ''; links.innerHTML = '';
+  grid.querySelectorAll('a').forEach(a => URL.revokeObjectURL(a.href)); btn.disabled = true; msg.textContent = 'Preparing imagesÖ'; box.hidden = false; grid.innerHTML = ''; links.innerHTML = '';
   try {
     const files = [];
     for (const side of sides) {
@@ -884,7 +884,7 @@ async function shareImages() {
       const filename = `${lapKey(L.brand, L.name)}-${side === 'kb' ? 'keyboard-trackpad' : side}.jpg`;
       files.push({ side, filename, blob, file: new File([blob], filename, { type: 'image/jpeg' }) });
     }
-    grid.innerHTML = files.map(x => { const url = URL.createObjectURL(x.blob); return `<a class="shareitem" href="${url}" download="${esc(x.filename)}"><img src="${url}" alt="${esc(SN[x.side] || 'Keyboard and trackpad')} design preview"><span>${esc(SN[x.side] || 'Keyboard + trackpad')} ¬∑ tap to save</span></a>`; }).join('');
+    grid.innerHTML = files.map(x => { const url = URL.createObjectURL(x.blob); return `<a class="shareitem" href="${url}" download="${esc(x.filename)}"><img src="${url}" alt="${esc(SN[x.side] || 'Keyboard and trackpad')} design preview"><span>${esc(SN[x.side] || 'Keyboard + trackpad')} ∑ tap to save</span></a>`; }).join('');
     if (navigator.canShare && navigator.canShare({ files: files.map(x => x.file) })) {{
     let payload = '';
     try { let s = ''; new TextEncoder().encode(JSON.stringify(v3())).forEach(b => s += String.fromCharCode(b)); payload = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) {}
@@ -923,17 +923,17 @@ let tab = 'skins', ccat = C0.id, cpack = C0.packs[0];
 async function vEditor() {
   window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   syncSize();
-  if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}‚Ä¶</div></div>`; await loadGL(); }
-  app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}‚Ä¶</div>
-      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}‚Ä≥ ¬∑ ${L.w} √ó ${L.d} cm ¬∑ <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
+  if (!THREE) { app.innerHTML = `<div class="stage" id="stage"><div class="load">Building your ${esc(L.brand)}Ö</div></div>`; await loadGL(); }
+  app.innerHTML = `${steps(2)}<div class="ed"><div><div class="stage" id="stage"><span class="cmpb" id="cmpb" hidden>Before</span><div class="load">Building your ${esc(L.brand)}Ö</div>
+      <div class="ovl t"><div class="name"><b>${esc(lapTitle(L))}</b><span class="lbl">${L.scr}? ∑ ${L.w} ◊ ${L.d} cm ∑ <a class="chg lbl" href="#pick" id="chg">Change</a></span></div>
         <div class="ovr"><button class="fsb" id="share" aria-label="Share design" title="Share designed sides"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg></button><button class="fsb" id="fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v-5h-5"/></svg></button></div></div>
-      <span class="hint" id="hint">Drag to turn ¬∑ pinch to zoom</span>
+      <span class="hint" id="hint">Drag to turn ∑ pinch to zoom</span>
       <button type="button" class="texb-bottom" id="texb" aria-label="Texture" title="Smooth or rough finish"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/><circle cx="18" cy="12" r="2"/></svg> Texture</button>
       <div class="tf" id="tf" hidden><svg class="tfs"><polygon id="tfp"/><line id="tfl"/></svg><i class="hd" data-h="0"></i><i class="hd" data-h="1"></i><i class="hd" data-h="2"></i><i class="hd" data-h="3"></i>
         <i class="hr" data-h="r"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></i>
         <div class="tbar" id="tbar"><span id="tsz"></span><button data-a="dup" aria-label="Duplicate"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button data-a="front" aria-label="Bring to front"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-a="back" aria-label="Send to back"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="10" height="10" rx="1.5" fill="currentColor" opacity=".35"/></svg></button><button data-a="center" aria-label="Centre on this side"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button data-a="del" aria-label="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button data-a="ok" class="w">Done</button></div></div>
 </div>
-      <div class="ctrl"><div class="views" id="views"><button data-v="hero">360¬∞</button><button data-v="lid">Lid</button><button data-v="kb">Keys</button><button data-v="bot">Base</button></div>
+      <div class="ctrl"><div class="views" id="views"><button data-v="hero">360∞</button><button data-v="lid">Lid</button><button data-v="kb">Keys</button><button data-v="bot">Base</button></div>
         <label class="lidc" id="lidrow"><span class="lbl">Open</span><input type="range" id="lida" min="0" max="140" value="${lidA}"></label></div>
       <div class="selbar" id="selbar" hidden><span class="lbl">Size <b id="szl" style="color:#fff;font-weight:500;letter-spacing:.04em"></b></span><input type="range" id="ssz" min="4" max="60" step="1"><span class="lbl">Turn</span><input type="range" id="srt" min="-180" max="180" step="1">
         <div class="btns"><button id="sdel">Remove</button><button id="sup">To front</button><button class="w" id="sok">Done</button></div></div></div>
@@ -942,16 +942,16 @@ async function vEditor() {
       <div class="dsec dgrow"><div class="dh"><span class="dn">2</span><b>Pick your design</b></div><div class="seg" id="tab"><button data-t="skins">Skins</button><button data-t="stickers">Stickers</button><button data-t="art">Your art</button><button data-t="colour">Colour</button></div>
       <div id="pane"></div></div>
       <div class="dsec"><div class="dh"><span class="dn">3</span><b>Review &amp; add to cart</b><button class="rst" id="reset" type="button">Start again</button></div>
-      <div class="acts"><button class="btn" id="undo" aria-label="Undo">‚Ü∂ Undo</button><button class="btn" id="redo" aria-label="Redo">‚Ü∑ Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
+      <div class="acts"><button class="btn" id="undo" aria-label="Undo">? Undo</button><button class="btn" id="redo" aria-label="Redo">? Redo</button><button class="btn" id="cmp" aria-pressed="false">Before / after</button><button class="btn" id="shot">Save design</button><button class="btn y pill" id="cart">Add to cart</button></div></div>
      </aside></div><div class="studio-dock"><button type="button" class="dock-pill" id="dock-cart"><span>+ Cart</span><b id="dock-price"></b></button></div><button type="button" class="topjump" id="topjump" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 14 7-7 7 7"/></svg></button><div class="sharebox" id="sharebox" hidden><section class="sharecard" role="dialog" aria-modal="true" aria-labelledby="sharetitle"><div class="sharehead"><div><b id="sharetitle">Share your design</b><p class="fitn" id="shareintro">One image for each designed side.</p></div><button class="btn" id="shareclose" type="button" aria-label="Close share panel">Close</button></div><div class="sharegrid" id="sharegrid"></div><div class="sharelinks" id="sharelinks"></div><p class="sharemsg" id="sharemsg" role="status" aria-live="polite"></p></section>
 <section class="texbox" id="texbox" hidden aria-label="Texture">
   <div class="texcard">
-    <div class="texhead"><b>Texture</b><button class="ib" id="texclose" type="button" aria-label="Close">‚úï</button></div>
+    <div class="texhead"><b>Texture</b><button class="ib" id="texclose" type="button" aria-label="Close">?</button></div>
     <p class="lbl" style="margin:0 0 8px">Choose the finish for each surface. Rough is a matte, sand-textured lamination; smooth is the glossy one.</p>
     <div id="texlist"></div>
     <details class="texd"><summary>What is the difference?</summary>
       <div class="texd-grid">
-        <figure><span class="texsw sw-rough"><img src="/img/tex-rough.jpg" alt="" loading="lazy" onerror="this.remove()"></span><figcaption><b>Rough</b>Matte sand (santex) or glitter lamination. It scatters light, so fingerprints and small scratches barely show, it feels soft and grippy, and colours look calm and deep. Adds GH‚Çµ15 per rough surface.</figcaption></figure>
+        <figure><span class="texsw sw-rough"><img src="/img/tex-rough.jpg" alt="" loading="lazy" onerror="this.remove()"></span><figcaption><b>Rough</b>Matte sand (santex) or glitter lamination. It scatters light, so fingerprints and small scratches barely show, it feels soft and grippy, and colours look calm and deep. Adds GH?15 per rough surface.</figcaption></figure>
         <figure><span class="texsw sw-smooth"><img src="/img/tex-smooth.jpg" alt="" loading="lazy" onerror="this.remove()"></span><figcaption><b>Smooth</b>Glossy lamination. It is shiny and vivid, colours pop, it reflects light, and it wipes clean easily. Included in the normal price.</figcaption></figure>
       </div>
     </details>
@@ -975,7 +975,7 @@ async function vEditor() {
       const img = k !== 'pad' && skin[k] ? '/skins/' + skin[k] + '-s.' + IX : k === 'pad' && skin.pad ? '/skins/' + skin.pad + '-s.' + IX : '';
       const isR = texture[k] === 'rough';
       return '<div class="texrow" data-k="' + k + '">' + (img ? '<img src="' + img + '" alt="">' : '<img alt="" style="display:grid;place-items:center;color:#777;font-size:10px;text-align:center;padding:4px">stickers</img>') +
-        '<div class="nm"><b>' + TEXN[k] + '</b><small>' + (isR ? 'Rough ¬∑ +' + ROUGH : 'Smooth ¬∑ included') + '</small></div>' +
+        '<div class="nm"><b>' + TEXN[k] + '</b><small>' + (isR ? 'Rough ∑ +' + ROUGH : 'Smooth ∑ included') + '</small></div>' +
         '<label class="' + (!isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="smooth" ' + (!isR ? 'checked' : '') + '> Smooth</label>' +
         '<label class="' + (isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="rough" ' + (isR ? 'checked' : '') + '> Rough</label></div>';
     }).join('') || '<p class="lbl">Pick a skin or some stickers first, then choose a finish.</p>';
@@ -987,9 +987,10 @@ async function vEditor() {
     });
   };
   const applyTex = () => { for (const [k, v] of Object.entries(texture)) { const m = MATS[k]; if (!m) continue; const rough = v === 'rough'; m.roughness = rough ? .97 : .55; m.metalness = rough ? 0 : .15; m.clearcoat = rough ? 0 : .35; m.needsUpdate = true; } };
-  const openTex = () => { const b = $('#texbox'); if (!b) return; b.hidden = false; applyTex(); renderTexList(); const done = $('#texdone'); if (done) done.textContent = texGate ? 'Add to cart' : 'Done'; };
+  const openTex = () => { const b = $('#texbox'); if (!b) return; b.hidden = false; try { applyTex(); } catch (x) {} renderTexList(); const done = $('#texdone'); if (done) done.textContent = texGate ? 'Add to cart' : 'Done'; };
   const closeTex = () => { const b = $('#texbox'); if (b) b.hidden = true; texGate = false; };
-  if ($('#texb')) $('#texb').onclick = openTex;
+  document.addEventListener('click', e => { if (e.target.closest('#texb')) openTex(); });
+  document.addEventListener('click', e => { if (e.target.closest('#texb')) openTex(); });
   { const st = $('#stage'); if (st) st.addEventListener('click', e => { if (e.target.closest('#texb')) openTex(); }); }
   if ($('#texclose')) $('#texclose').onclick = closeTex;
   if ($('#texdone')) $('#texdone').onclick = () => { if (texGate) { texGate = false; texTouched = true; closeTex(); $('#cart').click(); } else closeTex(); };
@@ -1024,7 +1025,7 @@ async function vEditor() {
   $('#reset').onclick = () => { if (!Object.values(items).flat().length && !Object.values(skin).some(Boolean)) return toast('Already empty'); if (!confirm('Take everything off this laptop? (Undo brings it back)')) return;
     snap(); for (const k in items) items[k] = []; for (const k in skin) skin[k] = ''; sel = -1; refresh(); ['lid', 'kb', 'bot'].forEach(x => paint(x)); save3(); toast('Fresh start'); };
   $('#shot').onclick = () => { const n = Object.values(items).flat().length + Object.values(skin).filter(Boolean).length; if (!n) return toast('Add a sticker or a skin first');
-    saveMine(v3()); toast('Saved to Inspo ‚Üí Mine'); };
+    saveMine(v3()); toast('Saved to Inspo ? Mine'); };
   $('#cart').onclick = () => { const n = Object.values(items).flat().length, k = Object.values(skin).filter(Boolean).length; if (!n && !k) return toast('Add a sticker or a skin first'); sel = -1; refresh(); schedule(surf); if (n) { packSheet(); return; }
     const d = v3(); d.thumb = thumb(640); d.laptop = `${L.brand} ${L.name}`; d.n = 0; d.price = texPrice();
     const saved = saveDesignToCart(d); if (saved) { toast('Skin added to your cart'); location.href = '/#cart'; } };
@@ -1112,14 +1113,14 @@ async function drawSheet(name) {
   g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `800 ${hd * .26}px Geist, Arial, sans-serif`; g.fillText('SKIN', m * 1.6, hd * .44); const sw = g.measureText('SKIN ').width;
   g.fillStyle = '#FFD21F'; g.fillText('LAB', m * 1.6 + sw, hd * .44); g.fillStyle = '#bbb'; g.font = `italic 400 ${hd * .1}px Georgia, serif`; g.fillText('by Baiden Creatives', m * 1.6, hd * .64);
   const tx = W * .36; g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(tx - W * .025, hd * .27, 2, hd * .46);
-  g.fillStyle = '#fff'; g.font = `800 ${hd * .17}px Geist, Arial, sans-serif`; let t = (name || 'My pack').toUpperCase(); while (g.measureText(t).width > W - tx - m * 1.6 && t.length > 4) t = t.slice(0, -2) + '‚Ä¶'; g.fillText(t, tx, hd * .38);
-  g.font = `500 ${hd * .085}px Geist, Arial, sans-serif`; g.fillStyle = '#cfcfcf'; g.fillText(`custom pack ¬∑ ${lapTitle(L)}`, tx, hd * .55);
+  g.fillStyle = '#fff'; g.font = `800 ${hd * .17}px Geist, Arial, sans-serif`; let t = (name || 'My pack').toUpperCase(); while (g.measureText(t).width > W - tx - m * 1.6 && t.length > 4) t = t.slice(0, -2) + 'Ö'; g.fillText(t, tx, hd * .38);
+  g.font = `500 ${hd * .085}px Geist, Arial, sans-serif`; g.fillStyle = '#cfcfcf'; g.fillText(`custom pack ∑ ${lapTitle(L)}`, tx, hd * .55);
   let cx = tx; g.font = `700 ${hd * .07}px Geist, Arial, sans-serif`;
-  for (const c of [`${page.items.length} STICKERS`, `${page.size} SHEET`, 'PEEL ‚Ä¢ STICK ‚Ä¢ FLEX']) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; rr(g, cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
+  for (const c of [`${page.items.length} STICKERS`, `${page.size} SHEET`, 'PEEL ï STICK ï FLEX']) { const w = g.measureText(c).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; rr(g, cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(c, cx + hd * .07, hd * .698); cx += w + hd * .05; }
   for (const o of page.items) { const s = stickerImg(o.c); if (!s) continue; g.imageSmoothingQuality = 'high'; g.save(); const cx=(o.x+o.boxW/2)*k,cy=(o.y+o.boxH/2)*k;g.translate(cx,cy);g.rotate(o.angle*Math.PI/180);g.drawImage(s.im,s.sx,s.sy,s.sw,s.sh,-o.w*k/2,-o.h*k/2,o.w*k,o.h*k);g.restore(); }
   await new Promise(resolve=>{const qr=new Image();qr.onload=()=>{const q=hd*.52,x=W-m-q,y=hd*.24;g.fillStyle='#fff';g.fillRect(x-2,y-2,q+4,q+4);g.drawImage(qr,x,y,q,q);resolve();};qr.onerror=resolve;qr.src='/design/contact-qr.svg';});
   g.fillStyle = '#111'; g.font = `700 ${W * .014}px Geist, Arial, sans-serif`; g.textAlign = 'left'; g.fillText('SKIN LAB', m, H - W * .022); g.textAlign = 'right'; g.font = `500 ${W * .011}px Geist, Arial, sans-serif`; g.fillStyle = '#555';
-  g.fillText(`${page.size} ¬∑ REAL SIZE${lay.pages.length>1?` ¬∑ SHEET ${pageIdx+1}/${lay.pages.length}`:''} ¬∑ PRINTED IN ACCRA`, W - m - W*.085, H - W * .022); g.textAlign = 'left';
+  g.fillText(`${page.size} ∑ REAL SIZE${lay.pages.length>1?` ∑ SHEET ${pageIdx+1}/${lay.pages.length}`:''} ∑ PRINTED IN ACCRA`, W - m - W*.085, H - W * .022); g.textAlign = 'left';
   const sx=W*.27,sy=H-W*.018,icon=W*.02;g.strokeStyle='#111';g.lineWidth=Math.max(1,W*.0017);g.beginPath();g.roundRect(sx,sy-icon,icon,icon,W*.003);g.stroke();g.beginPath();g.arc(sx+icon*.5,sy-icon*.5,icon*.22,0,Math.PI*2);g.stroke();g.beginPath();g.arc(sx+icon*.78,sy-icon*.78,icon*.05,0,Math.PI*2);g.fill();const tikx=sx+W*.03;g.beginPath();g.moveTo(tikx+W*.01,sy-W*.018);g.lineTo(tikx+W*.01,sy-W*.005);g.quadraticCurveTo(tikx+W*.01,sy+W*.002,tikx+W*.002,sy);g.quadraticCurveTo(tikx-W*.003,sy-W*.003,tikx,sy-W*.010);g.quadraticCurveTo(tikx+W*.002,sy-W*.016,tikx+W*.01,sy-W*.012);g.fill();g.fillStyle='#111';g.font=`700 ${W*.012}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',tikx+W*.02,sy-W*.004);
   return { img: cv.toDataURL('image/jpeg', .86), size: page.size, page:pageIdx+1, layout:page.items, n: page.items.length };
   };
@@ -1129,14 +1130,14 @@ async function drawSheet(name) {
 async function packSheet() {
   const who = store.get('sl-who', {}) || {}, first = (who.name || '').split(' ')[0],savedPack=EDIT&&fromLink&&fromLink.packName||'';
   let box = $('#pk'); if (!box) { box = document.createElement('div'); box.id = 'pk'; box.className = 'pk'; document.body.appendChild(box); }
-  box.innerHTML = `<div class="pkc"><div class="pkh"><span class="lbl">Your own pack</span><button id="pkx" aria-label="Close">‚úï</button></div>
+  box.innerHTML = `<div class="pkc"><div class="pkh"><span class="lbl">Your own pack</span><button id="pkx" aria-label="Close">?</button></div>
     <label class="pkn"><span class="lbl">Name your pack</span><input id="pkname" maxlength="28" value="${esc(savedPack|| (first ? first + "'s Pack" : ''))}" placeholder="e.g. Ama's Pack"></label>
-    <div class="pki" id="pki"><span class="lbl">Laying out your stickers‚Ä¶</span></div><p class="lbl" id="pks"></p>
+    <div class="pki" id="pki"><span class="lbl">Laying out your stickersÖ</span></div><p class="lbl" id="pks"></p>
     <div class="pkacts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="pkshare" type="button">Share link</button><button class="btn y" id="pkgo" disabled>Add to cart</button></div></div>`;
   box.hidden = false; document.body.style.overflow = 'hidden';
   const close = () => { box.hidden = true; document.body.style.overflow = ''; }; $('#pkx').onclick = close; box.onclick = e => { if (e.target === box) close(); };
   let res = null, tm = 0; const gen = async () => { res = await drawSheet($('#pkname').value.trim()); const n = Object.values(items).flat().length;
-    if (res) { $('#pki').innerHTML = res.images.map((src,i)=>`<figure class="sheet-preview"><img class="sheet-art" src="${src}" alt="${res.sheetSizes[i]} sticker sheet ${i+1}"><figcaption>${res.sheetSizes[i]} ¬∑ sheet ${i+1}/${res.images.length}</figcaption></figure>`).join(''); $('#pks').textContent = `${res.n} stickers ¬∑ ${res.images.length} sheet${res.images.length===1?'':'s'} ¬∑ ${res.scaled ? 'sizes reduced to fit ' + (res.sheetSizes?.[0] || 'your sheet') : 'unchanged sizes'}`; }
+    if (res) { $('#pki').innerHTML = res.images.map((src,i)=>`<figure class="sheet-preview"><img class="sheet-art" src="${src}" alt="${res.sheetSizes[i]} sticker sheet ${i+1}"><figcaption>${res.sheetSizes[i]} ∑ sheet ${i+1}/${res.images.length}</figcaption></figure>`).join(''); $('#pks').textContent = `${res.n} stickers ∑ ${res.images.length} sheet${res.images.length===1?'':'s'} ∑ ${res.scaled ? 'sizes reduced to fit ' + (res.sheetSizes?.[0] || 'your sheet') : 'unchanged sizes'}`; }
     else $('#pki').innerHTML = `<span class="lbl">${n ? 'Could not fit all stickers on A3 sheets without changing their size' : 'Skin only, no sticker sheet'}</span>`;
     $('#pkgo').disabled = false; };
   $('#pkname').oninput = () => { clearTimeout(tm); tm = setTimeout(gen, 350); }; await gen();
@@ -1151,7 +1152,7 @@ async function packSheet() {
   $('#pkgo').onclick = async () => { const go=$('#pkgo');if(go.disabled)return; const d = v3(), name = $('#pkname').value.trim(); d.thumb = thumb(640); d.packName = name || 'My pack'; d.laptop = `${L.brand} ${L.name}`;
     d.n = Object.values(items).flat().length; d.price = d.n * 3;
     if (res) { d.sheet=res.img; d.sheets=res.images; d.sheetSizes=res.sheetSizes; d.sheetSize=res.size; d.layout=res.layout; d.scaled=false; }
-    go.disabled=true;go.textContent='Saving to cart‚Ä¶';const saved=saveDesignToCart(d);if(!saved){go.disabled=false;go.textContent='Add to cart';return;}go.disabled=true;go.textContent='Added ¬∑ watch your sheets';await animateSheetArrival(res);location.href='/#cart'; };
+    go.disabled=true;go.textContent='Saving to cartÖ';const saved=saveDesignToCart(d);if(!saved){go.disabled=false;go.textContent='Add to cart';return;}go.disabled=true;go.textContent='Added ∑ watch your sheets';await animateSheetArrival(res);location.href='/#cart'; };
 }
 async function animateSheetArrival(res){
   if(!res||!res.images?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1175,10 +1176,10 @@ function saveMine(d) { const mine = store.get('sl-mine', []).filter(m => m.id !=
   mine.unshift({ id: saveMine.id, at: Date.now(), name: d.name, d, thumb: d.thumb || thumb() }); store.set('sl-mine', mine.slice(0, 12)); }
 function refresh() { save3();
   document.querySelectorAll('#surf [data-s]').forEach(b => { const k = b.dataset.s; b.classList.toggle('on', k === uiSurf()); const n = (items[k] || []).length + (skin[k] ? 1 : 0); b.querySelector('i').textContent = n || ''; });
-  const dock=$('#dock-price'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock){const SP=3,px=stickerCount*SP+(skinCount?SKINP[skinSize||'M'].price+Object.entries(texture).reduce((n,[k,v])=>n+(v==='rough'&&k!=='pad'?ROUGH:0),0):0);dock.textContent=(stickerCount||skinCount)?'GH‚Çµ'+px:'';}
+  const dock=$('#dock-price'),stickerCount=Object.values(items).flat().length,skinCount=Object.values(skin).filter(Boolean).length;if(dock){const SP=3,base=SKINP[skinSize||'M'].price,rough=Object.entries(texture).reduce((n,[k,v])=>n+(v==='rough'&&k!=='pad'?ROUGH:0),0),botP=(skin.bot?ROUGH:0),padP=(skin.pad||items.kb&&items.kb.length)?PADP:0,px=stickerCount*SP+(skinCount?base+rough+botP+padP:0);dock.textContent=(stickerCount||skinCount)?'GH?'+px:'';}
   const tb = $('#tab'); if (tb) { const pd = uiSurf() === 'pad'; tb.querySelectorAll('[data-t=stickers],[data-t=colour]').forEach(x => x.hidden = pd); }
   document.querySelectorAll('#tab [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  const sb = $('#selbar'); if (!sb) return; sb.hidden = true; $('#hint').hidden = sel >= 0; $('#hint').textContent = sel >= 0 ? (matchMedia('(pointer:coarse)').matches ? 'Drag to move ¬∑ corners to resize ¬∑ ‚Üª to turn' : 'Drag to move ¬∑ corners to resize ¬∑ ‚Üª to turn') : 'Drag to turn ¬∑ pinch to zoom'; updateTF();
+  const sb = $('#selbar'); if (!sb) return; sb.hidden = true; $('#hint').hidden = sel >= 0; $('#hint').textContent = sel >= 0 ? (matchMedia('(pointer:coarse)').matches ? 'Drag to move ∑ corners to resize ∑ ? to turn' : 'Drag to move ∑ corners to resize ∑ ? to turn') : 'Drag to turn ∑ pinch to zoom'; updateTF();
   if (sel >= 0) { const o = items[surf][sel]; $('#ssz').value = Math.round(o.s * 100); $('#srt').value = o.r; }
   const n = Object.values(items).flat().length; $('#cart').textContent = 'Add to cart';   // no price while designing; the cart shows it
 }
@@ -1187,7 +1188,7 @@ function pane() {
   if (tab === 'stickers') { const c = CAT[ccat], pk = PK[cpack]; warmAtlas(c.packs);
     p.innerHTML = `<div class="sel2"><label><span class="lbl">Category</span><select id="cats">${D.cats.map(x => `<option value="${x.id}" ${x.id === ccat ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <label><span class="lbl">Pack</span><select id="packs">${c.packs.map(id => `<option value="${id}" ${id === cpack ? 'selected' : ''}>${esc(PK[id].name.charAt(0) + PK[id].name.slice(1).toLowerCase())}</option>`).join('')}</select></label></div>
-      <button class="bomb" id="bomb"><span>Sticker-bomb the ${SN[surf].toLowerCase()}</span><small>${esc(pk.name.charAt(0) + pk.name.slice(1).toLowerCase())} ¬∑ ${Math.min(pk.items.length, BOMBN)} stickers in one tap</small></button>
+      <button class="bomb" id="bomb"><span>Sticker-bomb the ${SN[surf].toLowerCase()}</span><small>${esc(pk.name.charAt(0) + pk.name.slice(1).toLowerCase())} ∑ ${Math.min(pk.items.length, BOMBN)} stickers in one tap</small></button>
       <div class="tray" id="tray">${pk.items.map(it => `<button class="tile" data-k="${it[0]}">${spr(pk, it, 48)}<span class="c">${it[0]}</span></button>`).join('')}</div>`;
     $('#cats').onchange = e => { ccat = e.target.value; cpack = CAT[ccat].packs[0]; pane(); };
     $('#packs').onchange = e => { cpack = e.target.value; pane(); };
@@ -1195,18 +1196,18 @@ function pane() {
     $('#tray').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; snap(); const W = surf === 'kb' ? [.2 + Math.random() * .6, .72 + Math.random() * .18] : [.2 + Math.random() * .6, .2 + Math.random() * .6];
       const o = { c: b.dataset.k, x: W[0], y: W[1], s: Math.min(.3, 5.5 / L.w), r: Math.round(Math.random() * 16 - 8) };
       if (isFree(o.c)) { let had = false; for (const k in items) { const n = items[k].length; items[k] = items[k].filter(x => !isFree(x.c)); if (items[k].length !== n) { had = true; syncStickers(k); } }   // one free sticker per order
-        o.s = Math.min(.36, 7 / L.w); toast(had ? 'Swapped your free sticker (1 per order)' : 'Free sticker added ¬∑ 1 per order'); }
+        o.s = Math.min(.36, 7 / L.w); toast(had ? 'Swapped your free sticker (1 per order)' : 'Free sticker added ∑ 1 per order'); }
       items[surf].push(o); sel = items[surf].length - 1; refresh(); popIn([o], surf);
       if (toPhotoOrGL()) return; if (!idle && !tween) {} else go(surf); };
   } else if (tab === 'skins') { warmSkins(); const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
     if (!CATPICK) CATPICK = '';
-    const inCat = x => !CATPICK || (SKING[x] || '') === CATPICK;
+    const inCat = x => !CATPICK || skinCat(x) === CATPICK;
     const photos = PHOTO.filter(([id]) => inCat(id)), solids = SOLID.filter(([id]) => inCat(id));
-    p.innerHTML = '<div class="skincat"><button type="button" class="skexpand" id="skexpand" aria-label="See all skins" title="See all skins">‚§¢</button><select id="skcat" aria-label="Skin category"><option value="">Choose category</option>' + SKINGRP.map(([g]) => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></div>' +
-      '<div class="skins' + (skFull ? ' full' : '') + '" id="sk">' + (skFull ? '<button class="skx" id="skx" type="button" aria-label="Close full screen">‚úï</button>' : '') + '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">‚àÖ</span><span class="lbl">No skin</span></button>' +
+    p.innerHTML = '<div class="skincat"><button type="button" class="skexpand" id="skexpand" aria-label="See all skins" title="See all skins">?</button><select id="skcat" aria-label="Skin category"><option value="">Choose category</option>' + skinCats().map(g => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></div>' +
+      '<div class="skins' + (skFull ? ' full' : '') + '" id="sk">' + (skFull ? '<button class="skx" id="skx" type="button" aria-label="Close full screen">?</button>' : '') + '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">ÿ</span><span class="lbl">No skin</span></button>' +
       photos.map(([id, n]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + n + '</span></button>').join('') +
       solids.map(([id, n, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + n + '</span></button>').join('') + '</div>' +
-      '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '‚Ä≥. Your price shows in the cart.') + '</p>';
+      '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '?. Your price shows in the cart.') + '</p>';
     const catSel = $('#skcat'); if (catSel) catSel.onchange = e => { CATPICK = e.target.value; pane(); };
     const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => { skFull = true; pane(); };
     const skx = $('#skx'); if (skx) skx.onclick = e => { e.stopPropagation(); skFull = false; pane(); };
@@ -1237,7 +1238,7 @@ addEventListener('hashchange', () => { if (location.hash === '#pick') vPick(); }
 fetch('/free/free.json').then(r => r.ok ? r.json() : null).then(f => { if (!f) return; try { localStorage.setItem('sl-free-cat', JSON.stringify(f)); } catch (e) {} addFree(f); }).catch(() => {});
 fetch('/api/catalog/').then(r => r.ok ? r.json() : null).then(c => { if (!c) return; try { localStorage.setItem('sl-drops', JSON.stringify(c)); } catch (e) {} if (addDrops(c) && $('#tray')) pane(); }).catch(() => {});
 // skins the owner added in the admin: newest first, before the built-in ones
-const addAdminSkins = j => { let n = 0; for (const s of [...((j && j.skins) || [])].reverse()) if (/^sk-[a-z0-9-]+$/.test(s.id) && !PHOTO.some(x => x[0] === s.id)) { PHOTO.unshift([s.id, s.name]); n++; } return n; };
+const addAdminSkins = j => { let n = 0; for (const s of [...((j && j.skins) || [])].reverse()) if (/^sk-[a-z0-9-]+$/.test(s.id) && !PHOTO.some(x => x[0] === s.id)) { PHOTO.unshift([s.id, s.name]); SKING[s.id] = s.tag ? String(s.tag).charAt(0).toUpperCase() + String(s.tag).slice(1) : 'Other'; n++; } return n; };
 try { addAdminSkins(JSON.parse(localStorage.getItem('sl-skins') || 'null')); } catch (e) {}
 fetch('/api/skins/').then(r => r.ok ? r.json() : null).then(j => { if (!j) return; try { localStorage.setItem('sl-skins', JSON.stringify(j)); } catch (e) {} if (addAdminSkins(j) && $('#tray')) pane(); }).catch(() => {});
 </script><script>/* never show a studio page iOS restored from memory: always the newest version */addEventListener('pageshow',e=>{if(e.persisted)location.reload()});if('serviceWorker'in navigator&&navigator.serviceWorker.controller)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});</script>
