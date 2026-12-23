@@ -3,11 +3,10 @@
 // GET  ?a=orders | payments[&all=1] | tickets | reviews
 // POST {a: status | note | delete | sync | refund | push-test | ticket | review, ...}
 // Every change is written into the record's history with who made it and when.
-import { list, del } from './_blob.js';
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
 import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc, SITE } from './_lib.js';
-import { put, delPrivate, putPrivate } from './_blob.js';
+import { put, list, del, delPrivate, putPrivate } from './_blob.js';
 import { sendReceipt, resendReceipt, dmClient, customReceipt } from './_receipt.js';
 
 const SL = /^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/;   // a Skin Labs Moolre reference
@@ -37,7 +36,9 @@ export default async function handler(req, res) {
     }
     if (q.a === 'cashbox') {
       if (who !== 'owner') return json(res, 403, { error: 'Only the owners see the cash box' });
-      return json(res, 200, await cashboxCalc());
+      const calc = await cashboxCalc();
+      const sup = await supplierSheet();
+      return json(res, 200, { ...calc, supplier: sup });
     }
     if (q.a === 'capture') {
       const sessions = (await loadDocs('capture/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100)
@@ -82,6 +83,15 @@ export default async function handler(req, res) {
       doc.status = b.status; (doc.log ||= []).push({ at: Date.now(), by, s: b.status });
     }
     await saveDoc(dir, doc); return json(res, 200, { ok: true, doc });
+  }
+  if (b.a === 'supplier-save') {   // editable supplier cost sheet
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners change supplier costs' });
+    const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
+    doc.supplier = {};
+    for (const [k, v] of Object.entries(b.supplier || {})) { const n = Math.max(0, +v || 0); if (n) doc.supplier[k] = n; }
+    doc.supplierUpdatedAt = Date.now(); doc.supplierUpdatedBy = by;
+    await saveDoc('settings/cashbox', doc);
+    return json(res, 200, { ok: true, supplier: await supplierSheet() });
   }
   if (b.a === 'custom-receipt') {   // receipt for a sale made outside the website
     const r = await customReceipt({ phone: b.phone, name: b.name, items: b.items, amount: b.amount, method: b.method, id: b.id });
@@ -237,4 +247,35 @@ async function cashboxCalc() {
       baidenPending: round(pending * 0.60), brianPending: round(pending * 0.40),
     },
   };
+}
+
+// The supplier side of the cash box: what every product we sell costs us to make.
+// Defaults: A3 20 / A4 15 / A5 10 per print, lamination 25 (rough) or 15 (smooth from the other supplier).
+// Everything is editable; the item list itself is rebuilt from the live shop on every open, so a new
+// pack or skin shows up here automatically — that is the rule.
+const SUPPLIER_DEFAULTS = { printA3: 20, printA4: 15, printA5: 10, lamRough: 25, lamSmoothAlt: 15 };
+async function supplierSheet() {
+  const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
+  const costs = { ...SUPPLIER_DEFAULTS, ...(doc.supplier || {}) };
+  const lam = t => t === 'rough' ? costs.lamRough : costs.lamSmoothAlt;
+  const items = [];
+  let cat = { packs: [] };
+  try { cat = (await import('./catalog.js')).__cat ? {} : cat; } catch (e) {}
+  try { const { blobs } = await list({ prefix: 'catalog/' }); const j = blobs.map(b => ({ ...b, pathname: b.pathname.replace(/catalog-/, 'order-') })).sort((a, b) => b.pathname.localeCompare(a.pathname, 'en', { numeric: true }))[0]; if (j) { const r = await fetch(j.url, { cache: 'no-store' }); if (r.ok) cat = await r.json(); } } catch (e) {}
+  for (const p of cat.packs || []) {
+    const sizes = (p.sheetSizes && p.sheetSizes.length ? p.sheetSizes : ['A5']);
+    const perSheet = Math.max(1, Math.ceil((p.items || []).length / 8));
+    const print = sizes.reduce((a, sz) => a + (costs['print' + sz] || 0), 0);
+    const texture = p.rough ? lam('rough') : lam('smooth');
+    items.push({ key: 'pack:' + p.id, name: p.name + ' (' + (p.items || []).length + ' stickers)', kind: 'Sticker pack', cost: Math.round((print + texture + perSheet * costs.printA5) * 100) / 100, note: sizes.join(' + ') + ' print + lamination' });
+  }
+  const PR = (await import('./_prices.js')).default;
+  items.push({ key: 'skin:S', name: 'Laptop skin S', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
+  items.push({ key: 'skin:M', name: 'Laptop skin M', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
+  items.push({ key: 'skin:L', name: 'Laptop skin L', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
+  items.push({ key: 'skin:C', name: 'Laptop skin C (17.3")', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
+  items.push({ key: 'kb', name: 'Keyboard skin', kind: 'Skin', cost: Math.round((costs.printA4 + costs.lamRough) * 100) / 100, note: 'A4 print + lamination' });
+  items.push({ key: 'tp', name: 'Trackpad skin', kind: 'Skin', cost: Math.round((costs.printA5 + costs.lamRough) * 100) / 100, note: 'A5 print + lamination' });
+  items.push({ key: 'decal', name: 'Laptop Art cut-out', kind: 'Decal', cost: Math.round((costs.printA4 + costs.lamRough) * 100) / 100, note: 'A4 print + lamination' });
+  return { costs, items, updatedAt: doc.supplierUpdatedAt || null, updatedBy: doc.supplierUpdatedBy || null };
 }

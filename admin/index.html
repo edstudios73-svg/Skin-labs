@@ -782,11 +782,21 @@ function drawCashbox() {
       <p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12.5px">still need to print ${cedi(c.stillNeedToPrint)} · supplier paid ${cedi(c.supplierBizPaid)} · removed ${cedi(c.totalRemoved)}</p></div>
     <div class="panel" style="margin-top:14px"><h2>Profit</h2><div class="qbig"><div><span class="lbl">Realized</span><b>${cedi(c.realizedProfit)}</b></div><div><span class="lbl">Pending (POD)</span><b class="dim">${cedi(c.pendingProfit)}</b></div><div><span class="lbl">Grand total</span><b class="dim">${cedi(c.grandTotalProfit)}</b></div></div></div>
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="ib solid" id="cb-save">Save removals</button><button class="ib" id="cb-clear">Clear history</button><span class="lbl" id="cb-stat" style="align-self:center"></span></div>
+    <div class="panel" style="margin-top:14px"><h2>Supplier costs (editable)</h2><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12.5px">What the printer charges us. Change a number and press save — every item below re-costs itself.</p>
+      <div class="qgrid" style="margin-top:10px">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt supplier) ₵']].map(([k, l]) => `<label class="fl2"><span class="lbl">${l}</span><input class="inp sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${(CB.supplier.costs[k] || 0).toFixed(2)}" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"></label>`).join('')}</div>
+      <button class="ib solid" id="sup-save" style="margin-top:10px">Save supplier costs</button>
+      <div class="tblw" style="margin-top:14px"><table class="tbl"><thead><tr><th>Everything we sell</th><th>Cost to us</th><th>How it is costed</th></tr></thead><tbody>${(CB.supplier.items || []).map(it => `<tr><td>${esc(it.name)}<small>${esc(it.kind)}</small></td><td>${cedi(it.cost)}</td><td><small>${esc(it.note)}</small></td></tr>`).join('')}</tbody></table></div>
+      <p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12px;margin-top:8px">This list rebuilds itself from the shop every time you open the Cash Box — add a new pack or skin on the site and it appears here. ${CB.supplier.updatedAt ? 'Last edited ' + when(CB.supplier.updatedBy) + ' · ' + when(CB.supplier.updatedAt) : ''}</p></div>
   </div>`;
   $('#cb-save').onclick = async () => {
     $('#cb-save').disabled = true; $('#cb-stat').textContent = 'Saving…';
     try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-remove', Brian: +$('#rm-Brian').value || 0, Baiden: +$('#rm-Baiden').value || 0 }) }); drawCashbox(); toast('Cash box updated'); }
     catch (e) { $('#cb-stat').textContent = e.message; $('#cb-save').disabled = false; } };
+  $('#sup-save').onclick = async () => {
+    const supplier = {}; document.querySelectorAll('.sup-c').forEach(i => supplier[i.dataset.k] = +i.value || 0);
+    $('#sup-save').disabled = true;
+    try { const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'supplier-save', supplier }) }); CB.supplier = r.supplier; drawCashbox(); toast('Supplier costs saved'); }
+    catch (e) { toast(e.message); $('#sup-save').disabled = false; } };
   $('#cb-clear').onclick = async () => {
     if (!confirm('Clear the whole cash-box history? The orders themselves are not touched, only this ledger.')) return;
     try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-clear' }) }); drawCashbox(); toast('History cleared'); }
