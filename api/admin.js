@@ -36,9 +36,11 @@ export default async function handler(req, res) {
     }
     if (q.a === 'cashbox') {
       if (who !== 'owner') return json(res, 403, { error: 'Only the owners see the cash box' });
+      await cbSeedIfNeeded(by);
       const calc = await cashboxCalc();
       const sup = await supplierSheet();
-      return json(res, 200, { ...calc, supplier: sup });
+      const history = (await loadDocs('cb-history/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
+      return json(res, 200, { ...calc, supplier: sup, history, me: by });
     }
     if (q.a === 'capture') {
       const sessions = (await loadDocs('capture/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100)
@@ -99,15 +101,66 @@ export default async function handler(req, res) {
   }
   if (b.a === 'cashbox-remove') {   // update how much each partner has taken out
     if (who !== 'owner') return json(res, 403, { error: 'Only the owners change the cash box' });
-    const doc = (await loadDoc('settings/cashbox').catch(() => null)) || { removals: { Brian: 0, Baiden: 0 } };
-    doc.removals = { Brian: Math.max(0, +b.Brian || 0), Baiden: Math.max(0, +b.Baiden || 0) };
-    doc.updatedAt = Date.now(); doc.updatedBy = by;
-    await saveDoc('settings/cashbox', doc);
+    const d = await cbDoc();
+    d.removals = { Brian: Math.max(0, cbRound(b.Brian)), Baiden: Math.max(0, cbRound(b.Baiden)) };
+    d.updatedAt = Date.now(); d.updatedBy = by;
+    await cbSaveDoc(d);
+    const other = by === 'Brian' ? 'Baiden' : 'Brian';
+    pushAll({ title: 'Cash box: removals updated', body: by + ' set removals to B ' + cbRound(b.Brian) + ' / Bd ' + cbRound(b.Baiden), url: '/admin/#cashbox' }).catch(() => {});
     return json(res, 200, await cashboxCalc());
   }
-  if (b.a === 'cashbox-clear') {   // clear the ledger (orders themselves are untouched)
+  if (b.a === 'cb-order-save') {   // create or edit a manual cash-box order
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners edit cash-box orders' });
+    const item_name = str(b.item_name, 120); if (!item_name) return json(res, 400, { error: 'What did you sell?' });
+    const cost = Math.max(0, cbRound(b.cost)), price = Math.max(0, cbRound(b.price));
+    const paidBiz = Math.max(0, cbRound(b.paid_biz)), paidPersonal = Math.max(0, cbRound(b.paid_personal));
+    const who2 = ['Brian', 'Baiden', 'None'].includes(b.personal_who) ? b.personal_who : 'None';
+    const meIsBrian = by === 'Brian', other = meIsBrian ? 'Baiden' : 'Brian';
+    const personalWho = b._edit ? who2 : (who2 === 'None' ? 'None' : by);   // dropdown only shows me + Nobody
+    const personalApproved = paidPersonal <= 0 ? true : (b._edit ? !!b.personal_approved : personalWho === 'None');
+    const rec = { id: b._id || ('CB-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase()), at: b._at || Date.now(),
+      item_name, cost, price, paid_biz: paidBiz, paid_personal: paidPersonal, personal_who: personalWho,
+      personal_approved: personalApproved, personal_repaid: !!b.personal_repaid,
+      customer_paid: !!b.customer_paid, pay_method: ['MoMo', 'Cash', 'POD'].includes(b.pay_method) ? b.pay_method : 'POD',
+      note: str(b.note, 400), added_by: by };
+    await saveDoc('cb-orders/' + rec.id, rec);
+    if (paidPersonal > 0 && !personalApproved) pushAll({ title: 'Cash box: approve ' + cbRound(paidPersonal) + ' personal', body: by + ' added personal money on ' + item_name + '. Waiting for ' + other + '.', url: '/admin/#cashbox', tag: rec.id }).catch(() => {});
+    return json(res, 200, { ok: true, order: rec });
+  }
+  if (b.a === 'cb-order-act') {   // mark paid / pay print / approve personal / mark repaid / delete
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners change cash-box orders' });
+    const id = String(b.id || ''); if (!/^CB-[\w-]+$/.test(id)) return json(res, 400, { error: 'Bad id' });
+    const rec = await loadDoc('cb-orders/' + id).catch(() => null);
+    if (!rec) return json(res, 404, { error: 'No such cash-box order' });
+    const act = b.act;
+    if (act === 'mark-paid') { rec.customer_paid = true; rec.pay_method = ['MoMo', 'Cash'].includes(b.pay_method) ? b.pay_method : 'Cash'; rec.history = [...(rec.history || []), { s: 'paid', at: Date.now(), by }]; }
+    else if (act === 'pay-print') { const rest = Math.max(0, (+rec.cost || 0) - ((+rec.paid_personal || 0) + (+rec.paid_biz || 0))); rec.paid_biz = (+rec.paid_biz || 0) + rest; rec.history = [...(rec.history || []), { s: 'paid-print', amount: rest, at: Date.now(), by }]; }
+    else if (act === 'approve') { rec.personal_approved = true; rec.history = [...(rec.history || []), { s: 'approved', at: Date.now(), by }]; pushAll({ title: 'Cash box: personal money approved', body: by + ' approved ' + cbRound(rec.paid_personal) + ' on ' + rec.item_name, url: '/admin/#cashbox' }).catch(() => {}); }
+    else if (act === 'repaid') { rec.personal_repaid = !rec.personal_repaid; rec.history = [...(rec.history || []), { s: 'repaid', at: Date.now(), by }]; }
+    else if (act === 'delete') { await del(['cb-orders/' + id]).catch(() => {}); const { blobs } = await list({ prefix: 'cb-orders/' + id }); if (blobs.length) await del(blobs.map(x => x.url)).catch(() => {}); return json(res, 200, { ok: true, deleted: true }); }
+    else return json(res, 400, { error: 'Unknown action' });
+    await saveDoc('cb-orders/' + id, rec);
+    return json(res, 200, { ok: true, order: rec });
+  }
+  if (b.a === 'cashbox-save-clear') {   // archive this cycle to history, then start fresh
     if (who !== 'owner') return json(res, 403, { error: 'Only the owners clear the cash box' });
-    await saveDoc('settings/cashbox', { removals: { Brian: 0, Baiden: 0 }, clearedAt: Date.now(), clearedBy: by });
+    const calc = await cashboxCalc();
+    const snap = { id: 'HIST-' + Date.now().toString(36).toUpperCase(), at: Date.now(), by, calc: calc.calc, removals: calc.removals, orders: calc.orders.length, note: str(b.note, 200) };
+    await saveDoc('cb-history/' + snap.id, snap);
+    const d = await cbDoc();
+    d.cutoff = Date.now(); d.seeded = true; d.removals = { Brian: 0, Baiden: 0 }; d.updatedAt = Date.now(); d.updatedBy = by;
+    await cbSaveDoc(d);
+    const { blobs } = await list({ prefix: 'cb-orders/' }); if (blobs.length) await del(blobs.map(x => x.url)).catch(() => {});
+    pushAll({ title: 'Cash box: cycle archived', body: by + ' saved & cleared. Realized profit ' + cbRound(calc.calc.realizedProfit) + '.', url: '/admin/#cashbox' }).catch(() => {});
+    return json(res, 200, await cashboxCalc());
+  }
+  if (b.a === 'cashbox-clear') {   // clear the active orders + removals, no archive
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners clear the cash box' });
+    const d = await cbDoc();
+    d.cutoff = Date.now(); d.seeded = true; d.removals = { Brian: 0, Baiden: 0 }; d.updatedAt = Date.now(); d.updatedBy = by;
+    await cbSaveDoc(d);
+    const { blobs } = await list({ prefix: 'cb-orders/' }); if (blobs.length) await del(blobs.map(x => x.url)).catch(() => {});
+    pushAll({ title: 'Cash box: cleared', body: by + ' cleared the active orders and reset removals.', url: '/admin/#cashbox' }).catch(() => {});
     return json(res, 200, await cashboxCalc());
   }
   if (b.a === 'capture-create') {   // a guided camera link for one customer's laptop
@@ -209,73 +262,114 @@ async function printer(req, res, by, q, b) {
   return json(res, 200, { ok: true, order: forPrinter(o) });
 }
 
-// The partner ledger: 60% Baiden / 40% Brian, personal-money approvals, cash-in-hand.
-// Every number is computed live from the orders; the removals live in settings/cashbox.
+// ---------- Cash Box: 60/40 partner ledger with a fresh cycle, manual orders and website auto-sync ----------
+// Orders live in cb-orders/<id> (manual + seeded once) and website orders (paid, after the cutoff) are
+// folded in on every read. The cutoff lives in settings/cashbox so "fresh start" is real, not hardcoded.
+const CB_PARTNERS = { Baiden: 0.60, Brian: 0.40 };
+const cbRound = n => Math.round((+n || 0) * 100) / 100;
+
+async function cbDoc() {
+  const d = (await loadDoc('settings/cashbox').catch(() => null)) || {};
+  d.removals = { Brian: Math.max(0, +(d.removals || {}).Brian || 0), Baiden: Math.max(0, +(d.removals || {}).Baiden || 0) };
+  if (!d.cutoff) d.cutoff = Date.now();
+  if (!d.seeded) d.seeded = false;
+  return d;
+}
+async function cbSaveDoc(d) { await saveDoc('settings/cashbox', d); }
+
+async function cbOrders() {
+  const d = await cbDoc();
+  const manual = (await loadDocs('cb-orders/')).filter(o => (o.at || 0) >= d.cutoff);
+  // website orders: paid (or POD still pending) after the cutoff, folded in live
+  const site = (await allOrders()).filter(o => {
+    const t = (o.paid && o.paid.at) || o.at || 0;
+    return t >= d.cutoff && !o.cbIgnore;
+  }).map(o => ({
+    id: o.id, fromSite: true, name: o.name, note: '',
+    item_name: (o.packs || []).map(p => p.label || p.key).concat((o.singles || []).length ? [o.singles.reduce((a, x) => a + (+x.q || 1), 0) + ' single stickers'] : []).concat((o.designs || (o.design ? [o.design] : [])).map(x => 'custom ' + (x.size || '') + ' design')).filter(Boolean).join(', ') || 'Skin Lab order',
+    cost: o.partnerCost != null ? +o.partnerCost : cbRound((+o.total || 0) * 0.55),
+    price: +o.total || 0,
+    paid_biz: 0, paid_personal: 0, personal_who: 'None', personal_approved: false, personal_repaid: false,
+    customer_paid: !!o.paid, pay_method: o.paid ? (o.paid.channel === 'mobile_money' ? 'MoMo' : o.paid.channel === 'card' ? 'Card' : 'Cash') : 'POD',
+    at: (o.paid && o.paid.at) || o.at, site: true,
+  }));
+  return { d, manual, site };
+}
+
+// Seed the 3 real opening orders exactly once per cycle (they are normal editable rows afterwards).
+const CB_SEED = [
+  { item_name: 'Smooth Lamination', cost: 75, price: 100, paid_personal: 30, personal_who: 'Brian', personal_approved: true, personal_repaid: false, paid_biz: 45, customer_paid: false, pay_method: 'POD', note: 'Cost 75 (Brian personal 30 + A3 cash 45). Customer not paid yet (POD).' },
+  { item_name: 'Customer A3 Sticker', cost: 20, price: 60, paid_personal: 0, personal_who: 'None', paid_biz: 0, customer_paid: true, pay_method: 'Cash', note: 'Paid 60 cash. Used 45 for Smooth; still need 20 to print A3.' },
+  { item_name: 'Rough Lamination', cost: 75, price: 100, paid_personal: 0, personal_who: 'None', paid_biz: 75, customer_paid: true, pay_method: 'MoMo', note: 'Customer paid 100 via MoMo. Cost 75 paid.' },
+];
+async function cbSeedIfNeeded(by) {
+  const d = await cbDoc();
+  if (d.seeded) return;
+  for (const s of CB_SEED) await saveDoc('cb-orders/' + 'CB-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), { ...s, at: Date.now(), added_by: by || 'system' });
+  d.seeded = true; await cbSaveDoc(d);
+}
+
 async function cashboxCalc() {
-  const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
-  const removals = { Brian: Math.max(0, +((doc.removals || {}).Brian) || 0), Baiden: Math.max(0, +((doc.removals || {}).Baiden) || 0) };
-  const orders = await allOrders();
+  const { d, manual, site } = await cbOrders();
+  const orders = [...manual, ...site];
   let cashIn = 0, supplierBizPaid = 0, stillNeedToPrint = 0, realized = 0, pending = 0;
   let personalBrian = 0, personalBaiden = 0, personalPendingBrian = 0, personalPendingBaiden = 0;
   for (const o of orders) {
-    const price = +o.total || 0, cost = +(o.partnerCost != null ? o.partnerCost : (o.cost != null ? o.cost : Math.round(price * 0.55 * 100) / 100));
-    const paidBiz = +(o.paid_biz || 0), paidPersonal = +(o.paid_personal || 0), paid = !!o.paid || !!o.customer_paid;
+    const price = +o.price || +o.total || 0, cost = +o.cost || 0;
+    const paidBiz = +o.paid_biz || 0, paidPersonal = +o.paid_personal || 0, paid = !!o.customer_paid;
     if (paid) cashIn += price;
     supplierBizPaid += paidBiz;
     stillNeedToPrint += Math.max(0, cost - (paidPersonal + paidBiz));
     const profit = price - cost;
     if (paid) realized += profit; else pending += profit;
     if (paidPersonal > 0 && o.personal_who && o.personal_who !== 'None') {
-      if (o.personal_approved) { if (o.personal_who === 'Brian' && !o.personal_repaid) personalBrian += paidPersonal; if (o.personal_who === 'Baiden' && !o.personal_repaid) personalBaiden += paidPersonal; }
+      if (o.personal_approved) { if (!o.personal_repaid) { if (o.personal_who === 'Brian') personalBrian += paidPersonal; if (o.personal_who === 'Baiden') personalBaiden += paidPersonal; } }
       else { if (o.personal_who === 'Brian') personalPendingBrian += paidPersonal; if (o.personal_who === 'Baiden') personalPendingBaiden += paidPersonal; }
     }
   }
-  const totalRemoved = removals.Brian + removals.Baiden;
+  const removals = d.removals, totalRemoved = removals.Brian + removals.Baiden;
   const cashInHand = cashIn - supplierBizPaid - totalRemoved;
-  const round = n => Math.round(n * 100) / 100;
   return {
+    cutoff: d.cutoff, seeded: d.seeded,
     removals,
+    orders: manual,
     calc: {
-      cashIn: round(cashIn), supplierBizPaid: round(supplierBizPaid), stillNeedToPrint: round(stillNeedToPrint),
-      totalRemoved: round(totalRemoved), cashInHand: round(cashInHand), leftAfterPrint: round(cashInHand - stillNeedToPrint),
-      realizedProfit: round(realized), pendingProfit: pending, grandTotalProfit: round(realized + pending),
-      personalBrian: round(personalBrian), personalBaiden: round(personalBaiden),
-      personalPendingBrian: round(personalPendingBrian), personalPendingBaiden: round(personalPendingBaiden),
-      baidenShare: round(realized * 0.60), brianShare: round(realized * 0.40),
-      baidenCanRemove: round(Math.max(0, realized * 0.60 + personalBaiden - removals.Baiden)),
-      brianCanRemove: round(Math.max(0, realized * 0.40 + personalBrian - removals.Brian)),
-      baidenPending: round(pending * 0.60), brianPending: round(pending * 0.40),
+      cashIn: cbRound(cashIn), paidOut: cbRound(supplierBizPaid + totalRemoved), supplierBizPaid: cbRound(supplierBizPaid),
+      stillNeedToPrint: cbRound(stillNeedToPrint), totalRemoved: cbRound(totalRemoved), cashInHand: cbRound(cashInHand),
+      leftAfterPrint: cbRound(cashInHand - stillNeedToPrint), realizedProfit: cbRound(realized), pendingProfit: cbRound(pending),
+      grandTotalProfit: cbRound(realized + pending),
+      personalBrian: cbRound(personalBrian), personalBaiden: cbRound(personalBaiden),
+      personalPendingBrian: cbRound(personalPendingBrian), personalPendingBaiden: cbRound(personalPendingBaiden),
+      baidenShare: cbRound(realized * 0.60), brianShare: cbRound(realized * 0.40),
+      baidenCanRemove: cbRound(Math.max(0, realized * 0.60 + personalBaiden - removals.Baiden)),
+      brianCanRemove: cbRound(Math.max(0, realized * 0.40 + personalBrian - removals.Brian)),
+      baidenPending: cbRound(pending * 0.60), brianPending: cbRound(pending * 0.40),
     },
   };
 }
 
-// The supplier side of the cash box: what every product we sell costs us to make.
-// Defaults: A3 20 / A4 15 / A5 10 per print, lamination 25 (rough) or 15 (smooth from the other supplier).
-// Everything is editable; the item list itself is rebuilt from the live shop on every open, so a new
-// pack or skin shows up here automatically — that is the rule.
+// Editable supplier cost sheet: what the printer charges us. Everything we sell is listed and
+// re-costed from the live shop on every open, so a new pack or skin appears automatically.
 const SUPPLIER_DEFAULTS = { printA3: 20, printA4: 15, printA5: 10, lamRough: 25, lamSmoothAlt: 15 };
 async function supplierSheet() {
-  const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
-  const costs = { ...SUPPLIER_DEFAULTS, ...(doc.supplier || {}) };
+  const d = await cbDoc();
+  const costs = { ...SUPPLIER_DEFAULTS, ...(d.supplier || {}) };
   const lam = t => t === 'rough' ? costs.lamRough : costs.lamSmoothAlt;
   const items = [];
   let cat = { packs: [] };
-  try { cat = (await import('./catalog.js')).__cat ? {} : cat; } catch (e) {}
   try { const { blobs } = await list({ prefix: 'catalog/' }); const j = blobs.map(b => ({ ...b, pathname: b.pathname.replace(/catalog-/, 'order-') })).sort((a, b) => b.pathname.localeCompare(a.pathname, 'en', { numeric: true }))[0]; if (j) { const r = await fetch(j.url, { cache: 'no-store' }); if (r.ok) cat = await r.json(); } } catch (e) {}
   for (const p of cat.packs || []) {
     const sizes = (p.sheetSizes && p.sheetSizes.length ? p.sheetSizes : ['A5']);
-    const perSheet = Math.max(1, Math.ceil((p.items || []).length / 8));
     const print = sizes.reduce((a, sz) => a + (costs['print' + sz] || 0), 0);
     const texture = p.rough ? lam('rough') : lam('smooth');
-    items.push({ key: 'pack:' + p.id, name: p.name + ' (' + (p.items || []).length + ' stickers)', kind: 'Sticker pack', cost: Math.round((print + texture + perSheet * costs.printA5) * 100) / 100, note: sizes.join(' + ') + ' print + lamination' });
+    items.push({ key: 'pack:' + p.id, name: p.name + ' (' + (p.items || []).length + ' stickers)', kind: 'Sticker pack', cost: cbRound(print + texture), note: sizes.join(' + ') + ' print + lamination' });
   }
-  const PR = (await import('./_prices.js')).default;
-  items.push({ key: 'skin:S', name: 'Laptop skin S', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
-  items.push({ key: 'skin:M', name: 'Laptop skin M', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
-  items.push({ key: 'skin:L', name: 'Laptop skin L', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
-  items.push({ key: 'skin:C', name: 'Laptop skin C (17.3")', kind: 'Skin', cost: Math.round((costs.printA3 + costs.lamRough) * 100) / 100, note: 'A3 print + lamination' });
-  items.push({ key: 'kb', name: 'Keyboard skin', kind: 'Skin', cost: Math.round((costs.printA4 + costs.lamRough) * 100) / 100, note: 'A4 print + lamination' });
-  items.push({ key: 'tp', name: 'Trackpad skin', kind: 'Skin', cost: Math.round((costs.printA5 + costs.lamRough) * 100) / 100, note: 'A5 print + lamination' });
-  items.push({ key: 'decal', name: 'Laptop Art cut-out', kind: 'Decal', cost: Math.round((costs.printA4 + costs.lamRough) * 100) / 100, note: 'A4 print + lamination' });
-  return { costs, items, updatedAt: doc.supplierUpdatedAt || null, updatedBy: doc.supplierUpdatedBy || null };
+  items.push({ key: 'skin:S', name: 'Laptop skin S', kind: 'Skin', cost: cbRound(costs.printA3 + costs.lamRough), note: 'A3 print + lamination' });
+  items.push({ key: 'skin:M', name: 'Laptop skin M', kind: 'Skin', cost: cbRound(costs.printA3 + costs.lamRough), note: 'A3 print + lamination' });
+  items.push({ key: 'skin:L', name: 'Laptop skin L', kind: 'Skin', cost: cbRound(costs.printA3 + costs.lamRough), note: 'A3 print + lamination' });
+  items.push({ key: 'skin:C', name: 'Laptop skin C (17.3")', kind: 'Skin', cost: cbRound(costs.printA3 + costs.lamRough), note: 'A3 print + lamination' });
+  items.push({ key: 'kb', name: 'Keyboard skin', kind: 'Skin', cost: cbRound(costs.printA4 + costs.lamRough), note: 'A4 print + lamination' });
+  items.push({ key: 'tp', name: 'Trackpad skin', kind: 'Skin', cost: cbRound(costs.printA5 + costs.lamRough), note: 'A5 print + lamination' });
+  items.push({ key: 'decal', name: 'Laptop Art cut-out', kind: 'Decal', cost: cbRound(costs.printA4 + costs.lamRough), note: 'A4 print + lamination' });
+  return { costs, items, updatedAt: d.supplierUpdatedAt || null, updatedBy: d.supplierUpdatedBy || null };
 }

@@ -191,7 +191,7 @@ const topbar = v => { const nNew = orders.filter(o => o.status === 'new').length
   return `<header class="top"><div class="row"><b class="brand">Skin Lab<span>admin</span></b><div class="me"><a class="ib" href="/production/" style="text-decoration:none">Print Production</a><span class="who" title="Changes are recorded under this name">${esc(ME())}${ROLE !== 'owner' ? ` · ${ROLE}` : ''}</span><button class="ib" id="lo" aria-label="Log out">Log out</button></div></div>
   <nav class="nav" aria-label="Sections">${[['orders', 'Orders', nNew], ['payments', 'Payments', 0], ['support', 'Support', nOpen], ['receipts', 'Receipts', 0], ['messages', 'Messages', 0], ...(ROLE === 'owner' ? [['pricing', 'Pricing', 0], ['stickers', 'Stickers', 0], ['skins', 'Skins', 0], ['cashbox', 'Cash Box', 0], ['capture', 'Capture', 0], ['testimonials', 'Testimonials', 0]] : [])].map(([k, n, c]) => `<button class="${v === k ? 'on' : ''}" data-v="${k}">${n}${c ? `<i>${c}</i>` : ''}</button>`).join('')}</nav></header>`; };
 function wireTop() {
-  app.querySelector('.nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; history.replaceState(null, '', b.dataset.v === 'orders' ? location.pathname : '#' + b.dataset.v); route(b.dataset.v); };
+  app.querySelector('.nav').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; history.replaceState(null, '', b.dataset.v === 'orders' ? location.pathname : '#' + b.dataset.v); try { route(b.dataset.v); } catch (err) { console.error(err); toast('That page failed to open: ' + err.message); } };
   $('#lo').onclick = () => { if (!confirm('Log out of the admin?')) return; ls('sl-admin', null); login(); };
 }
 
@@ -765,42 +765,181 @@ async function loadRcptLog() {
 }
 
 // ---------- partner cash box: 60/40 split, personal money, removals (owner only) ----------
-let CB = null;
-async function cashboxView() {
-  view = 'cashbox'; app.innerHTML = `${topbar('cashbox')}<div class="w"><span class="lbl">Only you and Brian see this</span><h1>Cash Box<em>.</em></h1><p class="lbl" style="margin-top:20px" id="cb">Loading…</p></div>`; wireTop();
-  try { CB = await api('/api/admin/?a=cashbox'); } catch (e) { $('#cb').textContent = e.message; return; }
+let CB = null, cbEdit = null;
+async function cashboxView(refresh) {
+  view = 'cashbox';
+  if (!CB || refresh) { app.innerHTML = `${topbar('cashbox')}<div class="w"><span class="lbl">Loading the cash box…</span></div>`; wireTop();
+    try { CB = await api('/api/admin/?a=cashbox'); } catch (e) { app.innerHTML = `${topbar('cashbox')}<div class="w"><p class="err">${esc(e.message)}</p></div>`; wireTop(); return; } }
   drawCashbox();
 }
+function cbTokens() {
+  if ($('#cb-style')) return;
+  const st = document.createElement('style'); st.id = 'cb-style';
+  st.textContent = `
+    .cb{--bg:#090909;--card:#131313;--tile:#1a1a1a;--line:#262626;--gold:#facc15;--em:#34d399;--rose:#fb7185;--soft:#d4d4d8;--mut:#71717a;--mut2:#a1a1aa}
+    .cb .w{background:var(--bg)}
+    .cb h1,.cb h1 em{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+    .cb .eyebrow{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+    .cb .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+    .cb .tile{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:12px}
+    .cb .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+    .cb .big{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:26px;font-weight:600;color:var(--gold)}
+    .cb .soft{color:var(--soft)}
+    .cb .in{font-family:'JetBrains Mono',ui-monospace,monospace;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#fff;width:100%}
+    .cb .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .cb .flow .tile b{display:block;font-family:'JetBrains Mono',monospace;font-size:17px;margin-top:4px}
+    .cb .flow .tile .lbl{font-size:10px}
+    .cb .flow .c-em b{color:var(--em)} .cb .flow .c-rose b{color:var(--rose)} .cb .flow .c-gold b{color:var(--gold)} .cb .flow .c-soft b{color:var(--soft)}
+    .cb .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .cb .btn2{font-family:'JetBrains Mono',monospace;font-size:12px;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--tile);color:#fff}
+    .cb .btn2.gold{background:var(--gold);color:#000;border-color:var(--gold);font-weight:600}
+    .cb .btn2.danger{color:var(--rose)}
+    .cb .ocard{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+    .cb .ocard .n{font-weight:600;font-size:14px}
+    .cb .ocard .meta{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut2);margin-top:2px}
+    .cb .badge{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut2)}
+    .cb .badge.wait{color:var(--gold);border-color:var(--gold)}
+    .cb .badge.ok{color:var(--em);border-color:var(--em)}
+    .cb .hold{position:relative;overflow:hidden}
+    .cb .hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(251,113,133,.25);pointer-events:none}
+    .cb .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .cb .fl2{display:block}
+    .cb select.cb-in{font-family:'JetBrains Mono',monospace;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#fff;width:100%}
+    .cb .hist{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut2)}
+    @media (max-width:700px){.cb .flow{grid-template-columns:1fr 1fr}.cb .fgrid{grid-template-columns:1fr}}
+  `; document.head.appendChild(st);
+}
 function drawCashbox() {
-  const c = CB.calc || {}, r = CB.removals || { Brian: 0, Baiden: 0 }, me = ME();
-  const card = (who, pct) => `<div class="panel"><h2>${who} · ${pct}%</h2><div class="qbig"><div><span class="lbl">Can remove</span><b>${cedi(who === 'Brian' ? c.brianCanRemove : c.baidenCanRemove)}</b></div><div><span class="lbl">Share so far</span><b class="dim">${cedi(who === 'Brian' ? c.brianShare : c.baidenShare)}</b></div></div>
-    <p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12.5px">profit ${cedi(who === 'Brian' ? c.brianShare : c.baidenShare)} + personal ${cedi(who === 'Brian' ? c.personalBrian : c.personalBaiden)} − removed ${cedi(r[who] || 0)}${who === 'Brian' && c.personalPendingBrian ? ` · ⏳ ${cedi(c.personalPendingBrian)} awaiting approval` : ''}${who === 'Baiden' && c.personalPendingBaiden ? ` · ⏳ ${cedi(c.personalPendingBaiden)} awaiting approval` : ''}</p>
-    <label class="lbl" style="display:block;margin-top:8px">${who} has removed (₵)<input id="rm-${who}" type="number" inputmode="decimal" min="0" step="0.01" value="${(+r[who] || 0).toFixed(2)}" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"></label></div>`;
-  app.innerHTML = `${topbar('cashbox')}<div class="w"><span class="lbl">Only you and Brian see this</span><h1>Cash Box<em>.</em></h1>
-    <div class="two" style="margin-top:16px">${card('Baiden', 60)}${card('Brian', 40)}</div>
-    <div class="panel" style="margin-top:14px"><h2>The cash box right now</h2><div class="qbig"><div><span class="lbl">Cash in hand</span><b>${cedi(c.cashInHand)}</b></div><div><span class="lbl">Cash in</span><b class="dim">${cedi(c.cashIn)}</b></div><div><span class="lbl">Left after print</span><b class="dim">${cedi(c.leftAfterPrint)}</b></div></div>
-      <p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12.5px">still need to print ${cedi(c.stillNeedToPrint)} · supplier paid ${cedi(c.supplierBizPaid)} · removed ${cedi(c.totalRemoved)}</p></div>
-    <div class="panel" style="margin-top:14px"><h2>Profit</h2><div class="qbig"><div><span class="lbl">Realized</span><b>${cedi(c.realizedProfit)}</b></div><div><span class="lbl">Pending (POD)</span><b class="dim">${cedi(c.pendingProfit)}</b></div><div><span class="lbl">Grand total</span><b class="dim">${cedi(c.grandTotalProfit)}</b></div></div></div>
-    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="ib solid" id="cb-save">Save removals</button><button class="ib" id="cb-clear">Clear history</button><span class="lbl" id="cb-stat" style="align-self:center"></span></div>
-    <div class="panel" style="margin-top:14px"><h2>Supplier costs (editable)</h2><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12.5px">What the printer charges us. Change a number and press save — every item below re-costs itself.</p>
-      <div class="qgrid" style="margin-top:10px">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt supplier) ₵']].map(([k, l]) => `<label class="fl2"><span class="lbl">${l}</span><input class="inp sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${(CB.supplier.costs[k] || 0).toFixed(2)}" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"></label>`).join('')}</div>
-      <button class="ib solid" id="sup-save" style="margin-top:10px">Save supplier costs</button>
-      <div class="tblw" style="margin-top:14px"><table class="tbl"><thead><tr><th>Everything we sell</th><th>Cost to us</th><th>How it is costed</th></tr></thead><tbody>${(CB.supplier.items || []).map(it => `<tr><td>${esc(it.name)}<small>${esc(it.kind)}</small></td><td>${cedi(it.cost)}</td><td><small>${esc(it.note)}</small></td></tr>`).join('')}</tbody></table></div>
-      <p class="lbl" style="text-transform:none;letter-spacing:0;font-size:12px;margin-top:8px">This list rebuilds itself from the shop every time you open the Cash Box — add a new pack or skin on the site and it appears here. ${CB.supplier.updatedAt ? 'Last edited ' + when(CB.supplier.updatedBy) + ' · ' + when(CB.supplier.updatedAt) : ''}</p></div>
+  cbTokens();
+  const c = CB.calc || {}, r = CB.removals || { Brian: 0, Baiden: 0 }, me = CB.me || ME(), other = me === 'Brian' ? 'Baiden' : 'Brian';
+  const list = CB.orders || [], hist = CB.history || [];
+  const card = (who, pct) => {
+    const canRemove = who === 'Brian' ? c.brianCanRemove : c.baidenCanRemove;
+    const share = who === 'Brian' ? c.brianShare : c.baidenShare;
+    const personal = who === 'Brian' ? c.personalBrian : c.personalBaiden;
+    const pend = who === 'Brian' ? c.personalPendingBrian : c.personalPendingBaiden;
+    return `<div class="card"><h3 style="font-size:15px">${who} · <span class="mono soft">${pct}%</span></h3>
+      <div style="display:flex;gap:14px;margin-top:10px;align-items:flex-end"><div><span class="eyebrow">Can remove</span><div class="big">${cedi(canRemove)}</div></div><div><span class="eyebrow">Share so far</span><div class="mono soft" style="font-size:17px">${cedi(share)}</div></div></div>
+      <p class="mono" style="font-size:12px;color:var(--mut2);margin-top:8px">profit ${cedi(share)} + personal ${cedi(personal)} − removed ${cedi(r[who] || 0)}${pend ? ` · <span style="color:var(--gold)">${cedi(pend)} awaiting your approval</span>` : ''}</p>
+      <label class="eyebrow" style="display:block;margin-top:12px">${who} has removed (₵)<input class="in" id="rm-${who}" type="number" inputmode="decimal" min="0" step="0.01" value="${(+r[who] || 0).toFixed(2)}" style="margin-top:6px"></label></div>`;
+  };
+  const orderCard = o => {
+    const needsApproval = (+o.paid_personal || 0) > 0 && !o.personal_approved && o.personal_who !== 'None';
+    const canApprove = needsApproval && o.personal_who !== me;
+    const rest = Math.max(0, (+o.cost || 0) - ((+o.paid_personal || 0) + (+o.paid_biz || 0)));
+    return `<div class="ocard" data-oid="${o.id}">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div class="n">${esc(o.item_name)}${o.fromSite ? ' <span class="badge">website</span>' : ''}</div>
+      <div class="meta">price ${cedi(o.price)} · cost ${cedi(o.cost)} · ${o.customer_paid ? 'paid · ' + esc(o.pay_method) : 'POD'}</div></div>
+      <span class="badge ${o.customer_paid ? 'ok' : ''}">${o.customer_paid ? 'PAID' : 'POD'}</span></div>
+      <div class="meta" style="margin-top:6px">biz ${cedi(o.paid_biz)} · personal ${cedi(o.paid_personal)}${o.personal_who && o.personal_who !== 'None' ? ' (' + esc(o.personal_who) + ')' : ''}${needsApproval ? ' · <span style="color:var(--gold)">waiting for approval</span>' : ''} · profit ${cedi((+o.price || 0) - (+o.cost || 0))}</div>
+      ${o.note ? `<p class="meta" style="margin-top:4px">${esc(o.note)}</p>` : ''}
+      <div class="btnrow">
+        ${!o.customer_paid ? `<button class="btn2 gold" data-act="mark-paid" data-oid="${o.id}">Mark paid</button>` : ''}
+        ${rest > 0 ? `<button class="btn2" data-act="pay-print" data-oid="${o.id}">Pay print ${cedi(rest)}</button>` : ''}
+        ${canApprove ? `<button class="btn2 gold" data-act="approve" data-oid="${o.id}">Approve ${cedi(o.paid_personal)}</button>` : ''}
+        ${(+o.paid_personal || 0) > 0 && o.personal_approved && !o.personal_repaid ? `<button class="btn2" data-act="repaid" data-oid="${o.id}">Mark repaid</button>` : ''}
+        <button class="btn2" data-edit="${o.id}">Edit</button>
+        <button class="btn2 danger hold" data-del="${o.id}">Delete<span class="fill"></span></button>
+      </div></div>`;
+  };
+  const orderForm = () => {
+    const e = cbEdit;
+    return `<div class="card" id="cb-form"><h3 style="font-size:15px">${e ? 'Edit order' : '+ Add order'}</h3>
+      <div class="fgrid" style="margin-top:10px">
+        <label class="fl2 eyebrow">What they bought<input class="in" id="fo-item" maxlength="120" value="${e ? esc(e.item_name) : ''}" placeholder="e.g. Smooth lamination"></label>
+        <label class="fl2 eyebrow">Price (₵)<input class="in" id="fo-price" type="number" inputmode="decimal" min="0" step="0.01" value="${e ? (+e.price || 0).toFixed(2) : ''}"></label>
+        <label class="fl2 eyebrow">Supplier cost (₵)<input class="in" id="fo-cost" type="number" inputmode="decimal" min="0" step="0.01" value="${e ? (+e.cost || 0).toFixed(2) : ''}"></label>
+        <label class="fl2 eyebrow">Paid from business cash (₵)<input class="in" id="fo-biz" type="number" inputmode="decimal" min="0" step="0.01" value="${e ? (+e.paid_biz || 0).toFixed(2) : '0.00'}"></label>
+        <label class="fl2 eyebrow">Personal money (₵)<input class="in" id="fo-pers" type="number" inputmode="decimal" min="0" step="0.01" value="${e ? (+e.paid_personal || 0).toFixed(2) : '0.00'}"></label>
+        <label class="fl2 eyebrow">Who added personal money<select class="cb-in" id="fo-who"><option value="${me}">${me}</option><option value="None">Nobody</option>${e && e.personal_who && e.personal_who !== 'None' && e.personal_who !== me ? `<option value="${esc(e.personal_who)}">${esc(e.personal_who)}</option>` : ''}</select></label>
+        <label class="fl2 eyebrow">Payment<select class="cb-in" id="fo-pay">${['POD', 'Cash', 'MoMo'].map(m => `<option ${e && e.pay_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+        <label class="fl2 eyebrow">Note<input class="in" id="fo-note" maxlength="400" value="${e ? esc(e.note || '') : ''}"></label>
+      </div>
+      <label class="eyebrow" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fo-paid" ${e && e.customer_paid ? 'checked' : ''}> Customer has paid</label>
+      <div class="btnrow"><button class="btn2 gold" id="fo-save">${e ? 'Save order' : 'Add order'}</button>${e ? '<button class="btn2" id="fo-cancel">Cancel</button>' : ''}<span class="eyebrow" id="fo-stat" style="align-self:center"></span></div></div>`;
+  };
+  const histRow = h => `<div class="meta" style="padding:6px 0;border-bottom:1px solid var(--line)">${when(h.at)} · ${esc(h.by || '')} · realized ${cedi(h.calc && h.calc.realizedProfit)} · orders ${h.orders}</div>`;
+  app.innerHTML = `${topbar('cashbox')}<div class="w cb"><span class="eyebrow">Only you and ${other} see this</span><h1 style="font-size:30px;margin-top:4px">Cash <em>Box.</em></h1>
+    <div class="btnrow" style="margin-top:10px"><button class="btn2 gold" id="cb-add">+ Order</button><span class="eyebrow" style="align-self:center">fresh from ${when(CB.cutoff)}</span></div>
+    <div id="cb-form-slot"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px">${card('Baiden', 60)}${card('Brian', 40)}</div>
+    <div class="card"><h3 style="font-size:15px">The cash box right now</h3>
+      <div class="flow" style="margin-top:10px">
+        <div class="tile c-em"><span class="lbl">1 · Cash in</span><b>${cedi(c.cashIn)}</b></div>
+        <div class="tile c-rose"><span class="lbl">2 · Paid out</span><b>${cedi(c.paidOut)}</b></div>
+        <div class="tile c-gold"><span class="lbl">3 · In hand</span><b>${cedi(c.cashInHand)}</b></div>
+        <div class="tile c-soft"><span class="lbl">4 · After print</span><b>${cedi(c.leftAfterPrint)}</b></div>
+      </div>
+      <p class="mono" style="font-size:12px;color:var(--mut2);margin-top:10px">still need to print ${cedi(c.stillNeedToPrint)} · supplier paid ${cedi(c.supplierBizPaid)} · removed ${cedi(c.totalRemoved)}</p>
+      <div class="btnrow"><button class="btn2 gold" id="cb-save-rem">Save removals</button><button class="btn2 hold" id="cb-save-clear">Save &amp; clear<span class="fill"></span></button><button class="btn2 danger hold" id="cb-clear-all">Clear all<span class="fill"></span></button></div>
+      <p class="eyebrow" id="cb-stat" style="margin-top:8px"></p></div>
+    <div class="card"><h3 style="font-size:15px">Profit</h3><div style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap"><div><span class="eyebrow">Realized</span><div class="big" style="font-size:20px">${cedi(c.realizedProfit)}</div></div><div><span class="eyebrow">Pending (POD)</span><div class="mono soft" style="font-size:17px">${cedi(c.pendingProfit)}</div></div><div><span class="eyebrow">Grand total</span><div class="mono soft" style="font-size:17px">${cedi(c.grandTotalProfit)}</div></div></div></div>
+    <div class="card"><h3 style="font-size:15px">Active orders</h3>${list.length ? list.map(orderCard).join('') : '<p class="eyebrow" style="margin-top:10px">No active orders this cycle.</p>'}</div>
+    <div class="card"><h3 style="font-size:15px">Supplier costs (editable)</h3>
+      <p class="eyebrow" style="text-transform:none;letter-spacing:0;font-size:12px;margin-top:6px">What the printer charges us. The list rebuilds from the shop on every open — new items appear on their own.</p>
+      <div class="fgrid" style="margin-top:10px">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt) ₵']].map(([k, l]) => `<label class="fl2 eyebrow">${l}<input class="in sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${((CB.supplier.costs || {})[k] || 0).toFixed(2)}" style="margin-top:6px"></label>`).join('')}</div>
+      <div class="btnrow"><button class="btn2 gold" id="sup-save">Save supplier costs</button></div>
+      <div style="margin-top:12px">${(CB.supplier.items || []).map(it => `<div class="meta" style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><span class="mono soft">${cedi(it.cost)}</span></div>`).join('')}</div>
+      ${CB.supplier.updatedAt ? `<p class="eyebrow" style="margin-top:8px">last edited ${when(CB.supplier.updatedAt)}</p>` : ''}</div>
+    ${hist.length ? `<div class="card"><h3 style="font-size:15px">Past cycles</h3>${hist.map(histRow).join('')}</div>` : ''}
   </div>`;
-  $('#cb-save').onclick = async () => {
-    $('#cb-save').disabled = true; $('#cb-stat').textContent = 'Saving…';
-    try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-remove', Brian: +$('#rm-Brian').value || 0, Baiden: +$('#rm-Baiden').value || 0 }) }); drawCashbox(); toast('Cash box updated'); }
-    catch (e) { $('#cb-stat').textContent = e.message; $('#cb-save').disabled = false; } };
-  $('#sup-save').onclick = async () => {
-    const supplier = {}; document.querySelectorAll('.sup-c').forEach(i => supplier[i.dataset.k] = +i.value || 0);
-    $('#sup-save').disabled = true;
+  wireTop();
+
+  const reload = async () => { CB = await api('/api/admin/?a=cashbox'); drawCashbox(); };
+  const $c = s => app.querySelector(s), $$c = s => app.querySelectorAll(s);
+  $c('#cb-add').onclick = () => { cbEdit = null; $c('#cb-form-slot').innerHTML = orderForm(); wireOrderForm(reload); };
+  $c('#cb-save-rem').onclick = async () => {
+    const stat = $c('#cb-stat'); stat.textContent = 'Saving…';
+    try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-remove', Brian: +$c('#rm-Brian').value || 0, Baiden: +$c('#rm-Baiden').value || 0 }) }); stat.textContent = 'Saved · ' + other + ' notified'; }
+    catch (e) { stat.textContent = e.message; } };
+  $c('#sup-save').onclick = async () => {
+    const supplier = {}; $$('.sup-c').forEach(i => supplier[i.dataset.k] = +i.value || 0);
+    $c('#sup-save').disabled = true;
     try { const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'supplier-save', supplier }) }); CB.supplier = r.supplier; drawCashbox(); toast('Supplier costs saved'); }
-    catch (e) { toast(e.message); $('#sup-save').disabled = false; } };
-  $('#cb-clear').onclick = async () => {
-    if (!confirm('Clear the whole cash-box history? The orders themselves are not touched, only this ledger.')) return;
-    try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-clear' }) }); drawCashbox(); toast('History cleared'); }
-    catch (e) { toast(e.message); } };
+    catch (e) { toast(e.message); $c('#sup-save').disabled = false; } };
+
+  // hold-to-confirm (6 s) for the destructive buttons, no alert/confirm anywhere
+  const holdToDelete = (btn, label, onConfirm) => {
+    const fill = btn.querySelector('.fill'); let t0 = null, raf = null, done = false;
+    const start = () => { t0 = Date.now(); done = false;
+      const step = () => { const p = Math.min(1, (Date.now() - t0) / 6000); if (fill) fill.style.width = (p * 100) + '%';
+        if (p >= 1 && !done) { done = true; cancel(); onConfirm(); return; } if (!done) raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step); };
+    const cancel = () => { cancelAnimationFrame(raf); if (fill) fill.style.width = '0'; };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', cancel); btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('click', e => { if (!done) { e.stopImmediatePropagation(); e.preventDefault(); toast(label + ': hold for 6 seconds to confirm'); } }, true);
+  };
+  holdToDelete($c('#cb-save-clear'), 'Save & clear', async () => {
+    try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-save-clear' }) }); toast('Cycle archived and cleared'); reload(); }
+    catch (e) { toast(e.message); } });
+  holdToDelete($c('#cb-clear-all'), 'Clear all', async () => {
+    try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-clear' }) }); toast('Cash box cleared'); reload(); }
+    catch (e) { toast(e.message); } });
+  $$c('[data-del]').forEach(b => holdToDelete(b, 'Delete order', async () => {
+    try { await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cb-order-act', id: b.dataset.del, act: 'delete' }) }); toast('Order deleted'); reload(); }
+    catch (e) { toast(e.message); } }));
+  $$c('[data-act]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cb-order-act', id: b.dataset.oid, act: b.dataset.act }) }); reload(); }
+    catch (e) { toast(e.message); b.disabled = false; } });
+  $$c('[data-edit]').forEach(b => b.onclick = () => {
+    const o = (CB.orders || []).find(x => x.id === b.dataset.edit); if (!o) return;
+    cbEdit = { ...o, _edit: true }; $c('#cb-form-slot').innerHTML = orderForm(); wireOrderForm(reload);
+    $c('#cb-form-slot').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+  function wireOrderForm(reload) {
+    const f = $c('#cb-form'); if (!f) return;
+    $c('#fo-cancel') && ($c('#fo-cancel').onclick = () => { cbEdit = null; $c('#cb-form-slot').innerHTML = ''; });
+    $c('#fo-save').onclick = async () => {
+      const body = { a: 'cb-order-save', item_name: $c('#fo-item').value.trim(), price: +$c('#fo-price').value || 0, cost: +$c('#fo-cost').value || 0,
+        paid_biz: +$c('#fo-biz').value || 0, paid_personal: +$c('#fo-pers').value || 0, personal_who: $c('#fo-who').value,
+        pay_method: $c('#fo-pay').value, customer_paid: $c('#fo-paid').checked, note: $c('#fo-note').value.trim() };
+      if (cbEdit) { body._edit = true; body._id = cbEdit.id; body._at = cbEdit.at; body.personal_approved = cbEdit.personal_approved; body.personal_repaid = cbEdit.personal_repaid; }
+      const stat = $c('#fo-stat'); stat.textContent = 'Saving…';
+      try { await api('/api/admin/', { method: 'POST', body: JSON.stringify(body) }); cbEdit = null; toast('Order saved'); reload(); }
+      catch (e) { stat.textContent = e.message; } };
+  }
 }
 
 // ---------- laptop capture links: customer photographs their laptop through a guided camera ----------
