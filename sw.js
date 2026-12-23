@@ -1,24 +1,24 @@
-﻿// Skin Lab offline cache. The shop opens from the phone's cache, then quietly updates itself.
-const V = 'sl-14ef9ff7-lg78', SHELL = ["/", "/shop/", "/testimony/", "/data.ddcc7775.js", "/inspo.7391542c.js", "/app.14ef9ff7.js", "/favicon.png"];
+﻿// Skin Lab offline cache. Pages and the app bundle always come from the network first (so a new
+// deploy shows up on the next open with no hard refresh); the cache is only the offline fallback.
+const V = 'sl-264372a6-lg80', SHELL = ["/", "/shop/", "/testimony/", "/data.ddcc7745.js", "/inspo.7391542c.js", "/app.264372a6.js", "/favicon.png"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.startsWith('sl-')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const KEEP = /^\/(atlas|sheets|sheets-sm|sheets-xs|inspo|skins|laptops|laptops-real|hd|fonts)\/|\.[0-9a-f]{8}\.js$|\.(png|jpg)$/;
+const KEEP = /^\/(atlas|sheets|sheets-sm|sheets-xs|inspo|skins|laptops|laptops-real|hd|fonts)\/|\.(png|jpg|webp)$/;
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
-  if (r.mode === 'navigate' && (u.pathname === '/' || u.pathname === '/index.html')) {
-    // home: always from the network, so a new version shows up at once
-    e.respondWith(caches.open(V).then(async c => { const net = fetch(r, { cache: 'no-store' }).then(res => { if (res.ok) c.put('/', res.clone()); return res; });
-      // the saved copy is used only with no connection at all, never just because the line is slow (that showed old versions)
-      try { return await net; } catch (x) { return (await c.match('/')) || Response.error(); } }));
+  // navigations + JS: network first, cache only when the phone is offline
+  if (r.mode === 'navigate' || /\.js$/.test(u.pathname)) {
+    e.respondWith(caches.open(V).then(async c => {
+      try { const net = await fetch(r, { cache: 'no-store' }); if (net.ok) c.put(r, net.clone()); return net; }
+      catch (x) { return (await c.match(r)) || Response.error(); }
+    }));
     return;
   }
   if (KEEP.test(u.pathname)) {
-    const js = /\.js$/.test(u.pathname);
     e.respondWith(caches.open(V).then(async c => {
-      const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; });
-      if (js) { try { return await net; } catch (x) { return (await c.match(r)) || Response.error(); } }
-      return (await c.match(r)) || net;
+      try { const net = await fetch(r); if (net.ok) c.put(r, net.clone()); return net; }
+      catch (x) { return (await c.match(r)) || Response.error(); }
     }));
   }
 });
