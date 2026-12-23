@@ -17,9 +17,10 @@ import submit from '../api/submit.js';
 import subscribe from '../api/subscribe.js';
 import templates from '../api/templates.js';
 import testimony from '../api/testimony.js';
+import capture from '../api/capture.js';
 
 const ip = (context, headers) => headers['cf-connecting-ip'] || '';
-const H = { admin, art, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony };
+const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony };
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
@@ -85,9 +86,14 @@ const routes = async (request, env, ctx) => {
         if (request.method === 'POST') {
           const b = await request.clone().json().catch(() => ({}));
           if (b.a === 'add' || (b.a === 'update' && b.fit !== undefined)) {
-            const r = await helper(request, env).catch(() => null);
-            if (r && r.status !== 503) return r;
-            return Response.json({ error: 'Skin uploads are paused: the picture helper (Netlify) is over its free usage. The shop and everything else still work' }, { status: 503 });
+            let r = null, lastErr = '';
+            for (let t = 0; t < 3 && !r; t++) {
+              if (t) await new Promise(res => setTimeout(res, 800 * t));
+              r = await helper(request, env).catch(e => { lastErr = e && e.message || 'helper unreachable'; return null; });
+              if (r && (r.status === 429 || r.status >= 500)) { lastErr = 'helper ' + r.status; r = null; }
+            }
+            if (r) return r;
+            return Response.json({ error: 'The picture service is busy right now (' + (lastErr || 'unreachable') + '). Wait a minute and try again — your other work is safe.' }, { status: 503 });
           }
         }
         return skins({ kind: 'skins' })(request, ctx);
@@ -134,6 +140,19 @@ async function autoDeploy(env) {
   console.log('auto-deploy', head.slice(0, 7), 'live', live.slice(0, 7), 'try', tries + 1, 'hook', r.status);
 }
 
+// Capture photos live for exactly 72 hours after submission, then everything is deleted.
+async function captureCleanup(env) {
+  const { loadDocs, loadDoc, saveDoc } = await import('../api/_lib.js');
+  const { del, delPrivate } = await import('../api/_blob.js');
+  const now = Date.now();
+  for (const c of await loadDocs('capture/')) {
+    if (c.status !== 'submitted' || !(c.expires_at <= now)) continue;
+    for (const url of Object.values(c.photo_urls || {})) { const m = String(url).match(/storage\/v1\/object\/public\/blob\/(.+)$/); if (m) await del(decodeURIComponent(m[1])).catch(() => {}); }
+    await delPrivate('capture/' + c.id + '.json').catch(() => {});
+    await saveDoc('capture/' + c.id, { ...c, status: 'deleted', photo_urls: {}, deletedAt: now }).catch(() => {});
+  }
+}
+
 export default {
   fetch(request, env, ctx) {
     const p = new URL(request.url).pathname; let m;
@@ -146,6 +165,7 @@ export default {
     await autoDeploy(env).catch(e => console.error('auto-deploy check', String(e && e.message || e)));
     if (new Date(event.scheduledTime).getUTCMinutes() % 5) return;
     const base = env.SITE_URL || 'https://shop.baidencreatives.org';
+    if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) await captureCleanup(env).catch(e => console.error('capture cleanup', String(e && e.message || e)));
     await Promise.allSettled(['/api/skins/', '/api/catalog/', '/api/public/?a=popular', '/api/public/?a=reviews']
       .map(p => cachedRoutes(new Request(base + p), env, ctx).then(r => r.arrayBuffer())));
   },

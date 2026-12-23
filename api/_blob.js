@@ -107,6 +107,10 @@ async function listPrivAll(prefix) { const out = [];
   const go = async pre => { for (let off = 0; ; off += 1000) { const r = await fetch(`${cfg().url}/storage/v1/object/list/${PRIV}`, { method: 'POST', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix: pre, limit: 1000, offset: off }) });
     if (!r.ok) return; const items = await r.json(); for (const o of items) { if (o.id == null) await go(`${pre}${o.name}/`); else out.push(`${pre}${o.name}`); } if (items.length < 1000) return; } };
   await go(prefix.endsWith('/') ? prefix : prefix + '/'); return out; }
+export async function delPrivate(path) {
+  const r = await fetch(`${cfg().url}/storage/v1/object/${PRIV}/${encPath(path)}`, { method: 'DELETE', headers: hdrs(), signal: AbortSignal.timeout(30000) });
+  if (!r.ok && r.status !== 404) throw new Error(`private del failed ${r.status}`);
+}
 export async function delPrivateFolder(prefix) { const all = await listPrivAll(prefix); for (let i = 0; i < all.length; i += 500)
   await fetch(`${cfg().url}/storage/v1/object/${PRIV}`, { method: 'DELETE', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: all.slice(i, i + 500) }) }); return all.length; }
 export async function listPrivateTop(prefix) { const r = await fetch(`${cfg().url}/storage/v1/object/list/${PRIV}`, { method: 'POST', headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix, limit: 1000 }) }); return r.ok ? (await r.json()).map(o => o.name) : []; }

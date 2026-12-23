@@ -154,5 +154,48 @@ export async function sendReceipt(order) {
   return r;
 }
 
+// A receipt for a sale made outside the website: the admin types what was bought and the amount.
+// Saved under receipts/<id> so the Receipts tab can list everything we have ever sent.
+export async function customReceipt({ phone, name, items, amount, method, id }) {
+  const key = process.env.XQIVO_API_KEY || '';
+  if (!key) return { ok: false, skipped: 'no XQIVO_API_KEY' };
+  phone = String(phone || '').trim();
+  items = String(items || '').trim().slice(0, 400);
+  amount = Math.round((+amount || 0) * 100) / 100;
+  if (!phone || !items || !(amount > 0)) return { ok: false, error: { message: 'phone, items and amount are needed' } };
+  const body = {
+    type: 'receipt',
+    template: 'custom',
+    client: { name: String(name || 'Customer').slice(0, 60), company: '', email: '', phone, address: '' },
+    business: BUSINESS,
+    items: items.split(/[,;\n]/).map(t => t.trim()).filter(Boolean).slice(0, 20).map(t => {
+      const m = /^(\d+)×\s+(.+)$/.exec(t);
+      return m ? { description: m[2].slice(0, 120), quantity: Math.max(1, +m[1] || 1), unitPrice: Math.round(amount / Math.max(1, +m[1]) * 100) / 100 }
+        : { description: t.slice(0, 120), quantity: 1, unitPrice: amount };
+    }),
+    details: { currency: 'GHS', customLayout: 'split', accentColor: '#FFD21F', notes: 'Sale recorded by Skin Lab admin' + (method ? ' · paid with ' + method : ''), paymentMethod: method || 'Mobile Money' },
+    include_share_link: true,
+  };
+  const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'sklab-custom-' + (id ? String(id).toLowerCase() : 'sale-' + Date.now().toString(36)) };
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let res, json;
+    try { res = await fetch(BASE + '/v1/documents', { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }); }
+    catch (e) { lastErr = e; await sleep(600 * Math.pow(2, attempt)); continue; }
+    if (res.status === 429 || res.status >= 500) { lastErr = new Error('xqivo ' + res.status); await sleep(800 * Math.pow(2, attempt)); continue; }
+    try { json = await res.json(); } catch (e) { json = null; }
+    if (!res.ok) return { ok: false, status: res.status, error: (json && json.error) || { message: 'xqivo ' + res.status } };
+    const doc = (json && json.data) || json;
+    const rec = { id: 'RCP-' + Date.now().toString(36).toUpperCase(), at: Date.now(), phone, name: name || '', items, amount, method: method || '', ok: true, number: doc.number || '', shareLink: doc.shareLink || '', xqivoId: doc.id || '' };
+    try { const { saveDoc } = await import('./_lib.js'); await saveDoc('receipts/' + rec.id, rec); } catch (e) {}
+    if (doc.shareLink || doc.id) {
+      const msg = 'Skin Lab: thank you for your purchase' + (name ? ', ' + name : '') + '. Your receipt' + (rec.number ? ' ' + rec.number : '') + (rec.shareLink ? ': ' + rec.shareLink : '') + ' Amount: GH₵' + amount.toFixed(2) + '.';
+      try { await postSms(toE164(phone), msg, doc.id, key); } catch (e) {}
+    }
+    return { ok: true, doc, rec };
+  }
+  return { ok: false, status: 0, error: { message: (lastErr && lastErr.message) || 'xqivo unreachable' } };
+}
+
 // Also used by the admin to resend a receipt for an order that failed the first time.
 export async function resendReceipt(order) { if (order) delete order.receipt; return sendReceipt(order); }

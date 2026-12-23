@@ -6,8 +6,9 @@
 import { list, del } from './_blob.js';
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
-import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc } from './_lib.js';
-import { sendReceipt, resendReceipt, dmClient } from './_receipt.js';
+import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc, SITE } from './_lib.js';
+import { put, delPrivate, putPrivate } from './_blob.js';
+import { sendReceipt, resendReceipt, dmClient, customReceipt } from './_receipt.js';
 
 const SL = /^SkinLabs-SL-[2-9A-Z]{5}-[\w-]{1,110}$/;   // a Skin Labs Moolre reference
 const str = (s, n) => String(s ?? '').trim().slice(0, n);
@@ -29,6 +30,20 @@ export default async function handler(req, res) {
     if (q.a === 'tickets') return json(res, 200, { tickets: await loadDocs('support/') });
     if (q.a === 'reviews') return json(res, 200, { reviews: await loadDocs('reviews/') });
     if (q.a === 'messages') return json(res, 200, { messages: (await loadDocs('messages/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 200) });
+    if (q.a === 'receipts') {
+      const receipts = (await loadDocs('receipts/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 200);
+      const orders = (await allOrders()).filter(o => o.paid).slice(0, 120).map(o => ({ id: o.id, name: o.name, phone: o.phone, total: o.total }));
+      return json(res, 200, { receipts, orders });
+    }
+    if (q.a === 'cashbox') {
+      if (who !== 'owner') return json(res, 403, { error: 'Only the owners see the cash box' });
+      return json(res, 200, await cashboxCalc());
+    }
+    if (q.a === 'capture') {
+      const sessions = (await loadDocs('capture/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100)
+        .map(c => ({ ...c, link: (SITE || '') + '/capture/#' + c.id }));
+      return json(res, 200, { sessions });
+    }
     if (q.a === 'payments') {
       if (!payOn()) return json(res, 200, { enabled: false, payments: [] });
       const all = q.all === '1', out = [];
@@ -67,6 +82,43 @@ export default async function handler(req, res) {
       doc.status = b.status; (doc.log ||= []).push({ at: Date.now(), by, s: b.status });
     }
     await saveDoc(dir, doc); return json(res, 200, { ok: true, doc });
+  }
+  if (b.a === 'custom-receipt') {   // receipt for a sale made outside the website
+    const r = await customReceipt({ phone: b.phone, name: b.name, items: b.items, amount: b.amount, method: b.method, id: b.id });
+    return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, number: r.rec.number, id: r.rec.id } : { error: (r && r.error && r.error.message) || (r && r.skipped) || 'xqivo error' });
+  }
+  if (b.a === 'cashbox-remove') {   // update how much each partner has taken out
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners change the cash box' });
+    const doc = (await loadDoc('settings/cashbox').catch(() => null)) || { removals: { Brian: 0, Baiden: 0 } };
+    doc.removals = { Brian: Math.max(0, +b.Brian || 0), Baiden: Math.max(0, +b.Baiden || 0) };
+    doc.updatedAt = Date.now(); doc.updatedBy = by;
+    await saveDoc('settings/cashbox', doc);
+    return json(res, 200, await cashboxCalc());
+  }
+  if (b.a === 'cashbox-clear') {   // clear the ledger (orders themselves are untouched)
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owners clear the cash box' });
+    await saveDoc('settings/cashbox', { removals: { Brian: 0, Baiden: 0 }, clearedAt: Date.now(), clearedBy: by });
+    return json(res, 200, await cashboxCalc());
+  }
+  if (b.a === 'capture-create') {   // a guided camera link for one customer's laptop
+    const laptop_name = str(b.laptop_name, 80), width_cm = Math.min(60, Math.max(5, +b.width_cm || 0)), height_cm = Math.min(60, Math.max(5, +b.height_cm || 0));
+    const parts = Array.isArray(b.required_parts) ? b.required_parts.filter(p => ['Lid', 'Keyboard', 'Bottom'].includes(p)) : [];
+    if (!laptop_name || !width_cm || !height_cm || !parts.length) return json(res, 400, { error: 'name, width, height and at least one part are needed' });
+    const id = 'CAP-' + Date.now().toString(36).toUpperCase();
+    const doc = { id, at: Date.now(), status: 'pending', laptop_name, width_cm, height_cm, required_parts: parts, created_by: by, photo_urls: {}, expires_at: null };
+    await saveDoc('capture/' + id, doc);
+    return json(res, 200, { ok: true, id });
+  }
+  if (b.a === 'capture-delete') {   // permanent: photos + record
+    const id = String(b.id || '');
+    if (!/^CAP-[\w]+$/.test(id)) return json(res, 400, { error: 'Bad capture id' });
+    const doc = await loadDoc('capture/' + id).catch(() => null);
+    if (doc) {
+      for (const url of Object.values(doc.photo_urls || {})) { const m = String(url).match(/storage\/v1\/object\/public\/blob\/(.+)$/); if (m) await del(decodeURIComponent(m[1])).catch(() => {}); }
+      await delPrivate('capture/' + id + '.json').catch(() => {});
+      await del((await list({ prefix: 'capture/' + id })).blobs.map(x => x.url)).catch(() => {});
+    }
+    return json(res, 200, { ok: true });
   }
   if (b.a === 'dm-direct') {   // message any customer (order optional) and log it
     const msg = String(b.message || '').trim().slice(0, 640);
@@ -145,4 +197,44 @@ async function printer(req, res, by, q, b) {
   else return json(res, 403, { error: 'Not allowed for the printer login' });
   await saveOrder(f.dir, o);
   return json(res, 200, { ok: true, order: forPrinter(o) });
+}
+
+// The partner ledger: 60% Baiden / 40% Brian, personal-money approvals, cash-in-hand.
+// Every number is computed live from the orders; the removals live in settings/cashbox.
+async function cashboxCalc() {
+  const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
+  const removals = { Brian: Math.max(0, +((doc.removals || {}).Brian) || 0), Baiden: Math.max(0, +((doc.removals || {}).Baiden) || 0) };
+  const orders = await allOrders();
+  let cashIn = 0, supplierBizPaid = 0, stillNeedToPrint = 0, realized = 0, pending = 0;
+  let personalBrian = 0, personalBaiden = 0, personalPendingBrian = 0, personalPendingBaiden = 0;
+  for (const o of orders) {
+    const price = +o.total || 0, cost = +(o.partnerCost != null ? o.partnerCost : (o.cost != null ? o.cost : Math.round(price * 0.55 * 100) / 100));
+    const paidBiz = +(o.paid_biz || 0), paidPersonal = +(o.paid_personal || 0), paid = !!o.paid || !!o.customer_paid;
+    if (paid) cashIn += price;
+    supplierBizPaid += paidBiz;
+    stillNeedToPrint += Math.max(0, cost - (paidPersonal + paidBiz));
+    const profit = price - cost;
+    if (paid) realized += profit; else pending += profit;
+    if (paidPersonal > 0 && o.personal_who && o.personal_who !== 'None') {
+      if (o.personal_approved) { if (o.personal_who === 'Brian' && !o.personal_repaid) personalBrian += paidPersonal; if (o.personal_who === 'Baiden' && !o.personal_repaid) personalBaiden += paidPersonal; }
+      else { if (o.personal_who === 'Brian') personalPendingBrian += paidPersonal; if (o.personal_who === 'Baiden') personalPendingBaiden += paidPersonal; }
+    }
+  }
+  const totalRemoved = removals.Brian + removals.Baiden;
+  const cashInHand = cashIn - supplierBizPaid - totalRemoved;
+  const round = n => Math.round(n * 100) / 100;
+  return {
+    removals,
+    calc: {
+      cashIn: round(cashIn), supplierBizPaid: round(supplierBizPaid), stillNeedToPrint: round(stillNeedToPrint),
+      totalRemoved: round(totalRemoved), cashInHand: round(cashInHand), leftAfterPrint: round(cashInHand - stillNeedToPrint),
+      realizedProfit: round(realized), pendingProfit: pending, grandTotalProfit: round(realized + pending),
+      personalBrian: round(personalBrian), personalBaiden: round(personalBaiden),
+      personalPendingBrian: round(personalPendingBrian), personalPendingBaiden: round(personalPendingBaiden),
+      baidenShare: round(realized * 0.60), brianShare: round(realized * 0.40),
+      baidenCanRemove: round(Math.max(0, realized * 0.60 + personalBaiden - removals.Baiden)),
+      brianCanRemove: round(Math.max(0, realized * 0.40 + personalBrian - removals.Brian)),
+      baidenPending: round(pending * 0.60), brianPending: round(pending * 0.40),
+    },
+  };
 }

@@ -6,7 +6,7 @@
 // GET ?f=<file>  -> redirect to the stored picture                (vercel.json sends /skins/sk-* and /print/skins/sk-* here)
 // POST (owner)   {a: add | update | publish | unpublish | delete | list}
 import sharp from 'sharp';
-import { put, del, list, putPrivate, getPrivate } from './_blob.js';
+import { put, del, list, putPrivate, getPrivate, delPrivate } from './_blob.js';
 import { json, isAdmin, limited, saveDoc, loadDoc, loadDocs, rid } from './_lib.js';
 import PR from './_prices.js';
 
@@ -156,6 +156,7 @@ export default async function handler(req, res) {
   if (b.a === 'publish' || b.a === 'unpublish') { s.published = b.a === 'publish'; if (s.published) s.publishedAt = Date.now(); await saveOne(s); return reply(s); }
   if (b.a === 'delete') {
     await dropOne(s);
+    await delPrivate(`skin-src/${s.id}.jpg`).catch(() => {});
     await del([`skins/${s.id}.webp`, `skins/${s.id}.avif`, `skins/${s.id}-s.webp`, `skins/${s.id}-s.avif`, `print/skins/${s.id}.jpg`].map(p => PUB() + p)).catch(() => {});
     return json(res, 200, { ok: true });
   }
