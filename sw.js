@@ -1,7 +1,7 @@
 ﻿// Skin Lab offline cache. Pages and the app bundle always come from the network first (so a new
 // deploy shows up on the next open with no hard refresh); the cache is only the offline fallback.
-const V = 'sl-f4569a87-lg83', SHELL = ["/", "/shop/", "/testimony/", "/data.ddcc7745.js", "/inspo.7391542c.js", "/app.f4569a87.js", "/favicon.png"];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+const V = 'sl-f4569a87-lg84', SHELL = ["/", "/shop/", "/testimony/", "/data.ddcc7775.js", "/inspo.7391542c.js", "/app.9f042943.js", "/favicon.png"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.startsWith('sl-')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const KEEP = /^\/(atlas|sheets|sheets-sm|sheets-xs|inspo|skins|laptops|laptops-real|hd|fonts)\/|\.(png|jpg|webp)$/;
 self.addEventListener('fetch', e => {
