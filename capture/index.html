@@ -14,20 +14,38 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .btn{display:block;width:100%;min-height:52px;background:var(--fg);color:#000;font-weight:600;border-radius:10px}
 .btn:disabled{opacity:.4}
 .err{color:#ff6b6b;font-size:14px;margin-top:10px}
-video{width:100%;border-radius:14px;background:#000;display:block}
-.frame{position:relative;margin-top:14px}
+.frame{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#000}
+video{width:100%;display:block}
 .guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed #fff;pointer-events:none;max-width:92%;max-height:80%}
 .guide.ok{border:3px solid var(--g);border-style:solid}
 #msg{margin-top:10px;text-align:center;font-size:14px;min-height:20px}
 #msg.ok{color:var(--g)}
 .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .row .btn{flex:1}
+/* the shutter: a big circle, clear of the frame, thumb-friendly */
+.shutterwrap{display:flex;justify-content:center;margin-top:18px}
+.shutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25);position:relative}
+.shutter:active{transform:scale(.92)}
+.shutter:disabled{opacity:.3}
+.shutterwrap .lbl{position:absolute;transform:translateY(-26px)}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:14px}
+.shots .shot{position:relative}
 .shots img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.shots .rt{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.7);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:11px}
 input{font:inherit;color:inherit;background:#17171b;border:1px solid var(--line);border-radius:8px;padding:12px;width:100%}
 label{display:block;margin-top:12px}
 .torch{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
 .preview{width:100%;border-radius:14px;display:block}
+.parts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.part{padding:6px 14px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.part.cur{border-color:var(--y);color:var(--y)}
+.part.done{border-color:var(--g);color:var(--g)}
+/* review + loading + submitted states */
+.review{margin-top:12px}
+.review img{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#000}
+.ldr{margin:30px auto 0;width:56px;height:56px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--y);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--g);display:grid;place-items:center;margin:24px auto 0;font-size:30px;color:#052e16}
 </style></head><body><div class="w" id="app">
 <p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1>
 <p class="lbl" id="sub" style="margin-top:8px">Loading…</p>
@@ -36,10 +54,10 @@ label{display:block;margin-top:12px}
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const id = decodeURIComponent(location.hash.slice(1)).toUpperCase();
-const state = { parts: [], cur: 0, shots: {}, stream: null, track: null, w: 0, h: 0 };
+const state = { parts: [], cur: 0, shots: {}, stream: null, track: null, w: 0, h: 0, mode: 'camera', reviewFor: null };
 
 async function api(opt) {
-  const r = await fetch('/api/capture/?id=' + encodeURIComponent(id), { headers: { 'Content-Type': 'application/json', ...opt && { ...opt.headers } }, ...opt, body: opt && opt.body ? JSON.stringify(opt.body) : undefined });
+  const r = await fetch('/api/capture/?id=' + encodeURIComponent(id), { headers: { 'Content-Type': 'application/json' }, ...opt, body: opt && opt.body ? JSON.stringify(opt.body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { j });
   return j;
@@ -52,25 +70,32 @@ async function api(opt) {
   catch (e) { $('#sub').textContent = e.message; return; }
   state.parts = d.required_parts || []; state.w = +d.width_cm; state.h = +d.height_cm;
   $('#sub').textContent = d.laptop_name + ' · ' + state.w + ' × ' + state.h + ' cm';
-  if (d.status === 'submitted' && Object.keys(d.photo_urls || {}).length) { done(d.photo_urls); return; }
+  if (d.status === 'submitted' && Object.keys(d.photo_urls || {}).length) { thankYou(d.photo_urls); return; }
   camera();
 })();
 
+function partChips() {
+  return `<div class="parts">${state.parts.map((p, i) => `<span class="part ${i === state.cur ? 'cur' : state.shots[p] ? 'done' : ''}">${p}${state.shots[p] ? ' ✓' : ''}</span>`).join('')}</div>`;
+}
+
 function camera() {
+  state.mode = 'camera';
   app.insertAdjacentHTML('beforeend', `
     <div class="frame"><video id="v" autoplay playsinline muted></video><div class="guide" id="guide"></div><button class="torch" id="torch" hidden>Flash</button></div>
+    <div id="parts-slot"></div>
     <p id="msg"></p>
     <div class="shots" id="shots"></div>
-    <div class="row"><button class="btn" id="snap">Take the photo</button></div>
-    <div class="row"><button class="btn" id="send" disabled>Send all photos</button></div>
+    <div class="shutterwrap"><button class="shutter" id="snap" aria-label="Take the photo"></button></div>
+    <p class="lbl" style="text-align:center;margin-top:8px">Take the photo</p>
+    <div class="row" id="done-row" hidden><button class="btn" id="send">Done — send all photos</button></div>
     <p class="err" id="er"></p>`);
+  $('#parts-slot').innerHTML = partChips();
   const v = $('#v');
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 2560 }, height: { ideal: 1440 } } })
     .then(s => { state.stream = s; v.srcObject = s; state.track = s.getVideoTracks()[0]; torch(); edgeCheck(); })
     .catch(e => { $('#msg').textContent = 'We need the camera: allow it, then reload.'; });
   $('#torch').onclick = async () => { try { await state.track.applyConstraints({ advanced: [{ torch: !state.track._torch }] }); state.track._torch = !state.track._torch; } catch (e) { $('#msg').textContent = 'This phone has no flash control.'; } };
   $('#snap').onclick = snap;
-  $('#send').onclick = send;
 }
 
 function torch() { try { const caps = state.track.getCapabilities && state.track.getCapabilities(); if (caps && caps.torch) $('#torch').hidden = false; } catch (e) {} }
@@ -94,7 +119,7 @@ function edgeCheck() {
     for (let x = band; x < 120 - band; x += 2) { contrast += Math.abs(lum(x, band) - lum(x, band + 3)) + Math.abs(lum(x, 119 - band) - lum(x, 116 - band)); n += 2; }
     const ok = contrast / n > 14;
     guide.classList.toggle('ok', ok);
-    msg.textContent = ok ? 'Aligned! Hold Steady ✓' : '';
+    msg.textContent = ok ? 'Aligned! Hold steady ✓' : '';
     msg.className = ok ? 'ok' : '';
   }, 400);
 }
@@ -107,30 +132,69 @@ function snap() {
   const img = c.toDataURL('image/jpeg', .9);
   const part = state.parts[state.cur];
   state.shots[part] = img;
-  drawShots();
-  $('#msg').textContent = part + ' photo taken. Check it below, then send.';
-  if (state.cur < state.parts.length - 1) { state.cur++; $('#msg').textContent += ' Next: ' + state.parts[state.cur]; }
+  // stop the camera: review first, no accidental extra shots
+  if (edgeTimer) clearInterval(edgeTimer);
+  if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+  review(part, img);
 }
 
-function drawShots() {
-  $('#shots').innerHTML = Object.entries(state.shots).map(([p, img]) => `<span><img src="${img}" alt="${p}"><small>${p}</small></span>`).join('');
-  $('#send').disabled = Object.keys(state.shots).length < state.parts.length;
+function review(part, img) {
+  state.mode = 'review'; state.reviewFor = part;
+  app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Check your <em>photo.</em></h1>
+    <p class="lbl" style="margin-top:8px">${esc(part)} · ${state.w} × ${state.h} cm</p>
+    <div class="review"><img src="${img}" alt="${esc(part)}"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="rt" style="background:#27272a;color:#fff">Retake the photo</button>
+      <button class="btn" id="ok" style="background:var(--g);color:#052e16">Looks good</button>
+    </div>
+    <p class="lbl" style="margin-top:10px">${remainingText()}</p>`;
+  $('#rt').onclick = () => { app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px">' + esc($('#sub').textContent) + '</p>'; camera(); };
+  $('#ok').onclick = () => {
+    const next = state.parts.findIndex(p => !state.shots[p]);
+    if (next === -1) allDone(); else { state.cur = next; app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px"></p>'; $('#sub').textContent = $('.lbl#sub') ? $('#sub').textContent : state.parts[state.cur]; camera(); }
+  };
+}
+function remainingText() {
+  const left = state.parts.filter(p => !state.shots[p]);
+  return left.length ? `${left.length} photo${left.length > 1 ? 's' : ''} to go: ${left.join(', ')}` : 'All photos taken — one more check, then send.';
+}
+
+function allDone() {
+  // final review of everything, then send with a loading card
+  app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Almost <em>done.</em></h1>
+    <p class="lbl" style="margin-top:8px">${state.w} × ${state.h} cm · check everything before sending</p>
+    <div class="shots" style="margin-top:14px">${Object.entries(state.shots).map(([p, img]) => `<div class="shot"><img src="${img}" alt="${esc(p)}"><button class="rt" data-re="${esc(p)}">Retake</button><p class="lbl" style="text-align:center;margin-top:4px">${esc(p)}</p></div>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="send" style="background:var(--y)">Send all photos</button></div>
+    <p class="err" id="er"></p>`;
+  app.querySelectorAll('[data-re]').forEach(b => b.onclick = () => { state.cur = state.parts.indexOf(b.dataset.re); delete state.shots[b.dataset.re]; app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px"></p>'; camera(); });
+  $('#send').onclick = send;
 }
 
 async function send() {
-  const b = $('#send'); b.disabled = true; b.textContent = 'Sending…';
+  const b = $('#send'); if (b) b.disabled = true;
+  // loading card
+  app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Sending<em>.</em></h1>
+    <div class="ldr"></div><p class="lbl" style="text-align:center;margin-top:14px" id="ld">Uploading your photos…</p>`;
   try {
-    for (const [part, img] of Object.entries(state.shots)) await api({ method: 'POST', body: { id, part, img } });
+    for (const [part, img] of Object.entries(state.shots)) { $('#ld').textContent = 'Uploading ' + part + '…'; await api({ method: 'POST', body: { id, part, img } }); }
+    $('#ld').textContent = 'Finishing up…';
     await api({ method: 'POST', body: { id, done: true } });
-    done(state.shots);
-  } catch (e) { $('#er').textContent = e.message; b.disabled = false; b.textContent = 'Send all photos'; }
+    submitted();
+  } catch (e) {
+    app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Send <em>failed.</em></h1><p class="err">${esc(e.message)}</p><div class="row"><button class="btn" onclick="location.reload()">Try again</button></div>`;
+  }
 }
 
-function done(shots) {
-  if (edgeTimer) clearInterval(edgeTimer);
-  if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+function submitted() {
+  app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Photos <em>sent.</em></h1>
+    <div class="tick">✓</div>
+    <p class="lbl" style="text-align:center;margin-top:14px">We have your photos. We will trace your laptop and WhatsApp you when your skin is ready. These photos delete themselves in 72 hours.</p>
+    <div class="row" style="margin-top:18px"><button class="btn" onclick="location.reload()">Take them again</button></div>`;
+}
+
+function thankYou(shots) {
   app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Thank <em>you.</em></h1>
     <p class="lbl" style="margin-top:10px">We have your photos. We will trace your laptop and WhatsApp you when your skin is ready.</p>
-    <div class="shots">${Object.entries(shots).map(([p, img]) => `<span><img class="preview" src="${img}" alt="${p}"></span>`).join('')}</div>`;
+    <div class="shots">${Object.entries(shots).map(([p, img]) => `<div class="shot"><img class="preview" src="${img}" alt="${esc(p)}"></div>`).join('')}</div>`;
 }
 </script></body></html>
