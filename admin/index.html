@@ -136,7 +136,7 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}</style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
-const $ = s => document.querySelector(s), app = $('#app');
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); };
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
@@ -554,7 +554,7 @@ async function makeSheet(p) {   // exact-size sticker layout, smallest paper fir
   let cx = tx; g.font = `700 ${hd * .07}px Geist, Arial, sans-serif`;
   for (const t of [`${page.items.length} STICKERS`, page.size, `SHEET ${pageIndex+1}/${pages.length}`]) { const w = g.measureText(t).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(t, cx + hd * .07, hd * .698); cx += w + hd * .05; }
    const placed=page.items,usedW=Math.max(...placed.map(o=>o.x+o.bw))-Math.min(...placed.map(o=>o.x)),usedH=Math.max(...placed.map(o=>o.y+o.bh))-Math.min(...placed.map(o=>o.y)),dx=((Wm-usedW)/2-Math.min(...placed.map(o=>o.x)))*k,dy=((Hm-usedH)/2-Math.min(...placed.map(o=>o.y)))*k;
-  for(const o of placed){g.save();g.translate((o.x+o.bw/2)*k+dx,(o.y+o.bh/2)*k+dy);g.rotate(o.angle*Math.PI/180);g.drawImage(o.s.im,-o.w/2*k,-o.h/2*k,o.w*k,o.h*k);g.restore();}
+  for(const o of placed){if(!o.s||!o.s.im)continue;g.save();g.translate((o.x+o.bw/2)*k+dx,(o.y+o.bh/2)*k+dy);g.rotate(o.angle*Math.PI/180);g.drawImage(o.s.im,-o.w/2*k,-o.h/2*k,o.w*k,o.h*k);g.restore();}
    const socialX = W * .30, socialY = H - W * .024, icon = W * .022; g.fillStyle = '#111'; g.font = `800 ${W * .016}px Geist, Arial, sans-serif`; g.textAlign = 'left';g.fillText('SKIN LAB',m,socialY-W*.004);
    g.strokeStyle = '#111'; g.lineWidth = Math.max(1, W * .0017); g.beginPath(); g.roundRect(socialX, socialY - icon, icon, icon, W * .003); g.stroke(); g.beginPath(); g.arc(socialX + icon*.5, socialY - icon*.5, icon*.22, 0, Math.PI * 2); g.stroke(); g.beginPath();g.arc(socialX+icon*.78,socialY-icon*.78,icon*.05,0,Math.PI*2);g.fill();
    const txX = socialX + W * .04; g.fillStyle = '#111'; g.beginPath(); g.moveTo(txX + W * .008, socialY - W * .018); g.lineTo(txX + W * .008, socialY - W * .005); g.quadraticCurveTo(txX + W * .008, socialY + W * .002, txX + W * .002, socialY); g.quadraticCurveTo(txX - W * .003, socialY - W * .003, txX, socialY - W * .010); g.quadraticCurveTo(txX + W * .002, socialY - W * .016, txX + W * .008, socialY - W * .012); g.fill();g.font=`700 ${W*.014}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',txX+W*.02,socialY-W*.004);

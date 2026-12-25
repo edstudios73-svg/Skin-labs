@@ -24,8 +24,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .btn{display:block;width:100%;min-height:52px;background:var(--fg);color:#000;font-weight:600;border-radius:10px}
 .btn:disabled{opacity:.4}
 .err{color:#ff6b6b;font-size:14px;margin-top:10px}
-.frame{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#000}
-video{width:100%;display:block}
+.frame{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#000;display:flex;justify-content:center}
+video{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed #fff;pointer-events:none;max-width:92%;max-height:80%}
 .guide.ok{border:3px solid var(--g);border-style:solid}
 #msg{margin-top:10px;text-align:center;font-size:14px;min-height:20px}
@@ -114,10 +114,16 @@ let edgeTimer = null;
 function edgeCheck() {
   const v = $('#v'), guide = $('#guide'), msg = $('#msg');
   const fit = () => { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+    const box = v.getBoundingClientRect();          // the visible video box (already aspect-correct)
     const ratio = state.w / state.h, vr = vw / vh;
-    let gw, gh; if (vr > ratio) { gh = vh * .8; gw = gh * ratio; } else { gw = vw * .8; gh = gw / ratio; }
-    guide.style.width = gw + 'px'; guide.style.height = gh + 'px'; };
-  v.addEventListener('loadedmetadata', fit); fit();
+    let gw, gh; if (vr > ratio) { gh = box.height * .86; gw = gh * ratio; } else { gw = box.width * .86; gh = gw / ratio; }
+    guide.style.width = gw + 'px'; guide.style.height = gh + 'px';
+    guide.style.left = '50%'; guide.style.top = '50%';
+  };
+  v.addEventListener('loadedmetadata', fit);
+  v.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(v);
+  fit();
   edgeTimer = setInterval(() => {
     if (!v.videoWidth) return;
     const c = document.createElement('canvas'); c.width = 120; c.height = 120;
