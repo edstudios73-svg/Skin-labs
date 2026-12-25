@@ -84,17 +84,23 @@ const routes = async (request, env, ctx) => {
         // Only making a skin's pictures needs sharp (adding one, or changing how it fits): that goes to the helper.
         // The list, publish, rename and delete run here (one index file, see api/_skins.js).
         if (request.method === 'POST') {
-          const b = await request.clone().json().catch(() => ({}));
+          const raw = await request.text().catch(() => '');
+          let b = {}; try { b = JSON.parse(raw); } catch (e) {}
           if (b.a === 'add' || (b.a === 'update' && b.fit !== undefined)) {
             let r = null, lastErr = '';
             for (let t = 0; t < 3 && !r; t++) {
               if (t) await new Promise(res => setTimeout(res, 800 * t));
-              r = await helper(request, env).catch(e => { lastErr = e && e.message || 'helper unreachable'; return null; });
+              // a fresh Request each attempt: a body stream can only be read once
+              const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+              r = await helper(fresh, env).catch(e => { lastErr = e && e.message || 'helper unreachable'; return null; });
               if (r && (r.status === 429 || r.status >= 500)) { lastErr = 'helper ' + r.status; r = null; }
             }
             if (r) return r;
             return Response.json({ error: 'The picture service is busy right now (' + (lastErr || 'unreachable') + '). Wait a minute and try again — your other work is safe.' }, { status: 503 });
           }
+          // pass the re-read body through to skins as a fresh request too
+          const freshAll = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+          return skins({ kind: 'skins' })(freshAll, ctx);
         }
         return skins({ kind: 'skins' })(request, ctx);
       }

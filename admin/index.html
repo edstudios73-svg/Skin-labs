@@ -708,29 +708,48 @@ async function pricing() {
 }
 
 // ---------- receipts: every receipt sent, plus a custom one for off-site sales ----------
-let RCPT = null;
+let RCPT = null, rcItems = [];
 async function receiptsView() {
   view = 'receipts'; app.innerHTML = `${topbar('receipts')}<div class="w"><span class="lbl">Every receipt we send</span><h1>Receipts<em>.</em></h1><p class="lbl" style="margin-top:20px" id="rp">Loading…</p></div>`; wireTop();
   try { RCPT = await api('/api/admin/?a=receipts'); } catch (e) { $('#rp').textContent = e.message; return; }
   drawReceipts();
 }
+const RC_CATALOG = [
+  { key: 'lid', name: 'Laptop lid + keyboard skin', price: 80, group: 'skin', toggle: true },
+  { key: 'kb', name: 'Keyboard only skin', price: 50, group: 'skin', toggle: true },
+  { key: 'tp', name: 'Trackpad skin', price: 5, group: 'skin' },
+  { key: 'bot', name: 'Bottom cover skin', price: 15, group: 'skin', toggle: true },
+  { key: 'decal', name: 'Laptop Art cut-out', price: 30, group: 'other' },
+  { key: 'single', name: 'Single stickers (each)', price: 3, group: 'other', per: true },
+  { key: 'pack', name: 'Sticker pack (A5 sheet)', price: 60, group: 'other' },
+];
+function rcLine(it) {
+  const c = RC_CATALOG.find(x => x.key === it.key); if (!c) return '';
+  return c.name + (it.rough ? ' · rough' : '');
+}
 function drawReceipts() {
   const list = RCPT.receipts || [], orders = RCPT.orders || [];
   const opts = orders.map(o => `<option value="${esc(o.id)}" data-phone="${esc(o.phone || '')}" data-name="${esc(o.name || '')}">${esc(o.id)} · ${esc(o.name || '')} · GH₵${(+o.total || 0).toFixed(2)}`).join('');
   app.innerHTML = `${topbar('receipts')}<div class="w"><span class="lbl">Every receipt we send</span><h1>Receipts<em>.</em></h1>
-    <div class="panel" style="margin-top:16px"><h2>Send a custom receipt</h2><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:13px">For sales made outside the website. Pick an order to autofill what they bought, or type it yourself — the amount is editable.</p>
+    <div class="panel" style="margin-top:16px"><h2>Send a receipt</h2><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:13px">Pick what they bought — the amount adds itself up. Rough lamination shows as a toggle. For sales outside the website, leave the order blank.</p>
       <div class="msg-grid">
         <div class="msg-card">
-          <label class="lbl" for="rc-ord">Autofill from an order (optional)</label>
-          <select id="rc-ord" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"><option value="">— Type it yourself —</option>${opts}</select>
+          <label class="lbl" for="rc-ord">Start from an order (optional)</label>
+          <select id="rc-ord" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"><option value="">— Pick items yourself —</option>${opts}</select>
           <label class="lbl" for="rc-phone" style="margin-top:10px;display:block">Customer phone</label>
           <input id="rc-phone" inputmode="tel" placeholder="05xxxxxxxx or +233..." style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff">
           <label class="lbl" for="rc-name" style="margin-top:10px;display:block">Customer name</label>
           <input id="rc-name" maxlength="60" placeholder="e.g. Ama" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff">
-          <label class="lbl" for="rc-items" style="margin-top:10px;display:block">What they bought</label>
-          <textarea id="rc-items" rows="3" placeholder="e.g. 1× Trackpad skin, 2× Sticker pack (Money Moves)" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff;font:inherit;font-size:14px"></textarea>
-          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-            <label class="lbl" style="flex:1;min-width:120px">Amount (₵)<input id="rc-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"></label>
+          <label class="lbl" style="display:block;margin-top:12px">What they bought</label>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+            <select id="rc-add" style="flex:1;min-width:180px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"><option value="">+ Add an item…</option>${RC_CATALOG.map(i => `<option value="${i.key}">${i.name} · ₵${i.price}</option>`).join('')}</select>
+            <button class="ib" id="rc-addbtn" style="border:1px solid #3f3f46;border-radius:8px;padding:10px 14px">Add</button>
+          </div>
+          <div id="rc-items" style="margin-top:10px"></div>
+          <label class="lbl" for="rc-extra" style="margin-top:10px;display:block">Anything else (optional)</label>
+          <input id="rc-extra" maxlength="120" placeholder="e.g. delivery" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff">
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+            <label class="lbl" style="flex:1;min-width:120px">Amount (auto)<input id="rc-amt" readonly style="width:100%;margin-top:6px;background:#18181b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#facc15;font-weight:600"></label>
             <label class="lbl" style="flex:1;min-width:120px">Paid via<select id="rc-pay" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff"><option>Mobile Money</option><option>Cash</option><option>Bank transfer</option></select></label>
           </div>
           <button class="ib solid" id="rc-send" style="margin-top:12px;width:100%">Create + text the receipt</button>
@@ -739,19 +758,41 @@ function drawReceipts() {
         <div class="msg-card"><span class="lbl">Recently sent</span><div id="rc-log" style="margin-top:10px"></div></div>
       </div></div>`;
   const ordersById = {}; (RCPT.orders || []).forEach(o => ordersById[o.id] = o);
+  const sum = () => { const t = rcItems.reduce((a, i) => a + i.price * (i.qty || 1), 0); $('#rc-amt').value = 'GH₵' + t.toFixed(2); return t; };
+  const drawItems = () => {
+    $('#rc-items').innerHTML = rcItems.length ? rcItems.map((it, i) => {
+      const c = RC_CATALOG.find(x => x.key === it.key);
+      const tg = c && c.toggle ? `<button class="ib" data-rct="${i}" style="border:1px solid ${it.rough ? '#facc15' : '#3f3f46'};border-radius:6px;padding:4px 10px;font-size:12px;color:${it.rough ? '#facc15' : '#a1a1aa'}">${it.rough ? 'rough' : 'smooth'}</button>` : '';
+      const qty = c && c.per ? `<button class="ib" data-rcq="${i}" style="border:1px solid #3f3f46;border-radius:6px;padding:4px 10px;font-size:12px">×${it.qty || 1}</button>` : '';
+      return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #27272a"><span style="flex:1;font-size:14px">${rcLine(it)} · ₵${(it.price * (it.qty || 1)).toFixed(2)}${it.qty > 1 && !(c && c.per) ? ' (' + it.qty + ')' : ''}</span>${tg}${qty}<button class="ib" data-rcx="${i}" style="color:#ff6b6b;border:1px solid #3f3f46;border-radius:6px;padding:4px 10px">✕</button></div>`;
+    }).join('') : '<p class="lbl">Nothing picked yet.</p>';
+    sum();
+    $$('#rc-items [data-rcx]').forEach(b => b.onclick = () => { rcItems.splice(+b.dataset.rcx, 1); drawItems(); });
+    $$('#rc-items [data-rct]').forEach(b => b.onclick = () => { const it = rcItems[+b.dataset.rct]; it.rough = !it.rough; drawItems(); });
+    $$('#rc-items [data-rcq]').forEach(b => b.onclick = () => { const it = rcItems[+b.dataset.rcq]; it.qty = (it.qty || 1) + 1; drawItems(); });
+  };
+  const addItem = key => {
+    const c = RC_CATALOG.find(x => x.key === key); if (!c) return;
+    const existing = rcItems.find(i => i.key === key && !c.toggle && !c.per);
+    if (existing) existing.qty = (existing.qty || 1) + 1;
+    else rcItems.push({ key: c.key, price: c.price, qty: 1, rough: false });
+    drawItems();
+  };
+  $('#rc-addbtn').onclick = () => { if ($('#rc-add').value) { addItem($('#rc-add').value); $('#rc-add').value = ''; } };
+  $('#rc-add').onchange = () => { if ($('#rc-add').value) { addItem($('#rc-add').value); $('#rc-add').value = ''; } };
   $('#rc-ord').onchange = () => { const o = ordersById[$('#rc-ord').value]; if (!o) return;
-    $('#rc-phone').value = o.phone || ''; $('#rc-name').value = o.name || '';
-    const items = [...(o.packs || []).map(p => `${p.q}× ${p.label || 'Sticker pack'}`), (o.singles || []).length ? `${o.singles.reduce((a, x) => a + (+x.q || 1), 0)}× single stickers` : '', ...(o.designs || (o.design ? [o.design] : [])).map(d => `${Math.max(1, +d.q || 1)}× custom ${d.size || ''} laptop design`)].filter(Boolean);
-    $('#rc-items').value = items.join(', '); $('#rc-amt').value = (+o.total || 0).toFixed(2); };
+    $('#rc-phone').value = o.phone || ''; $('#rc-name').value = o.name || ''; };
   $('#rc-send').onclick = async () => {
-    const phone = $('#rc-phone').value.trim(), items = $('#rc-items').value.trim(), amt = +$('#rc-amt').value || 0, name = $('#rc-name').value.trim();
-    const stat = $('#rc-stat');
-    if (!phone) { stat.textContent = 'Add the customer\'s phone number'; return; }
-    if (!items) { stat.textContent = 'Write what they bought'; return; }
-    if (!(amt > 0)) { stat.textContent = 'Add the amount they paid'; return; }
+    const phone = $('#rc-phone').value.trim(), name = $('#rc-name').value.trim(), stat = $('#rc-stat');
+    const total = sum();
+    if (!phone) { stat.textContent = 'Add the customer phone number'; return; }
+    if (!rcItems.length && !$('#rc-extra').value.trim()) { stat.textContent = 'Pick at least one item'; return; }
+    if (!(total > 0)) { stat.textContent = 'The amount must be more than zero'; return; }
+    const items = rcItems.map(it => ({ description: rcLine(it), quantity: it.qty || 1, unitPrice: it.price }));
+    if ($('#rc-extra').value.trim()) items.push({ description: $('#rc-extra').value.trim(), quantity: 1, unitPrice: 0 });
     const b = $('#rc-send'); b.disabled = true; stat.textContent = 'Creating the receipt…';
-    try { const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'custom-receipt', phone, name, items, amount: amt, method: $('#rc-pay').value, id: $('#rc-ord').value || undefined }) });
-      stat.textContent = 'Receipt ' + (r.number || r.id || '') + ' sent to ' + phone; loadRcptLog(); }
+    try { const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'custom-receipt', phone, name, items, method: $('#rc-pay').value, id: $('#rc-ord').value || undefined }) });
+      stat.textContent = 'Receipt ' + (r.number || r.id || '') + ' sent to ' + phone; rcItems = []; drawItems(); loadRcptLog(); }
     catch (e) { stat.textContent = 'Failed: ' + e.message; }
     finally { b.disabled = false; }
   };
@@ -761,7 +802,7 @@ async function loadRcptLog() {
   const box = $('#rc-log'); if (!box) return;
   try { const r = await api('/api/admin/?a=receipts'); RCPT = r; } catch (e) { return; }
   const list = RCPT.receipts || [];
-  box.innerHTML = list.length ? list.slice(0, 40).map(m => `<div style="border-bottom:1px solid #27272a;padding:8px 0"><p style="margin:0 0 2px;font-size:13px;color:#e4e4e7">${esc(m.description || m.items || 'Receipt')} · GH₵${(+m.amount || 0).toFixed(2)}</p><p class="lbl" style="margin:0">${esc(m.phone || '')} · ${m.ok === false ? 'failed' : 'sent'} · ${when(m.at)}${m.number ? ' · ' + esc(m.number) : ''}</p></div>`).join('') : '<p class="lbl">Nothing sent yet.</p>';
+  box.innerHTML = list.length ? list.slice(0, 40).map(m => `<div style="border-bottom:1px solid #27272a;padding:8px 0"><p style="margin:0 0 2px;font-size:13px;color:#e4e4e7">${esc(m.items || m.description || 'Receipt')} · GH₵${(+m.amount || 0).toFixed(2)}</p><p class="lbl" style="margin:0">${esc(m.phone || '')} · ${m.ok === false ? 'failed' : 'sent'} · ${when(m.at)}${m.number ? ' · ' + esc(m.number) : ''}${m.order ? ' · order ' + esc(m.order) : ''}</p></div>`).join('') : '<p class="lbl">Nothing sent yet.</p>';
 }
 
 // ---------- partner cash box: 60/40 split, personal money, removals (owner only) ----------
