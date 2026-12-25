@@ -146,6 +146,75 @@ export default async function handler(req, res) {
     await render(s, src); if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }
     await saveOne(s); return reply(s);
   }
+  if (b.a === 'add-client') {   // the admin's browser did the image processing (no sharp needed)
+    const name = str(b.name, 40); if (!name) return json(res, 400, { error: 'Give the skin a name' });
+    const files = Array.isArray(b.files) ? b.files : [];
+    if (!files.length) return json(res, 400, { error: 'No picture files sent' });
+    const id = `sk-${slug(name)}-${rid(4).toLowerCase()}`;
+    const dest = { big: `skins/${id}.webp`, small: `skins/${id}-s.webp`, print: `print/skins/${id}.jpg` };
+    for (const f of files.slice(0, 8)) {
+      const path = dest[f.kind] || (f.path && !f.path.includes('..') ? String(f.path) : null);
+      if (!path) return json(res, 400, { error: 'Bad file kind' });
+      const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+\/=]+)$/.exec(String(f.data || ''));
+      if (!m) return json(res, 400, { error: 'Bad file: ' + path });
+      const buf = Buffer.from(m[2], 'base64'); if (buf.length > 8e6) return json(res, 413, { error: 'File too big: ' + path });
+      await put(path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
+    }
+    const v = Date.now().toString(36);
+    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+      file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
+      mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
+      dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
+      thumb: PUB() + 'skins/' + id + '-s.webp?v=' + v, big: PUB() + 'skins/' + id + '.webp?v=' + v };
+    s.quality = s.dpi >= 150 ? 'good' : s.dpi >= 100 ? 'ok' : 'low';
+    if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }
+    await saveOne(s); return reply(s);
+  }
+  if (b.a === 'add-client') {   // the admin's browser did the image processing (no sharp needed)
+    const name = str(b.name, 40); if (!name) return json(res, 400, { error: 'Give the skin a name' });
+    const files = Array.isArray(b.files) ? b.files : [];
+    if (!files.length) return json(res, 400, { error: 'No picture files sent' });
+    const id = `sk-${slug(name)}-${rid(4).toLowerCase()}`;
+    const dest = { big: `skins/${id}.webp`, small: `skins/${id}-s.webp`, print: `print/skins/${id}.jpg` };
+    for (const f of files.slice(0, 8)) {
+      const path = dest[f.kind] || (f.path && !f.path.includes('..') ? String(f.path) : null);
+      if (!path) return json(res, 400, { error: 'Bad file kind' });
+      const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+\/=]+)$/.exec(String(f.data || ''));
+      if (!m) return json(res, 400, { error: 'Bad file: ' + path });
+      const buf = Buffer.from(m[2], 'base64'); if (buf.length > 8e6) return json(res, 413, { error: 'File too big: ' + path });
+      await put(path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
+    }
+    const v = Date.now().toString(36);
+    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+      file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
+      mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
+      dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
+      thumb: PUB() + 'skins/' + id + '-s.webp?v=' + v, big: PUB() + 'skins/' + id + '.webp?v=' + v };
+    s.quality = s.dpi >= 150 ? 'good' : s.dpi >= 100 ? 'ok' : 'low';
+    if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }
+    await saveOne(s); return reply(s);
+  }
+  if (b.a === 'add-client') {   // the admin's browser did the image processing (no sharp needed)
+    const name = str(b.name, 40); if (!name) return json(res, 400, { error: 'Give the skin a name' });
+    const files = Array.isArray(b.files) ? b.files : [];
+    if (!files.length) return json(res, 400, { error: 'No picture files sent' });
+    const id = `sk-${slug(name)}-${rid(4).toLowerCase()}`;
+    for (const f of files.slice(0, 8)) {
+      const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+\/=]+)$/.exec(String(f.data || ''));
+      if (!m) return json(res, 400, { error: 'Bad file: ' + str(f.path, 60) });
+      const buf = Buffer.from(m[2], 'base64'); if (buf.length > 8e6) return json(res, 413, { error: 'File too big: ' + str(f.path, 60) });
+      await put(f.path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
+    }
+    const v = Date.now().toString(36);
+    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+      file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
+      mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
+      dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
+      thumb: PUB() + 'skins/' + id + '-s.webp?v=' + v, big: PUB() + 'skins/' + id + '.webp?v=' + v };
+    s.quality = s.dpi >= 150 ? 'good' : s.dpi >= 100 ? 'ok' : 'low';
+    if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }
+    await saveOne(s); return reply(s);
+  }
   const s = find(); if (!s) return json(res, 404, { error: 'No such skin' });
   if (b.a === 'update') {
     if (b.name !== undefined) { const n = str(b.name, 40); if (!n) return json(res, 400, { error: 'Give it a name' }); s.name = n; }

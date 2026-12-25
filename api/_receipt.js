@@ -5,6 +5,7 @@
 // retry can never create a duplicate, and the key is server-side only.
 
 const BASE = 'https://api.xqivo.com';
+const cbRound = n => Math.round((+n || 0) * 100) / 100;
 const BUSINESS = {
   name: 'Skin Lab · Baiden Creatives',
   email: 'hello@baidencreatives.org',
@@ -148,32 +149,37 @@ export async function sendReceipt(order) {
   if (r.ok && r.doc) {
     order.receipt = { id: r.doc.id, number: r.doc.number, shareLink: r.doc.shareLink || '', at: Date.now() };
     try { await textReceipt(order, order.receipt); } catch (e) { console.error('receipt sms', e && e.message); }
+    try {
+      const { saveDoc } = await import('./_lib.js');
+      await saveDoc('receipts/' + 'RCP-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), {
+        at: Date.now(), order: order.id, phone: order.phone || '', name: order.name || '', amount: +order.total || 0,
+        items: lineItems(order).map(i => i.quantity + 'x ' + i.description).join(', '), ok: true,
+        number: r.doc.number || '', shareLink: r.doc.shareLink || '', auto: true,
+      });
+    } catch (e) {}
   } else {
     order.receiptError = { at: Date.now(), status: r.status, message: (r.error && r.error.message) || 'xqivo error' };
   }
   return r;
 }
 
-// A receipt for a sale made outside the website: the admin types what was bought and the amount.
-// Saved under receipts/<id> so the Receipts tab can list everything we have ever sent.
-export async function customReceipt({ phone, name, items, amount, method, id }) {
+// A receipt for a sale made outside the website: the admin picks items (each with a price) and the
+// amount is the sum. items = [{description, quantity, unitPrice}]. Saved under receipts/ like every other receipt.
+export async function customReceipt({ phone, name, items, method, id, note }) {
   const key = process.env.XQIVO_API_KEY || '';
   if (!key) return { ok: false, skipped: 'no XQIVO_API_KEY' };
   phone = String(phone || '').trim();
-  items = String(items || '').trim().slice(0, 400);
-  amount = Math.round((+amount || 0) * 100) / 100;
-  if (!phone || !items || !(amount > 0)) return { ok: false, error: { message: 'phone, items and amount are needed' } };
+  const list = (Array.isArray(items) ? items : []).filter(i => i && i.description).slice(0, 20)
+    .map(i => ({ description: String(i.description).slice(0, 120), quantity: Math.max(1, +i.quantity || 1), unitPrice: Math.max(0, +i.unitPrice || 0) }));
+  const amount = cbRound(list.reduce((a, i) => a + i.quantity * i.unitPrice, 0));
+  if (!phone || !list.length || !(amount > 0)) return { ok: false, error: { message: 'phone, at least one item and an amount are needed' } };
   const body = {
     type: 'receipt',
     template: 'custom',
     client: { name: String(name || 'Customer').slice(0, 60), company: '', email: '', phone, address: '' },
     business: BUSINESS,
-    items: items.split(/[,;\n]/).map(t => t.trim()).filter(Boolean).slice(0, 20).map(t => {
-      const m = /^(\d+)×\s+(.+)$/.exec(t);
-      return m ? { description: m[2].slice(0, 120), quantity: Math.max(1, +m[1] || 1), unitPrice: Math.round(amount / Math.max(1, +m[1]) * 100) / 100 }
-        : { description: t.slice(0, 120), quantity: 1, unitPrice: amount };
-    }),
-    details: { currency: 'GHS', customLayout: 'split', accentColor: '#FFD21F', notes: 'Sale recorded by Skin Lab admin' + (method ? ' · paid with ' + method : ''), paymentMethod: method || 'Mobile Money' },
+    items: list,
+    details: { currency: 'GHS', customLayout: 'split', accentColor: '#FFD21F', notes: 'Sale recorded by Skin Lab admin' + (method ? ' · paid with ' + method : '') + (note ? ' · ' + String(note).slice(0, 120) : ''), paymentMethod: method || 'Mobile Money' },
     include_share_link: true,
   };
   const headers = { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'sklab-custom-' + (id ? String(id).toLowerCase() : 'sale-' + Date.now().toString(36)) };
@@ -186,7 +192,7 @@ export async function customReceipt({ phone, name, items, amount, method, id }) 
     try { json = await res.json(); } catch (e) { json = null; }
     if (!res.ok) return { ok: false, status: res.status, error: (json && json.error) || { message: 'xqivo ' + res.status } };
     const doc = (json && json.data) || json;
-    const rec = { id: 'RCP-' + Date.now().toString(36).toUpperCase(), at: Date.now(), phone, name: name || '', items, amount, method: method || '', ok: true, number: doc.number || '', shareLink: doc.shareLink || '', xqivoId: doc.id || '' };
+    const rec = { id: 'RCP-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), at: Date.now(), phone, name: name || '', amount, method: method || '', ok: true, number: doc.number || '', shareLink: doc.shareLink || '', xqivoId: doc.id || '', items: list.map(i => i.quantity + 'x ' + i.description).join(', ') };
     try { const { saveDoc } = await import('./_lib.js'); await saveDoc('receipts/' + rec.id, rec); } catch (e) {}
     if (doc.shareLink || doc.id) {
       const msg = 'Skin Lab: thank you for your purchase' + (name ? ', ' + name : '') + '. Your receipt' + (rec.number ? ' ' + rec.number : '') + (rec.shareLink ? ': ' + rec.shareLink : '') + ' Amount: GH₵' + amount.toFixed(2) + '.';

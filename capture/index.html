@@ -7,7 +7,17 @@
 :root{--bg:#09090b;--fg:#f4f4f5;--mute:#9a9aa3;--line:rgba(255,255,255,.12);--g:#22c55e;--y:#facc15}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
-.w{max-width:560px;margin:0 auto;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.w{max-width:560px;margin:0 auto;padding:16px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow:hidden}
+body.cam .w{padding-top:10px}
+body.cam h1{font-size:22px;margin-top:2px}
+body.cam .frame{flex:1;min-height:0;margin-top:8px;display:flex;align-items:center;justify-content:center}
+body.cam video{max-height:100%;width:auto;max-width:100%}
+body.cam .parts{margin-top:8px;flex-shrink:0}
+body.cam #msg{margin-top:4px;min-height:18px;flex-shrink:0}
+body.cam .shots{flex-shrink:0;max-height:64px;overflow:hidden}
+body.cam .shutterwrap{margin-top:10px;flex-shrink:0;position:relative;padding-top:26px}
+body.cam .shutter{width:66px;height:66px}
+body.cam .lbl-hint{margin-top:4px;text-align:center;flex-shrink:0}
 h1{font-size:28px;font-weight:700;letter-spacing:-.02em}h1 em{font-family:Georgia,serif;font-style:italic;color:var(--y)}
 .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -79,14 +89,14 @@ function partChips() {
 }
 
 function camera() {
-  state.mode = 'camera';
+  state.mode = 'camera'; document.body.classList.add('cam');
   app.insertAdjacentHTML('beforeend', `
     <div class="frame"><video id="v" autoplay playsinline muted></video><div class="guide" id="guide"></div><button class="torch" id="torch" hidden>Flash</button></div>
     <div id="parts-slot"></div>
     <p id="msg"></p>
     <div class="shots" id="shots"></div>
     <div class="shutterwrap"><button class="shutter" id="snap" aria-label="Take the photo"></button></div>
-    <p class="lbl" style="text-align:center;margin-top:8px">Take the photo</p>
+    <p class="lbl lbl-hint">Take the photo</p>
     <div class="row" id="done-row" hidden><button class="btn" id="send">Done — send all photos</button></div>
     <p class="err" id="er"></p>`);
   $('#parts-slot').innerHTML = partChips();
@@ -139,7 +149,7 @@ function snap() {
 }
 
 function review(part, img) {
-  state.mode = 'review'; state.reviewFor = part;
+  state.mode = 'review'; document.body.classList.remove('cam'); state.reviewFor = part;
   app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Check your <em>photo.</em></h1>
     <p class="lbl" style="margin-top:8px">${esc(part)} · ${state.w} × ${state.h} cm</p>
     <div class="review"><img src="${img}" alt="${esc(part)}"></div>
@@ -160,6 +170,7 @@ function remainingText() {
 }
 
 function allDone() {
+  document.body.classList.remove('cam');
   // final review of everything, then send with a loading card
   app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Almost <em>done.</em></h1>
     <p class="lbl" style="margin-top:8px">${state.w} × ${state.h} cm · check everything before sending</p>
@@ -171,6 +182,7 @@ function allDone() {
 }
 
 async function send() {
+  document.body.classList.remove('cam');
   const b = $('#send'); if (b) b.disabled = true;
   // loading card
   app.innerHTML = `<p class="lbl">Skin Lab · laptop photo</p><h1>Sending<em>.</em></h1>

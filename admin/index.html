@@ -661,11 +661,45 @@ async function skPrep(f) {   // phones send huge photos: keep up to 2600 px on t
 async function skUpload(files) {
   if (!files.length) return; const pubNow = $('#skp').checked, tag = $('#skd').value; SKQ = files.map(f => ({ f: f.name, st: 'Waiting…' })); drawSkins(); $('#skp').checked = pubNow; $('#skd').value = tag;
   const set = (i, st) => { SKQ[i].st = st; const row = $('#skq') && $('#skq').children[i]; if (row) row.lastElementChild.textContent = st; };
-  let i = 0, ok = 0; const work = async () => { while (i < files.length) { const k = i++; try { set(k, 'Preparing…'); const img = await skPrep(files[k]); set(k, 'Fitting, sizing, naming…');
-      let r = null, err = null; for (let t = 1; t <= 3 && !r; t++) { try { if (t > 1) set(k, `Retrying (${t} of 3)…`); r = await skPost({ a: 'add', img, file: files[k].name, tag: tag || undefined, publish: pubNow }); } catch (x) { err = x; if (/password|owner/i.test(x.message)) break; await new Promise(w => setTimeout(w, 2500 * t)); } }
+  // all the image work happens right here in the browser (canvas), so a dead picture service
+  // can never block an upload again. Files produced match what the shop and printer need.
+  const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Encode failed')), type, q));
+  const processOne = async (file) => {
+    const bmp = await createImageBitmap(file);   // respects EXIF rotation
+    const W0 = bmp.width, H0 = bmp.height;
+    // shape: crop to 3:2 landscape (cover), like the server's 'crop' mode
+    const target = 3 / 2; let cw = W0, ch = H0;
+    if (W0 / H0 > target) cw = Math.round(H0 * target); else ch = Math.round(W0 / target);
+    const sx = Math.round((W0 - cw) / 2), sy = Math.round((H0 - ch) / 2);
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, sx, sy, cw, ch, 0, 0, w, h); return c; };
+    const big = mk(Math.min(2400, cw), Math.round(Math.min(2400, cw) / target));
+    const small = mk(600, 400);
+    const printW = Math.min(4800, cw * 2), printH = Math.round(printW / target);
+    const print = mk(printW, printH);
+    // colour analysis on a 64x64 sample (same math as the server's analyse)
+    const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64;
+    sc.getContext('2d', { willReadFrequently: true }).drawImage(bmp, sx, sy, cw, ch, 0, 0, 64, 64);
+    const d = sc.getContext('2d').getImageData(0, 0, 64, 64).data;
+    const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const df = mx - mn, s = l > .5 ? df / (2 - mx - mn) : df / (mx + mn); let h; if (mx === r) h = ((g - b) / df + (g < b ? 6 : 0)); else if (mx === g) h = (b - r) / df + 2; else h = (r - g) / df + 4; return [h * 60, s, l]; };
+    const hueName = (h, s, l) => { if (s < .14) return l < .18 ? 'Black' : l > .85 ? 'White' : 'Grey'; if (h < 15 || h >= 345) return 'Red'; if (h < 45) return 'Orange'; if (h < 70) return 'Yellow'; if (h < 160) return 'Green'; if (h < 200) return 'Cyan'; if (h < 260) return 'Blue'; if (h < 300) return 'Purple'; return 'Pink'; };
+    const w = {}; let L = 0, S = 0;
+    for (let i = 0; i < 64 * 64; i++) { const [h, sa, l] = hsl(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); L += l; S += sa; const k = hueName(h, sa, l); w[k] = (w[k] || 0) + (sa < .14 ? .55 : 1); }
+    L /= 64 * 64; S /= 64 * 64;
+    const colours = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    const b1 = await toBlob(big, 'image/webp', .86);
+    const b2 = await toBlob(small, 'image/webp', .82);
+    const b3 = await toBlob(print, 'image/jpeg', .93);
+    const du = b => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+    return { w: big.width, h: big.height, colours, files: [
+      { kind: 'big', data: await du(b1) }, { kind: 'small', data: await du(b2) }, { kind: 'print', data: await du(b3) },
+    ] };
+  };
+  let i = 0, ok = 0; const work = async () => { while (i < files.length) { const k = i++; try { set(k, 'Processing…');
+      const proc = await processOne(files[k]); set(k, 'Uploading…');
+      let r = null, err = null; for (let t = 1; t <= 3 && !r; t++) { try { if (t > 1) set(k, `Retrying (${t} of 3)…`); r = await skPost({ a: 'add-client', name: files[k].name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40), file: files[k].name, tag: tag || undefined, publish: pubNow, srcW: 0, srcH: 0, files: proc.files }); } catch (x) { err = x; if (/password|owner/i.test(x.message)) break; await new Promise(w => setTimeout(w, 2500 * t)); } }
       if (!r) throw err || new Error('Upload failed'); SKS.skins.unshift(r.skin); ok++; set(k, `✓ ${r.skin.name}${r.skin.published ? ' · live' : ''}`); } catch (x) { set(k, '✕ ' + x.message); } } };
-  await work();   // one at a time: each gets the server's full time on a slow connection
-  toast(`${ok} of ${files.length} skin${files.length > 1 ? 's' : ''} ready${pubNow ? ' and live' : ' as drafts'}`); const keep = SKQ; drawSkins(); SKQ = []; setTimeout(() => { if ($('#skq')) $('#skq').innerHTML = keep.map(x => `<div><span>${esc(x.f)}</span><span>${esc(x.st)}</span></div>`).join(''); }, 0);
+  await work();
+  toast(`${ok} of ${files.length} skin${files.length > 1 ? 's' : ''} ready${pubNow ? ' and live' : ' as drafts'}`);const keep = SKQ; drawSkins(); SKQ = []; setTimeout(() => { if ($('#skq')) $('#skq').innerHTML = keep.map(x => `<div><span>${esc(x.f)}</span><span>${esc(x.st)}</span></div>`).join(''); }, 0);
 }
 
 // ---------- pricing (owner only): the printer's costs -> our prices. Customers and the printer never see this ----------
@@ -724,6 +758,7 @@ const RC_CATALOG = [
   { key: 'pack', name: 'Sticker pack (A5 sheet)', price: 60, group: 'other' },
 ];
 function rcLine(it) {
+  if (it.name) return it.name + (it.rough ? ' · rough' : '');
   const c = RC_CATALOG.find(x => x.key === it.key); if (!c) return '';
   return c.name + (it.rough ? ' · rough' : '');
 }
@@ -746,6 +781,12 @@ function drawReceipts() {
             <button class="ib" id="rc-addbtn" style="border:1px solid #3f3f46;border-radius:8px;padding:10px 14px">Add</button>
           </div>
           <div id="rc-items" style="margin-top:10px"></div>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+            <input id="rc-cn" maxlength="120" placeholder="Custom item name" style="flex:1;min-width:140px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:8px;color:#fff;font-size:13px">
+            <input id="rc-cq" type="number" inputmode="numeric" min="1" value="1" title="Quantity" style="width:56px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:8px;color:#fff;font-size:13px">
+            <input id="rc-cp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₵" style="width:80px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:8px;color:#fff;font-size:13px">
+            <button class="ib" id="rc-cadd" style="border:1px solid #3f3f46;border-radius:8px;padding:8px 12px;font-size:13px">Add custom</button>
+          </div>
           <label class="lbl" for="rc-extra" style="margin-top:10px;display:block">Anything else (optional)</label>
           <input id="rc-extra" maxlength="120" placeholder="e.g. delivery" style="width:100%;margin-top:6px;background:#0a0a0b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff">
           <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
@@ -757,6 +798,7 @@ function drawReceipts() {
         </div>
         <div class="msg-card"><span class="lbl">Recently sent</span><div id="rc-log" style="margin-top:10px"></div></div>
       </div></div>`;
+  wireTop();
   const ordersById = {}; (RCPT.orders || []).forEach(o => ordersById[o.id] = o);
   const sum = () => { const t = rcItems.reduce((a, i) => a + i.price * (i.qty || 1), 0); $('#rc-amt').value = 'GH₵' + t.toFixed(2); return t; };
   const drawItems = () => {
@@ -779,6 +821,13 @@ function drawReceipts() {
     drawItems();
   };
   $('#rc-addbtn').onclick = () => { if ($('#rc-add').value) { addItem($('#rc-add').value); $('#rc-add').value = ''; } };
+  $('#rc-cadd').onclick = () => {
+    const name = $('#rc-cn').value.trim(), q = Math.max(1, +$('#rc-cq').value || 1), pr = Math.max(0, +$('#rc-cp').value || 0);
+    if (!name) { $('#rc-stat').textContent = 'Give the custom item a name'; return; }
+    rcItems.push({ key: 'custom-' + Date.now(), name, price: pr, qty: q, rough: false });
+    $('#rc-cn').value = ''; $('#rc-cq').value = 1; $('#rc-cp').value = '';
+    drawItems();
+  };
   $('#rc-add').onchange = () => { if ($('#rc-add').value) { addItem($('#rc-add').value); $('#rc-add').value = ''; } };
   $('#rc-ord').onchange = () => { const o = ordersById[$('#rc-ord').value]; if (!o) return;
     $('#rc-phone').value = o.phone || ''; $('#rc-name').value = o.name || ''; };
@@ -1003,6 +1052,7 @@ function drawCapture() {
       <div class="opts"><label class="ck"><input type="checkbox" id="cap-lid" checked> Lid</label><label class="ck"><input type="checkbox" id="cap-kb"> Keyboard</label><label class="ck"><input type="checkbox" id="cap-bot"> Bottom</label></div>
       <button class="go" id="cap-go">Create the link</button><p class="lbl" id="cap-stat"></p></div></div>
     <div class="sec"><h3>Sessions</h3>${list.length ? list.map(row).join('') : '<div class="empty">No capture sessions yet.</div>'}</div>`;
+  wireTop();
   $('#cap-go').onclick = async () => {
     const parts = [['cap-lid', 'Lid'], ['cap-kb', 'Keyboard'], ['cap-bot', 'Bottom']].filter(([id]) => $('#' + id).checked).map(([, n]) => n);
     const stat = $('#cap-stat');
