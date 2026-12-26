@@ -896,7 +896,7 @@ function cbTokens() {
     .cb .fl2{display:block}
     .cb select.cb-in{font-family:'JetBrains Mono',monospace;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#fff;width:100%}
     .cb .hist{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut2)}
-    @media (max-width:700px){.cb .flow{grid-template-columns:1fr 1fr}.cb .fgrid{grid-template-columns:1fr}}
+    @media (max-width:700px){.cb .flow{grid-template-columns:1fr 1fr}.cb .fgrid{grid-template-columns:1fr}.cb-cards{grid-template-columns:1fr !important}.cb .card{padding:12px}.cb .big{font-size:22px}}
   `; document.head.appendChild(st);
 }
 function drawCashbox() {
@@ -952,7 +952,7 @@ function drawCashbox() {
   app.innerHTML = `${topbar('cashbox')}<div class="w cb"><span class="eyebrow">Only you and ${other} see this</span><h1 style="font-size:30px;margin-top:4px">Cash <em>Box.</em></h1>
     <div class="btnrow" style="margin-top:10px"><button class="btn2 gold" id="cb-add">+ Order</button><span class="eyebrow" style="align-self:center">fresh from ${when(CB.cutoff)}</span></div>
     <div id="cb-form-slot"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px">${card('Baiden', 60)}${card('Brian', 40)}</div>
+    <div class="cb-cards" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px">${card('Baiden', 60)}${card('Brian', 40)}</div>
     <div class="card"><h3 style="font-size:15px">The cash box right now</h3>
       <div class="flow" style="margin-top:10px">
         <div class="tile c-em"><span class="lbl">1 · Cash in</span><b>${cedi(c.cashIn)}</b></div>

@@ -164,7 +164,7 @@ function review(part, img) {
       <button class="btn" id="ok" style="background:var(--g);color:#052e16">Looks good</button>
     </div>
     <p class="lbl" style="margin-top:10px">${remainingText()}</p>`;
-  $('#rt').onclick = () => { app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px">' + esc($('#sub').textContent) + '</p>'; camera(); };
+  $('#rt').onclick = () => { const sub = $('#sub') ? $('#sub').textContent : state.parts[state.cur] + ' · ' + state.w + ' × ' + state.h + ' cm'; app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px">' + esc(sub) + '</p>'; camera(); state.cur = state.parts.indexOf(part); document.querySelector('#parts-slot').innerHTML = partChips(); };
   $('#ok').onclick = () => {
     const next = state.parts.findIndex(p => !state.shots[p]);
     if (next === -1) allDone(); else { state.cur = next; app.innerHTML = '<p class="lbl">Skin Lab · laptop photo</p><h1>Show us your <em>laptop.</em></h1><p class="lbl" id="sub" style="margin-top:8px"></p>'; $('#sub').textContent = $('.lbl#sub') ? $('#sub').textContent : state.parts[state.cur]; camera(); }
