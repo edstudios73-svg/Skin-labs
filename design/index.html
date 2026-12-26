@@ -280,6 +280,10 @@ try { addFree(JSON.parse(localStorage.getItem('sl-free-cat') || 'null')); } catc
 const isFree = c => String(c).startsWith('XQV-');
 const hdSrc = c => (CODE[c] && CODE[c].it[6]) || `/hd/${c}.avif`;
 let IX = 'webp'; try { if (localStorage.getItem('sl-ix') === 'avif') IX = 'avif'; } catch (e) {}
+// avif -> webp fallback: new skins are webp-only (encoded in the admin browser), so an avif request
+// for those 404s. One delegated listener swaps every failed avif image to webp. The 3D texture
+// loader (SKC promises) also falls back below.
+document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && /\.avif(\?|$)/.test(im.src) && !im.dataset.avifFall) { im.dataset.avifFall = '1'; im.src = im.src.replace(/\.avif(\?|$)/, '.webp$1'); } }, true);
 const spr = (p, it, box) => { const s = box / Math.max(it[3], it[4]); if (it[5]) return `<span class="s" style="width:${it[3] * s}px;height:${it[4] * s}px;background:url('${it[5]}') center/contain no-repeat"></span>`; return `<span class="s" style="width:${it[3] * s}px;height:${it[4] * s}px;background:url(/atlas/${p.id}.${IX}) ${-it[1] * s}px ${-it[2] * s}px/${p.aw * s}px ${p.ah * s}px no-repeat"></span>`; };
 const CAT_ = await (await fetch('/laptops3d.json')).json(), LCOL = CAT_.cols;
 const lapKey = (b, n) => `${b} ${n}`.toLowerCase().normalize('NFKD').replace(/[″"]/g, 'in').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90);
@@ -463,8 +467,12 @@ const SKC = {}, SKU = [], SKMAX = LOWMEM ? 3 : 10;   // decoded skin pictures ke
 const skinUse = id => { const i = SKU.indexOf(id); if (i >= 0) SKU.splice(i, 1); SKU.unshift(id);
   while (SKU.length > SKMAX) { const old = SKU.pop(); if (Object.values(skin || {}).includes(old)) { SKU.push(old); break; } const p = SKC[old]; delete SKC[old]; if (p) p.then(b => { try { b && b.close && b.close(); } catch (e) {} }); } };
 const skinImg = id => (skinUse(id), SKC[id] || (SKC[id] = (async () => { const u = `/skins/${id}.${IX}`;
-  try { if (window.createImageBitmap) { const r = await fetch(u); if (r.ok) return await createImageBitmap(await r.blob(), { resizeWidth: TW, resizeQuality: 'high' }); } } catch (e) {}
-  const i = await new Promise(ok => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = u; }); try { if (i && i.decode) await i.decode(); } catch (e) {} return i; })()));
+  const loadOne = async url => { try { if (window.createImageBitmap) { const r = await fetch(url); if (r.ok) return await createImageBitmap(await r.blob(), { resizeWidth: TW, resizeQuality: 'high' }); } } catch (e) {}
+  return await new Promise(ok => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = url; }); };
+  const first = await loadOne(u);
+  if (first && (first.width || first.height)) return first;
+  if (IX === 'avif') return await loadOne(`/skins/${id}.webp`);
+  return first; })));
 // ---------- your own artwork: kept on this device only (IndexedDB), never uploaded unless the customer sends it ----------
 const ART = (() => { let p; const db = () => p ||= new Promise((ok, no) => { const r = indexedDB.open('sl-art', 1); r.onupgradeneeded = () => r.result.createObjectStore('art', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (m, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('art', m), r = f(t.objectStore('art')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
