@@ -690,13 +690,13 @@ async function skUpload(files) {
     const b2 = await toBlob(small, 'image/webp', .82);
     const b3 = await toBlob(print, 'image/jpeg', .93);
     const du = b => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-    return { w: big.width, h: big.height, colours, files: [
+    return { w: big.width, h: big.height, srcW: W0, srcH: H0, colours, files: [
       { kind: 'big', data: await du(b1) }, { kind: 'small', data: await du(b2) }, { kind: 'print', data: await du(b3) },
     ] };
   };
   let i = 0, ok = 0; const work = async () => { while (i < files.length) { const k = i++; try { set(k, 'Processing…');
       const proc = await processOne(files[k]); set(k, 'Uploading…');
-      let r = null, err = null; for (let t = 1; t <= 3 && !r; t++) { try { if (t > 1) set(k, `Retrying (${t} of 3)…`); r = await skPost({ a: 'add-client', name: files[k].name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40), file: files[k].name, tag: tag || undefined, publish: pubNow, srcW: 0, srcH: 0, files: proc.files }); } catch (x) { err = x; if (/password|owner/i.test(x.message)) break; await new Promise(w => setTimeout(w, 2500 * t)); } }
+      let r = null, err = null; for (let t = 1; t <= 3 && !r; t++) { try { if (t > 1) set(k, `Retrying (${t} of 3)…`); r = await skPost({ a: 'add-client', name: files[k].name.replace(/\.[a-z0-9]+$/i, '').replace(/[_.-]+/g, ' ').trim().slice(0, 40) || 'Skin ' + new Date().toLocaleDateString('en-GB'), file: files[k].name, tag: tag || undefined, publish: pubNow, w: proc.w, h: proc.h, srcW: proc.srcW || proc.w, srcH: proc.srcH || proc.h, files: proc.files }); } catch (x) { err = x; if (/password|owner/i.test(x.message)) break; await new Promise(w => setTimeout(w, 2500 * t)); } }
       if (!r) throw err || new Error('Upload failed'); SKS.skins.unshift(r.skin); ok++; set(k, `✓ ${r.skin.name}${r.skin.published ? ' · live' : ''}`); } catch (x) { set(k, '✕ ' + x.message); } } };
   await work();
   toast(`${ok} of ${files.length} skin${files.length > 1 ? 's' : ''} ready${pubNow ? ' and live' : ' as drafts'}`);const keep = SKQ; drawSkins(); SKQ = []; setTimeout(() => { if ($('#skq')) $('#skq').innerHTML = keep.map(x => `<div><span>${esc(x.f)}</span><span>${esc(x.st)}</span></div>`).join(''); }, 0);
