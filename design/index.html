@@ -472,7 +472,7 @@ const skinImg = id => (skinUse(id), SKC[id] || (SKC[id] = (async () => { const u
   const first = await loadOne(u);
   if (first && (first.width || first.height)) return first;
   if (IX === 'avif') return await loadOne(`/skins/${id}.webp`);
-  return first; })));
+  return first; }))());
 // ---------- your own artwork: kept on this device only (IndexedDB), never uploaded unless the customer sends it ----------
 const ART = (() => { let p; const db = () => p ||= new Promise((ok, no) => { const r = indexedDB.open('sl-art', 1); r.onupgradeneeded = () => r.result.createObjectStore('art', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const tx = async (m, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('art', m), r = f(t.objectStore('art')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
