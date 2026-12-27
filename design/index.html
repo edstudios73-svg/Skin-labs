@@ -1205,6 +1205,19 @@ function closeSkFull(fromPop) {
   skOverlay = null; document.body.style.overflow = '';
   if (!fromPop && skOverlayBack) { skOverlayBack = false; try { history.back(); } catch (e) {} } else skOverlayBack = false;
 }
+function fixThumbs(root) {
+  try {
+    Array.prototype.slice.call(root.querySelectorAll('.sk span[style*="background-image"]')).forEach(function(s) {
+      if (s.dataset.fixT) return;
+      s.dataset.fixT = '1';
+      var m = /url\((['"]?)(.*?)\1\)/.exec(s.style.backgroundImage);
+      if (!m || !/\.avif/.test(m[2])) return;
+      var probe = new Image();
+      probe.onerror = function() { s.style.backgroundImage = 'url(' + m[2].replace(/\.avif$/, '.webp') + ')'; };
+      probe.src = m[2];
+    });
+  } catch (e) {}
+}
 function paintSkFull() {
   if (!skOverlay) return;
   const tg = surf === 'kb' && part === 'pad' ? 'pad' : surf;
@@ -1214,6 +1227,7 @@ function paintSkFull() {
   grid.innerHTML = '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">∅</span><span class="lbl">No skin</span></button>'
     + photos.map(([id, nm]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + nm + '</span></button>').join('')
     + solids.map(([id, nm, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + nm + '</span></button>').join('');
+  fixThumbs(grid);
 }
 function openSkFull() {
   if (skOverlay) return;
@@ -1257,6 +1271,7 @@ function pane() {
       photos.map(([id, n]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + n + '</span></button>').join('') +
       solids.map(([id, n, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + n + '</span></button>').join('') + '</div>' +
       '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '″. Your price shows in the cart.') + '</p>';
+    fixThumbs(p);
     const catSel = $('#skcat'); if (catSel) catSel.onchange = e => { CATPICK = e.target.value; pane(); };
     const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => openSkFull();
     const skx = $('#skx'); if (skx) skx.onclick = e => { e.stopPropagation(); skFull = false; pane(); };
