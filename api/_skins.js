@@ -134,7 +134,7 @@ export default async function handler(req, res) {
   if (b.a === 'reindex') { const c = await rebuild(); CACHE = null; return json(res, 200, { ok: true, n: c.skins.length }); }
 
 if (b.a === 'add-tag') {   // owner: create a new skin category, live everywhere at once
-    if (who !== 'owner') return json(res, 403, { error: 'Only the owner adds categories' });
+    if (!isAdmin(req)) return json(res, 403, { error: 'Only the owner adds categories' });
     const tag = slug(b.tag || ''), name = str(b.name, 40) || prettyTag(b.tag);
     if (!tag || tag.length < 2) return json(res, 400, { error: 'Give the category a name' });
     const all = await tagsAll();
