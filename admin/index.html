@@ -133,7 +133,9 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .tbl td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td small{display:block;color:var(--mute);font-size:11.5px}.tbl td.ok{color:var(--g)}.tbl td.lo{color:var(--o)}
 .fb p{font-size:14px;line-height:1.55;color:#d4d4d8;margin-top:10px}.fb p:first-child{margin-top:0}.fb b{color:#fff}
 .home-featured{margin:18px 0;padding:16px;border:1px solid var(--line);background:#111;border-radius:10px}.home-feature-list{display:grid;gap:7px}.home-feature-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;background:#191918;border:1px solid #34312a;border-radius:7px}.home-feature-row img{width:42px;height:32px;object-fit:cover;border-radius:4px}.home-feature-row b{flex:1;font-size:13px}.home-feature-row .ib{min-width:36px;padding:7px}.home-feature-row .ib:disabled{opacity:.35}
-.msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}</style></head><body>
+.msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}
+.pvrow{display:flex;align-items:center;gap:10px;margin:6px 0 18px;flex-wrap:wrap}.pv{font-weight:800}.pv.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+</style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), app = $('#app');
@@ -148,7 +150,7 @@ const ST = { new: 'New', confirmed: 'Confirmed', artwork: 'Artwork', printing: '
   clarify: 'Needs clarification', hold: 'On hold', 'failed-delivery': 'Delivery failed', cancelled: 'Cancelled', 'refund-review': 'Refund in progress', refunded: 'Refunded',
   paid: 'Paid (Moolre)', 'payment-mismatch': 'Payment mismatch', 'customer-note': 'Customer note updated', 'refund-failed': 'Refund failed' };
 const STAGE = { todo: ['new'], prod: ['confirmed', 'artwork', 'printing', 'qc'], ship: ['ready', 'on-the-way'], done: ['delivered'], issues: ['clarify', 'hold', 'failed-delivery', 'refund-review'], closed: ['cancelled', 'refunded'] };
-let ROLE = 'owner', view = 'orders', orders = [], filter = 'todo', payFilter = '', q = '', PAYON = false, seen = new Set(JSON.parse(ls('sl-admin-seen') || '[]')), timer = 0, tickets = null, reviews = null;
+let ROLE = 'owner', view = 'orders', orders = [], filter = 'todo', payFilter = '', q = '', PAYON = false, PV = 'moolre', seen = new Set(JSON.parse(ls('sl-admin-seen') || '[]')), timer = 0, tickets = null, reviews = null;
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const cedi = n => '₵' + (Math.round((n || 0) * 100) / 100).toLocaleString('en-GB');
@@ -337,8 +339,18 @@ const PST = { success: 'Paid', abandoned: 'Not completed', failed: 'Failed', rev
 const items = o => !o ? [] : [...(o.design ? [`${o.design.packName || 'Custom pack'} · ${o.design.size || ''} · ${o.design.n} stickers${o.design.skinSize ? ` + ${({ S: 'Small', M: 'Medium', L: 'Large', C: 'Custom' })[o.design.skinSize]} skin` : ''}`] : []),
   ...(o.packs || []).map(p => `${p.q}× ${p.label} · ${cedi(p.q * p.price)}`), ...((o.singles || []).length ? [`${o.singles.reduce((a, x) => a + x.q, 0)} single stickers (${o.singles.map(x => x.code + (x.q > 1 ? '×' + x.q : '')).join(', ')})`] : []), ...(o.free ? [`FREE ${o.free.name} (${o.free.code})`] : [])];
 const how = t => t.channel === 'mobile_money' ? `${t.bank ? t.bank.toUpperCase() + ' ' : ''}MoMo${t.mobile ? ' · ' + t.mobile : ''}` : t.channel === 'card' ? `${(t.card || 'Card').trim()}${t.last4 ? ' ••' + t.last4 : ''}${t.bank ? ' · ' + t.bank : ''}` : t.channel || '';
+function wirePv() {
+  const m = $('#pv-m'), p = $('#pv-p'), s = $('#pvs');
+  if (!m || !p) return;
+  s.textContent = PV === 'paystack' ? 'Paystack is live — cards, MTN, Telecel, AT.' : 'Moolre is live — MTN, Telecel, AT mobile money.';
+  m.disabled = PV === 'moolre'; p.disabled = PV === 'paystack';
+  m.onclick = async () => { try { post('set-provider', { provider: 'moolre' }); PV = 'moolre'; wirePv(); toast('Payments now via Moolre'); } catch (e) { toast(e.message); } };
+  p.onclick = async () => { try { post('set-provider', { provider: 'paystack' }); PV = 'paystack'; wirePv(); toast('Payments now via Paystack'); } catch (e) { toast(e.message); } };
+}
+
 async function payments(refresh) {
   view = 'payments';
+  try { PV = (await api('/api/admin/?a=provider')).provider; } catch (e) { PV = 'moolre'; }
   if (!pays || refresh) { app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre</span><h1>Payments<em>.</em></h1><p class="lbl" style="margin-top:20px" id="pl">Loading payments from Moolre…</p></div>`; wireTop();
     try { const j = await api('/api/admin/?a=payments' + (payAll ? '&all=1' : '')); if (!j.enabled) { $('#pl').textContent = 'Online payments are off: the Moolre key is not set.'; return; } pays = j.payments; }
     catch (e) { $('#pl').textContent = e.message; return; } }
@@ -347,8 +359,10 @@ async function payments(refresh) {
   const byId = Object.fromEntries(orders.map(o => [o.id, o])), cnt = { success: ok.length, other: pays.length - ok.length, all: pays.length };
   const show = pays.filter(t => payF === 'all' || (payF === 'success' ? t.status === 'success' : t.status !== 'success'));
   app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre · ${payAll ? 'all projects' : 'Skin Lab only'}</span><h1>Payments<em>.</em></h1>
+    <div class="pvrow"><span class="lbl">Payment provider:</span><button class="ib pv ${PV === 'moolre' ? 'on' : ''}" id="pv-m" ${PV === 'moolre' ? 'disabled' : ''}>Moolre</button><button class="ib pv ${PV === 'paystack' ? 'on' : ''}" id="pv-p" ${PV === 'paystack' ? 'disabled' : ''}>Paystack</button><span class="lbl" id="pvs"></span></div>
     <div class="kpis"><div class="kpi g"><span class="lbl">Today</span><b>${cedi(sum(td))}</b></div><div class="kpi"><span class="lbl">7 days</span><b>${cedi(sum(wk))}</b></div><div class="kpi"><span class="lbl">This month</span><b>${cedi(sum(mo))}</b></div><div class="kpi"><span class="lbl">All paid</span><b>${cedi(sum(ok))}</b><small>${ok.length} payments · fees ${cedi(fee(ok))} · you keep ${cedi(sum(ok) - fee(ok))}</small></div></div>
     <div class="tabs" id="ptabs">${[['success', 'Paid', cnt.success], ['other', 'Not completed', cnt.other], ['all', 'All', cnt.all]].map(([k, n, c]) => `<button class="${k === payF ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('')}</div>
+    wirePv();
     <div class="pbar"><button class="ib" id="prf">↻ Refresh</button><button class="ib" id="pcsv">Download (CSV)</button><label class="lbl"><input type="checkbox" id="pall" ${payAll ? 'checked' : ''}> Show my other projects</label></div>
     <div class="list">${show.length ? show.map(t => { const o = byId[t.order], marked = o && o.paid && o.paid.ref === t.ref, it = items(o);
       return `<div class="pay"><div class="ph"><b>${cedi(t.amount)}</b><span class="pill ${t.status}">${PST[t.status] || t.status}</span></div>
@@ -620,8 +634,6 @@ function skCard(s) {
     <div class="skm"><span class="pill ${s.published ? 'paid' : 'new'}">${s.published ? '● Live in the shop' : 'Draft'}</span><span class="qual ${s.quality}" title="${s.w} × ${s.h} px · about ${s.dpi} dpi on a 17″ lid">${q} · ${s.dpi} dpi</span></div>
     <label class="lbl">Name<input class="skn" value="${esc(s.name)}" maxlength="40"></label>
     <label class="lbl">Category<select class="skt">${Object.entries(SKS.tags).map(([k, n]) => `<option value="${k}" ${k === s.tag ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <div class="newcat" hidden><input class="nc-name" placeholder="Category name, e.g. Lagos nights" maxlength="40"><button class="ib nc-go" type="button">＋ Create category</button></div>
-    <button class="ib nc-add" type="button" style="font-weight:800;border:2px solid var(--fg)">＋ New category</button>
     <div><span class="lbl">How it fits the lid${s.published ? ' · unpublish to change' : ''}</span><div class="fits">${Object.entries(SKS.fits).map(([k, n]) => `<button data-fit="${k}" class="${(s.fit === k) ? 'on' : ''}" ${s.published ? 'disabled' : ''} title="${k === 'auto' ? 'Chosen: ' + (SKS.fits[s.mode] || s.mode) : ''}">${n}${k === 'auto' && s.fit === 'auto' ? ` · ${esc((SKS.fits[s.mode] || s.mode).toLowerCase())}` : ''}</button>`).join('')}</div></div>
     <div class="skm"><span>Price by laptop size (S · M · L)</span><b style="color:var(--fg)">${skPrice()}</b></div>
      <div class="skb">${s.published ? `<button class="ib" data-sk="unpublish">Hide</button><a class="ib" href="/#skin-${s.id}" target="_blank" rel="noopener">See in shop ↗</a><button class="ib" data-home-feature="${s.id}">${featureIndex>=0?`Home pick #${featureIndex+1} · Remove`:'Feature on home'}</button>` : `<button class="ib" data-sk="publish" style="background:var(--fg);color:#000;grid-column:span 2">Publish</button>`}<a class="ib" href="/design/?skin=${s.id}" target="_blank" rel="noopener">Try in 3D ↗</a><button class="ib" data-sk="delete" style="color:var(--r);flex:0">✕</button></div></div>`;
@@ -646,17 +658,6 @@ function drawSkins() {
   box.querySelectorAll('.skc').forEach(c => { const s = SKS.skins.find(x => x.id === c.dataset.id); if (!s) return;
     c.querySelector('.skn').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, name: e.target.value })).skin); toast('Renamed'); } catch (x) { toast(x.message); e.target.value = s.name; } };
     c.querySelector('.skt').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, tag: e.target.value })).skin); toast('Category saved'); } catch (x) { toast(x.message); } };
-    c.querySelector('.nc-add').onclick = () => { const d = c.querySelector('.newcat'); d.hidden = !d.hidden; if (!d.hidden) d.querySelector('.nc-name').focus(); };
-    c.querySelector('.nc-go').onclick = async () => {
-      const d = c.querySelector('.newcat'), name = d.querySelector('.nc-name').value.trim();
-      if (!name) return toast('Type the category name first');
-      const btn = d.querySelector('.nc-go'); btn.disabled = true;
-      try {
-        const r = await skPost({ a: 'add-tag', tag: name, name });
-        SKS.tags = r.tags; toast('Category "' + name + '" created — live in the shop and studio now');
-        d.hidden = true; drawSkins();
-      } catch (x) { toast(x.message); btn.disabled = false; }
-    };
     c.querySelectorAll('[data-fit]').forEach(b => b.onclick = async () => { if (b.dataset.fit === s.fit) return; c.style.opacity = .5; try { Object.assign(s, (await skPost({ a: 'update', id: s.id, fit: b.dataset.fit })).skin); } catch (x) { toast(x.message); } drawSkins(); });
      c.querySelectorAll('[data-home-feature]').forEach(b=>b.onclick=async()=>{const ids=[...activeHomeSkinIds()],at=ids.indexOf(s.id);if(at>=0)ids.splice(at,1);else if(ids.length<9)ids.push(s.id);else return toast('Home wheel has 9 slots. Remove one first.');b.disabled=true;try{await saveHomeSkinIds(ids);toast(at>=0?'Removed from home picks':'Added to home picks');}catch(e){toast(e.message);b.disabled=false;}});
      c.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => { const a = b.dataset.sk;
