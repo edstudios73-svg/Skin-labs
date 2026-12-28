@@ -132,7 +132,19 @@ export default async function handler(req, res) {
   const b = req.body || {}, c = b.a === 'add' ? null : await load(), find = () => c.skins.find(s => s.id === b.id);
   const reply = async s => json(res, 200, { skin: s, prices: prices(), tags: await tagsAll(), fits: FITS });
   if (b.a === 'reindex') { const c = await rebuild(); CACHE = null; return json(res, 200, { ok: true, n: c.skins.length }); }
-  if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
+
+if (b.a === 'add-tag') {   // owner: create a new skin category, live everywhere at once
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owner adds categories' });
+    const tag = slug(b.tag || ''), name = str(b.name, 40) || prettyTag(b.tag);
+    if (!tag || tag.length < 2) return json(res, 400, { error: 'Give the category a name' });
+    const all = await tagsAll();
+    if (all[tag]) return json(res, 200, { tags: all, ok: true, existed: true });
+    const d = await loadDoc('settings/skin-tags').catch(() => null) || { tags: {} };
+    d.tags[tag] = name; await saveDoc('settings/skin-tags', d);
+    CTAGS = { ...TAGS, ...d.tags }; CTAGS_AT = Date.now();
+    return json(res, 200, { tags: CTAGS, ok: true, tag, name });
+  }
+  if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:await tagsAll(),fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
   if (b.a === 'home-featured') {
     const live=c.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),valid=Array.isArray(saved?.ids)?saved.ids.filter(id=>live.some(s=>s.id===id)).slice(0,9):[];
     if(req.method==='POST'){
@@ -231,17 +243,6 @@ export default async function handler(req, res) {
     await saveOne(s); return reply(s);
   }
   if (b.a === 'publish' || b.a === 'unpublish') { s.published = b.a === 'publish'; if (s.published) s.publishedAt = Date.now(); await saveOne(s); return reply(s); }
-  if (b.a === 'add-tag') {   // owner: create a new skin category, live everywhere at once
-    if (who !== 'owner') return json(res, 403, { error: 'Only the owner adds categories' });
-    const tag = slug(b.tag || ''), name = str(b.name, 40) || prettyTag(b.tag);
-    if (!tag || tag.length < 2) return json(res, 400, { error: 'Give the category a name' });
-    const all = await tagsAll();
-    if (all[tag]) return json(res, 200, { tags: all, ok: true, existed: true });
-    const d = await loadDoc('settings/skin-tags').catch(() => null) || { tags: {} };
-    d.tags[tag] = name; await saveDoc('settings/skin-tags', d);
-    CTAGS = { ...TAGS, ...d.tags }; CTAGS_AT = Date.now();
-    return json(res, 200, { tags: CTAGS, ok: true, tag, name });
-  }
   if (b.a === 'delete') {
     await dropOne(s);
     await delPrivate(`skin-src/${s.id}.jpg`).catch(() => {});
