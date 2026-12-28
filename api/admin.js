@@ -87,6 +87,19 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   const b = req.body || {};
+
+  if (b.a === 'storage-clean') {   // owner: delete orphaned skin files
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owner can clean storage' });
+    const ids = Array.isArray(b.ids) ? b.ids.map(x => String(x).slice(0, 60)) : [];
+    let removed = 0;
+    for (const id of ids) {
+      const { blobs } = await list({ prefix: 'skins/' + id });
+      const { blobs: pb } = await list({ prefix: 'print/skins/' + id });
+      const urls = [...blobs, ...pb].map(x => x.url);
+      if (urls.length) { await del(urls).catch(() => {}); removed += urls.length; }
+    }
+    return json(res, 200, { ok: true, removed });
+  }
   if (b.a === 'pricing') { if (who !== 'owner') return json(res, 403, { error: 'Only the owner changes costs' }); return json(res, 200, { settings: await saveSettings(b.settings || {}, by) }); }
   if (b.a === 'push-test') return json(res, 200, { result: await pushAll({ title: 'Skin Lab · test', body: 'Notifications are on. New orders will show up like this.', url: '/admin/', tag: 'test' }) });
   if (b.a === 'sync') {   // re-check one payment with Moolre (if the callback was missed)
