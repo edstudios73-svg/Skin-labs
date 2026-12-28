@@ -1,7 +1,7 @@
 ﻿// Shared helpers for the Skin Lab order backend (Vercel Functions + Vercel Blob).
 import { list, put, del } from './_blob.js';
 import { sendReceipt } from './_receipt.js';
-import { timingSafeEqual } from 'crypto';
+import { timingSafeEqual, createHmac } from 'crypto';
 
 // Order lifecycle. Payment is never a status staff can set: only a verified Moolre payment marks an order paid.
 export const FLOW = ['new', 'confirmed', 'artwork', 'printing', 'qc', 'ready', 'on-the-way', 'delivered'];
@@ -114,9 +114,10 @@ export async function saveCheckout(dir, ck) {
 // Moolre's firewall refuses some ordinary text (e.g. a name like "Ama - Legon (hall)") with 403/503, so only letters, digits and spaces go to Moolre
 const plain = t => String(t || '').normalize('NFKD').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 export async function startPayment(o, base) {
-  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !a.browser && !['failed', 'abandoned'].includes(a.status) && /^SkinLabs-/.test(a.ref)).pop();
+  const recent = (o.attempts || []).filter(a => a.url && a.amount === o.total && Date.now() - a.at < 10 * 60e3 && !['failed', 'abandoned'].includes(a.status) && /^SkinLabs-/.test(a.ref)).pop();
   if (recent) return { url: recent.url, ref: recent.ref, reused: true };
   const ref = newRef(o);
+  if (await activeProvider() === 'paystack') return startPaystack(o, base, ref);
   const linkBody = { type: 1, amount: o.total.toFixed(2), email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: ref, currency: 'GHS', reusable: '0', expiration_time: 60,
     redirect: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`, callback: `${base}/api/moolre/`, metadata: { shop: 'Skin Labs', order: o.id, items: plain(itemsLine(o)).slice(0, 200), name: plain(o.name).slice(0, 60) } };
   let j;
@@ -171,6 +172,14 @@ export async function pushAll(payload) {
 
 // ---------- Moolre (Mobile Money: MTN, Telecel, AT). Switched on by MOOLRE_USER / MOOLRE_PUBKEY / MOOLRE_KEY / MOOLRE_ACCOUNT in Vercel. ----------
 export const payOn = () => !!(process.env.MOOLRE_USER && process.env.MOOLRE_PUBKEY && process.env.MOOLRE_ACCOUNT);
+// active payment provider: 'moolre' (default) or 'paystack', switched from the admin Payments page
+const PS_ON = () => !!process.env.PAYSTACK_SECRET;
+export const activeProvider = async () => {
+  if (!PS_ON()) return 'moolre';
+  const d = await loadDoc('settings/payment-provider').catch(() => null);
+  return d && d.provider === 'paystack' ? 'paystack' : 'moolre';
+};
+export const setProvider = p => saveDoc('settings/payment-provider', { provider: p, at: Date.now() });
 export const ACCT = () => process.env.MOOLRE_ACCOUNT || '';
 // priv: the private key (balance, statements, transfers); otherwise the public key (payment links, status)
 export async function moolre(path, body, priv = false) {
@@ -181,6 +190,41 @@ export async function moolre(path, body, priv = false) {
   const txt = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(txt); } catch (e) {}
   if (!j || j.status === undefined) { console.error('moolre', r.status, txt.slice(0, 300)); const err = new Error(r.status === 403 ? 'Moolre is refusing this server right now' : `Moolre is not answering (${r.status})`); err.blocked = r.status === 403; throw err; } return j;
 }
+// Paystack's JSON API: the SECRET key is the Bearer token. Amounts are in pesewas (GHS * 100).
+export async function psApi(path, body, method = 'POST') {
+  const init = { method, signal: AbortSignal.timeout(25000),
+    headers: { 'Authorization': 'Bearer ' + (process.env.PAYSTACK_SECRET || ''), 'Content-Type': 'application/json' },
+    body: method === 'GET' ? undefined : JSON.stringify(body || {}) };
+  const r = await fetch('https://api.paystack.co' + path, init);
+  const txt = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(txt); } catch (e) {}
+  if (!j || j.status === undefined) { console.error('paystack', r.status, txt.slice(0, 300)); throw new Error(r.status === 401 ? 'Paystack rejected the secret key' : `Paystack is not answering (${r.status})`); }
+  return j;
+}
+
+// ---------- Paystack provider (activate from the admin Payments page once approved) ----------
+async function startPaystack(o, base, ref) {
+  const j = await psApi('/transaction/initialize', {
+    email: o.email || process.env.PAYSTACK_EMAIL || 'shop@baidencreatives.org',
+    amount: Math.round(o.total * 100), currency: 'GHS', reference: ref,
+    callback_url: `${base}/o/${o.id}/?reference=${encodeURIComponent(ref)}`,
+    metadata: { shop: 'Skin Labs', order: o.id, items: plain(itemsLine(o)).slice(0, 200), name: plain(o.name).slice(0, 60) }
+  });
+  if (!j.status || !j.data || !j.data.authorization_url) throw new Error(j.message || 'Paystack could not start the payment');
+  (o.attempts ||= []).push({ ref, at: Date.now(), amount: o.total, status: 'initiated', url: j.data.authorization_url }); o.attempts = o.attempts.slice(-12);
+  return { url: j.data.authorization_url, ref };
+}
+async function verifyTxPs(ref) {
+  const j = await psApi('/transaction/verify/' + encodeURIComponent(ref), null, 'GET'), d = j.data || {};
+  const st = d.status === 'success' ? 'success' : d.status === 'failed' ? 'failed' : 'pending';
+  return { status: st, amount: +d.amount || 0, currency: d.currency || 'GHS', channel: d.channel || '', id: d.id || null,
+    fees: Math.round((+d.fees) || 0) || 0, gateway_response: d.gateway_response || '', payer: (d.authorization && d.authorization.bank) || '' };
+}
+// Paystack webhook: x-paystack-signature = HMAC-SHA512(rawBody, SECRET_KEY)
+export async function paystackWebhookOk(rawBody, signature) {
+  const sig = createHmac('sha512', process.env.PAYSTACK_SECRET || '').update(rawBody).digest('hex');
+  return !!signature && sig === String(signature);
+}
+
 // Moolre's published payment-callback addresses (docs.moolre.com/api/payments/webhook#callback-source-ips)
 const MOOLRE_CB_IPS = new Set(['174.138.44.22', '174.138.40.67', '192.241.135.134', '2604:a880:400:d1:0:3:4cf0:c001', '2604:a880:400:d0::1a77:4001', '2604:a880:400:d0::4234:2001']);
 export const fromMoolre = ip => MOOLRE_CB_IPS.has(String(ip || '').replace(/^::ffff:/, '').toLowerCase());
@@ -207,6 +251,7 @@ export const itemsLine = o => [...(o.packs || []).map(p => String(p.label || p.k
 const newRef = o => `SkinLabs-${o.id}-${slug(itemsLine(o))}-${Date.now().toString(36)}`.replace(/-+/g, '-').slice(0, 120);
 // Moolre's answer for a payment, in one shape: status success | failed | pending | abandoned (not found)
 async function verifyTx(ref) {
+  if (await activeProvider() === 'paystack') return verifyTxPs(ref);
   const j = await moolre('/open/transact/status', { type: 1, idtype: 1, id: ref }), d = j.data || {};
   const st = d.txstatus === 1 ? 'success' : d.txstatus === 2 ? 'failed' : 'pending';   // 0 pending, 3 not paid yet: both keep waiting (the link expires after 60 minutes)
   return { status: st, amount: Math.round(+d.amount * 100) || 0, currency: 'GHS', channel: 'mobile_money', id: d.transactionid || null,
