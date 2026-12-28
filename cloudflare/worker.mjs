@@ -101,12 +101,12 @@ const routes = async (request, env, ctx) => {
         if (request.method === 'POST') {
           const raw = await request.text().catch(() => '');
           let b = {}; try { b = JSON.parse(raw); } catch (e) {}
-          if (b.a === 'list' || b.a === 'publish' || b.a === 'unpublish' || b.a === 'rename' || b.a === 'delete' || b.a === 'add-client' || (b.a === 'update' && b.fit === undefined)) {
+          if (['list', 'publish', 'unpublish', 'rename', 'delete', 'add-client', 'add-tag', 'reindex', 'home-featured'].includes(b.a) || (b.a === 'update' && b.fit === undefined)) {
             // no image work needed: run it here, save the helper quota for actual uploads
             const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
             return skins({ kind: 'skins' })(fresh, ctx);
           }
-          if (b.a === 'list' || b.a === 'publish' || b.a === 'unpublish' || b.a === 'rename' || b.a === 'delete' || b.a === 'add-client' || (b.a === 'update' && b.fit === undefined)) {
+          if (['list', 'publish', 'unpublish', 'rename', 'delete', 'add-client', 'add-tag', 'reindex', 'home-featured'].includes(b.a) || (b.a === 'update' && b.fit === undefined)) {
             const freshLocal = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
             return skins({ kind: 'skins' })(freshLocal, ctx);
           }
