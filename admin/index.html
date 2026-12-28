@@ -554,11 +554,11 @@ async function makeSheet(p) {   // exact-size sticker layout, smallest paper fir
   let cx = tx; g.font = `700 ${hd * .07}px Geist, Arial, sans-serif`;
   for (const t of [`${page.items.length} STICKERS`, page.size, `SHEET ${pageIndex+1}/${pages.length}`]) { const w = g.measureText(t).width + hd * .14; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, hd * .63, w, hd * .13, hd * .065); g.stroke(); g.fillStyle = '#fff'; g.fillText(t, cx + hd * .07, hd * .698); cx += w + hd * .05; }
    const placed=page.items,usedW=Math.max(...placed.map(o=>o.x+o.bw))-Math.min(...placed.map(o=>o.x)),usedH=Math.max(...placed.map(o=>o.y+o.bh))-Math.min(...placed.map(o=>o.y)),dx=((Wm-usedW)/2-Math.min(...placed.map(o=>o.x)))*k,dy=((Hm-usedH)/2-Math.min(...placed.map(o=>o.y)))*k;
-  for(const o of placed){if(!o||!o.im)continue;g.save();g.translate((o.x+o.bw/2)*k+dx,(o.y+o.bh/2)*k+dy);g.rotate(o.angle*Math.PI/180);g.drawImage(o.im,-o.w/2*k,-o.h/2*k,o.w*k,o.h*k);g.restore();}
+  for(const o of placed){if(!o.s||!o.s.im)continue;g.save();g.translate((o.x+o.bw/2)*k+dx,(o.y+o.bh/2)*k+dy);g.rotate(o.angle*Math.PI/180);g.drawImage(o.s.im,-o.w/2*k,-o.h/2*k,o.w*k,o.h*k);g.restore();}
    const socialX = W * .30, socialY = H - W * .024, icon = W * .022; g.fillStyle = '#111'; g.font = `800 ${W * .016}px Geist, Arial, sans-serif`; g.textAlign = 'left';g.fillText('SKIN LAB',m,socialY-W*.004);
    g.strokeStyle = '#111'; g.lineWidth = Math.max(1, W * .0017); g.beginPath(); g.roundRect(socialX, socialY - icon, icon, icon, W * .003); g.stroke(); g.beginPath(); g.arc(socialX + icon*.5, socialY - icon*.5, icon*.22, 0, Math.PI * 2); g.stroke(); g.beginPath();g.arc(socialX+icon*.78,socialY-icon*.78,icon*.05,0,Math.PI*2);g.fill();
    const txX = socialX + W * .04; g.fillStyle = '#111'; g.beginPath(); g.moveTo(txX + W * .008, socialY - W * .018); g.lineTo(txX + W * .008, socialY - W * .005); g.quadraticCurveTo(txX + W * .008, socialY + W * .002, txX + W * .002, socialY); g.quadraticCurveTo(txX - W * .003, socialY - W * .003, txX, socialY - W * .010); g.quadraticCurveTo(txX + W * .002, socialY - W * .016, txX + W * .008, socialY - W * .012); g.fill();g.font=`700 ${W*.014}px Geist,Arial,sans-serif`;g.fillText('@skin_labs26',txX+W*.02,socialY-W*.004);
-   return { img:c.toDataURL('image/jpeg',.9),w:W,h:H,size:page.size,layout:page.items.map(o=>({c:o.code,x:+(o.x+dx/k).toFixed(2),y:+(o.y+dy/k).toFixed(2),w:o.w,h:o.h,angle:o.angle,sheet:pageIndex})) };
+   return { img:c.toDataURL('image/jpeg',.9),w:W,h:H,size:page.size,layout:page.items.map(o=>({c:o.s.code,x:+(o.x+dx/k).toFixed(2),y:+(o.y+dy/k).toFixed(2),w:o.w,h:o.h,angle:o.angle,sheet:pageIndex})) };
   };
   const rendered=[];for(let i=0;i<pages.length;i++)rendered.push(await render(pages[i],i));return {img:rendered[0].img,images:rendered.map(x=>x.img),sheetSizes:rendered.map(x=>x.size),layouts:rendered.map(x=>x.layout),w:rendered[0].w,h:rendered[0].h,size:rendered[0].size,pages:rendered.map(x=>x.size)};
 }
@@ -620,6 +620,8 @@ function skCard(s) {
     <div class="skm"><span class="pill ${s.published ? 'paid' : 'new'}">${s.published ? '● Live in the shop' : 'Draft'}</span><span class="qual ${s.quality}" title="${s.w} × ${s.h} px · about ${s.dpi} dpi on a 17″ lid">${q} · ${s.dpi} dpi</span></div>
     <label class="lbl">Name<input class="skn" value="${esc(s.name)}" maxlength="40"></label>
     <label class="lbl">Category<select class="skt">${Object.entries(SKS.tags).map(([k, n]) => `<option value="${k}" ${k === s.tag ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="newcat" hidden><input class="nc-name" placeholder="Category name, e.g. Lagos nights" maxlength="40"><button class="ib nc-go" type="button">＋ Create category</button></div>
+    <button class="ib nc-add" type="button" style="font-weight:800;border:2px solid var(--fg)">＋ New category</button>
     <div><span class="lbl">How it fits the lid${s.published ? ' · unpublish to change' : ''}</span><div class="fits">${Object.entries(SKS.fits).map(([k, n]) => `<button data-fit="${k}" class="${(s.fit === k) ? 'on' : ''}" ${s.published ? 'disabled' : ''} title="${k === 'auto' ? 'Chosen: ' + (SKS.fits[s.mode] || s.mode) : ''}">${n}${k === 'auto' && s.fit === 'auto' ? ` · ${esc((SKS.fits[s.mode] || s.mode).toLowerCase())}` : ''}</button>`).join('')}</div></div>
     <div class="skm"><span>Price by laptop size (S · M · L)</span><b style="color:var(--fg)">${skPrice()}</b></div>
      <div class="skb">${s.published ? `<button class="ib" data-sk="unpublish">Hide</button><a class="ib" href="/#skin-${s.id}" target="_blank" rel="noopener">See in shop ↗</a><button class="ib" data-home-feature="${s.id}">${featureIndex>=0?`Home pick #${featureIndex+1} · Remove`:'Feature on home'}</button>` : `<button class="ib" data-sk="publish" style="background:var(--fg);color:#000;grid-column:span 2">Publish</button>`}<a class="ib" href="/design/?skin=${s.id}" target="_blank" rel="noopener">Try in 3D ↗</a><button class="ib" data-sk="delete" style="color:var(--r);flex:0">✕</button></div></div>`;
@@ -644,6 +646,17 @@ function drawSkins() {
   box.querySelectorAll('.skc').forEach(c => { const s = SKS.skins.find(x => x.id === c.dataset.id); if (!s) return;
     c.querySelector('.skn').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, name: e.target.value })).skin); toast('Renamed'); } catch (x) { toast(x.message); e.target.value = s.name; } };
     c.querySelector('.skt').onchange = async e => { try { Object.assign(s, (await skPost({ a: 'update', id: s.id, tag: e.target.value })).skin); toast('Category saved'); } catch (x) { toast(x.message); } };
+    c.querySelector('.nc-add').onclick = () => { const d = c.querySelector('.newcat'); d.hidden = !d.hidden; if (!d.hidden) d.querySelector('.nc-name').focus(); };
+    c.querySelector('.nc-go').onclick = async () => {
+      const d = c.querySelector('.newcat'), name = d.querySelector('.nc-name').value.trim();
+      if (!name) return toast('Type the category name first');
+      const btn = d.querySelector('.nc-go'); btn.disabled = true;
+      try {
+        const r = await skPost({ a: 'add-tag', tag: name, name });
+        SKS.tags = r.tags; toast('Category "' + name + '" created — live in the shop and studio now');
+        d.hidden = true; drawSkins();
+      } catch (x) { toast(x.message); btn.disabled = false; }
+    };
     c.querySelectorAll('[data-fit]').forEach(b => b.onclick = async () => { if (b.dataset.fit === s.fit) return; c.style.opacity = .5; try { Object.assign(s, (await skPost({ a: 'update', id: s.id, fit: b.dataset.fit })).skin); } catch (x) { toast(x.message); } drawSkins(); });
      c.querySelectorAll('[data-home-feature]').forEach(b=>b.onclick=async()=>{const ids=[...activeHomeSkinIds()],at=ids.indexOf(s.id);if(at>=0)ids.splice(at,1);else if(ids.length<9)ids.push(s.id);else return toast('Home wheel has 9 slots. Remove one first.');b.disabled=true;try{await saveHomeSkinIds(ids);toast(at>=0?'Removed from home picks':'Added to home picks');}catch(e){toast(e.message);b.disabled=false;}});
      c.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => { const a = b.dataset.sk;
