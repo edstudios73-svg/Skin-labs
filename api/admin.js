@@ -65,21 +65,22 @@ export default async function handler(req, res) {
     if (q.a === 'storage-audit') {   // owner: find orphaned skin files in storage
       if (who !== 'owner') return json(res, 403, { error: 'Only the owner can audit storage' });
       try {
-      const live = new Set((await loadDocs('skins-db/')).map(s => s.id));
-      const { blobs: skinFiles } = await list({ prefix: 'skins/' });
-      const { blobs: printFiles } = await list({ prefix: 'print/skins/' });
-      const all = [...skinFiles, ...printFiles];
-      const orphans = [];
-      const seen = new Set();
-      for (const f of all) {
-        const m = /^(?:print\/)?skins\/(sk-[a-z0-9-]+?)(?:-s)?\.(?:webp|avif|jpg)$/.exec(f.pathname);
-        if (!m) continue;
-        const id = m[1];
-        if (live.has(id) || seen.has(id)) continue;
-        seen.add(id);
-        orphans.push({ id, files: all.filter(x => x.pathname.includes(id)).map(x => x.pathname) });
-      }
-      return json(res, 200, { live: [...live], orphans, skinCount: skinFiles.length, printCount: printFiles.length });
+        const ix = await loadDoc('settings/skins-index').catch(() => null);
+        const live = new Set((ix && Array.isArray(ix.skins) ? ix.skins : []).map(s => s.id));
+        const { blobs: skinFiles } = await list({ prefix: 'skins/' });
+        const { blobs: printFiles } = await list({ prefix: 'print/skins/' });
+        const all = [...skinFiles, ...printFiles];
+        const orphans = [];
+        const seen = new Set();
+        for (const f of all) {
+          const m = /^(?:print\/)?skins\/(sk-[a-z0-9-]+?)(?:-s)?\.(?:webp|avif|jpg)$/.exec(f.pathname);
+          if (!m) continue;
+          const id = m[1];
+          if (live.has(id) || seen.has(id)) continue;
+          seen.add(id);
+          orphans.push({ id, files: all.filter(x => x.pathname.includes(id)).map(x => x.pathname) });
+        }
+        return json(res, 200, { live: [...live], orphans, skinCount: skinFiles.length, printCount: printFiles.length });
       } catch (e) { return json(res, 500, { error: 'audit failed: ' + (e && e.message || String(e)) }); }
     }
     return json(res, 400, { error: 'Unknown request' });
