@@ -252,7 +252,7 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
   }
 
   // ---- laptop skins + keyboard from verified templates only ----
-  const T = plan.template, skinPaths = [], skinPages = [], kbPages = [], kbPaths = [];
+  const T = plan.template;
   for (const it of job.items.filter(i => i.surface)) {
     const designData = customDesigns[it.designIndex || 0];
     const sp = plan.surfaces[it.surface]; if (!sp || !sp.ready) { check(`${SN[it.surface]} template`, false, `${SN[it.surface]}: needs manual verification (${sp ? sp.why : 'no template'}). No file was generated.`, true); continue; }
@@ -267,30 +267,12 @@ export async function produce({ order: o, job, plan, base, settings = {}, assets
       check(`${SN[it.surface]} artwork resolution`, dpi >= s.skinDpiMin, `${Math.round(dpi)} dpi at print size (minimum ${s.skinDpiMin})`, true); }
     // cut lines: outline shrunk by the cut offset, cutouts grown by it; positions shifted by the bleed
     const shift = p => p.map(([a, b]) => [a + B, b + B]), outline = shift(shapePts({ type: 'rect', x: 0, y: 0, w: x.w, h: x.h, r: x.r }, -(x.offset || 0))), holes = (x.cutouts || []).map(c => shift(shapePts(c, x.offset || 0)));
-    if (it.kind === 'keyboard' && x.keyboard) {
-      const keys = x.keyboard.keys.map(k => ({ k, p: shift(shapePts(k, -(x.offset || 0))) }));
-      const kjpg = await sharp(r.png).flatten({ background: '#ffffff' }).jpeg({ quality: 95, chromaSubsampling: '4:4:4', mozjpeg: true }).withMetadata({ density: s.dpi }).toBuffer();
-      add('09-KEYBOARD-ARTWORK/keyboard-deck.jpg', kjpg, 'image/jpeg', { note: `${x.w} x ${x.h} mm + ${B} mm bleed` });
-      for (const [i, { k }] of keys.entries()) { const bb = k.pts ? (() => { const xs = k.pts.map(p => p[0]), ys = k.pts.map(p => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })() : k;
-        const ex = { left: px(bb.x + B, s.dpi), top: px(bb.y + B, s.dpi), width: px(bb.w, s.dpi), height: px(bb.h, s.dpi) };
-        add(`09-KEYBOARD-ARTWORK/keys/${String(i + 1).padStart(3, '0')}-${safe(KEYN[k.label] || k.label)}.png`, await sharp(r.png).extract(ex).png().withMetadata({ density: s.dpi }).toBuffer(), 'image/png'); }
-      const paths = [outline, ...holes, ...keys.map(k => k.p)]; kbPaths.push(...paths);
-      kbPages.push({ W: x.w + 2 * B, H: x.h + 2 * B, jpg: kjpg, paths, marks: [], keys: keys.length });
-      check('Keyboard: individual key cut paths', keys.length > 0 && keys.every(k => closedOk(k.p)), `${keys.length} keys, each its own closed path (${x.keyboard.layout})`);
-    } else {
-      const sjpg = await sharp(r.png).flatten({ background: '#ffffff' }).jpeg({ quality: 95, chromaSubsampling: '4:4:4', mozjpeg: true }).withMetadata({ density: s.dpi }).toBuffer();
-      add(`06-LAPTOP-SKIN-ARTWORK/${it.surface}-${safe(name)}.jpg`, sjpg, 'image/jpeg', { note: `${x.w} x ${x.h} mm + ${B} mm bleed · print at 100%` });
-      if (name === 'customer-artwork' && (await sharp(src.buf).metadata()).hasAlpha) add(`12-TRANSPARENT-ARTWORK/${it.surface}-customer-artwork.png`, await sharp(src.buf).png().toBuffer(), 'image/png');
-      const paths = [outline, ...holes]; skinPaths.push(...paths); skinPages.push({ W: x.w + 2 * B, H: x.h + 2 * B, jpg: sjpg, paths, marks: [], surface: it.surface });
-    }
+    // the owner cuts laptop + keyboard skins himself: no skin files are generated here.
+    // (checks below still report template + resolution so quality issues surface)
+    void outline; void holes;
     check(`${SN[it.surface]} cut paths closed`, [outline, ...holes].every(closedOk), `outline + ${holes.length} cutouts, offset ${x.offset || 0} mm`);
     check(`${SN[it.surface]} bleed`, B >= 0, `${B} mm`);
   }
-  if (skinPages.length) { add('07-LAPTOP-SKIN-CUTLINES.pdf', await cutPDF(skinPages, s, { title: `${o.id} laptop skin cut lines` }), 'application/pdf');
-    for (const pg of skinPages) add(`08-LAPTOP-SKIN-CUTLINES${skinPages.length > 1 ? '-' + pg.surface : ''}.svg`, Buffer.from(cutSVG(pg.W, pg.H, pg.paths, [], s, `${o.id} ${SN[pg.surface]} cut lines`)), 'image/svg+xml'); }
-  if (kbPages.length) { add('10-KEYBOARD-KEY-CUTLINES.pdf', await cutPDF(kbPages, s, { title: `${o.id} keyboard key cut lines` }), 'application/pdf');
-    add('11-KEYBOARD-KEY-CUTLINES.svg', Buffer.from(cutSVG(kbPages[0].W, kbPages[0].H, kbPages[0].paths, [], s, `${o.id} keyboard key cut lines`)), 'image/svg+xml'); }
-
   // ---- general order sheet (PNG) + summary + instructions ----
   const W = 2480, H = 3508, lines = [], thumbs = [];
   lines.push([`<b>Skin Lab · ${escM(o.id)}</b>`, 92, true]);
