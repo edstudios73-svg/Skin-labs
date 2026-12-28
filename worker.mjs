@@ -18,9 +18,10 @@ import subscribe from '../api/subscribe.js';
 import templates from '../api/templates.js';
 import testimony from '../api/testimony.js';
 import capture from '../api/capture.js';
+import production from '../api/production.js';
 
 const ip = (context, headers) => headers['cf-connecting-ip'] || '';
-const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony };
+const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony, production };
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
@@ -77,7 +78,21 @@ async function helper(request, env) {   // forward to the Netlify functions, kee
 const routes = async (request, env, ctx) => {
     const url = new URL(request.url), p = url.pathname; let m;
     if ((m = /^\/print\/(packs|singles)\/(.+)$/.exec(p))) return Response.redirect(`${GH}/print/${m[1]}/${m[2]}`, 302);
-    if (/^\/api\/production\/?$/.test(p)) return helper(request, env);
+    if (/^\/api\/production\/?$/.test(p)) {
+      // generate needs sharp (Netlify helper); everything else runs here so Print Production
+      // keeps working when the helper is over quota
+      if (request.method === 'POST') {
+        const raw = await request.text().catch(() => '');
+        let b = {}; try { b = JSON.parse(raw); } catch (e) {}
+        if (b && b.a === 'generate') {
+          const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+          return helper(fresh, env);
+        }
+        const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+        return api.production(fresh, ctx);
+      }
+      return api.production(request, ctx);
+    }
     if ((m = /^\/api\/([a-z]+)\/?$/.exec(p))) {
       const name = m[1];
       if (name === 'skins' || (name === 'catalog' && url.searchParams.get('kind') === 'skins')) {
