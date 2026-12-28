@@ -62,23 +62,28 @@ export default async function handler(req, res) {
       } catch (e) { return json(res, 502, { error: e.message }); }
       return json(res, 200, { enabled: true, payments: out });
     }
+    if (q.a === 'storage-audit') {   // owner: find orphaned skin files in storage
+      if (who !== 'owner') return json(res, 403, { error: 'Only the owner can audit storage' });
+      const live = new Set((await loadDocs('skins-db/')).map(s => s.id));
+      const { blobs: skinFiles } = await list({ prefix: 'skins/' });
+      const { blobs: printFiles } = await list({ prefix: 'print/skins/' });
+      const all = [...skinFiles, ...printFiles];
+      const orphans = [];
+      const seen = new Set();
+      for (const f of all) {
+        const m = /\/(?:print\/)?skins\/(sk-[a-z0-9-]+?)(?:-s)?\.(?:webp|avif|jpg)$/.exec(f.pathname);
+        if (!m) continue;
+        const id = m[1];
+        if (live.has(id) || seen.has(id)) continue;
+        seen.add(id);
+        orphans.push({ id, files: all.filter(x => x.pathname.includes(id)).map(x => x.pathname) });
+      }
+      return json(res, 200, { live: [...live], orphans, skinCount: skinFiles.length, printCount: printFiles.length });
+    }
     return json(res, 400, { error: 'Unknown request' });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   const b = req.body || {};
-
-  if (b.a === 'storage-clean') {   // owner: delete orphaned skin files
-    if (who !== 'owner') return json(res, 403, { error: 'Only the owner can clean storage' });
-    const ids = Array.isArray(b.ids) ? b.ids.map(x => String(x).slice(0, 60)) : [];
-    let removed = 0;
-    for (const id of ids) {
-      const { blobs } = await list({ prefix: 'skins/' + id });
-      const { blobs: pb } = await list({ prefix: 'print/skins/' + id });
-      const urls = [...blobs, ...pb].map(x => x.url);
-      if (urls.length) { await del(urls).catch(() => {}); removed += urls.length; }
-    }
-    return json(res, 200, { ok: true, removed });
-  }
   if (b.a === 'pricing') { if (who !== 'owner') return json(res, 403, { error: 'Only the owner changes costs' }); return json(res, 200, { settings: await saveSettings(b.settings || {}, by) }); }
   if (b.a === 'push-test') return json(res, 200, { result: await pushAll({ title: 'Skin Lab · test', body: 'Notifications are on. New orders will show up like this.', url: '/admin/', tag: 'test' }) });
   if (b.a === 'sync') {   // re-check one payment with Moolre (if the callback was missed)
