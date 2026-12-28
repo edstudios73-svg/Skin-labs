@@ -11,6 +11,14 @@ import { json, isAdmin, limited, saveDoc, loadDoc, loadDocs, rid } from './_lib.
 import PR from './_prices.js';
 
 export const TAGS = { heroes: 'Marvel & heroes', anime: 'Anime', code: 'Coding', cars: 'Cars', girly: 'Girly', street: 'Street', art: 'Art & nature' };
+// custom categories the owner adds in the admin (settings/skin-tags): merged with TAGS everywhere
+let CTAGS = null, CTAGS_AT = 0;
+const tagsAll = async () => {
+  if (CTAGS && Date.now() - CTAGS_AT < 60e3) return CTAGS;
+  const d = await loadDoc('settings/skin-tags').catch(() => null);
+  CTAGS = { ...TAGS, ...(d && d.tags || {}) }; CTAGS_AT = Date.now(); return CTAGS;
+};
+const prettyTag = t => String(t || '').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 export const FITS = { auto: 'Auto', crop: 'Fill the lid', rotate: 'Turn sideways', tile: 'Repeat across', whole: 'Whole picture' };
 // one record per skin (skins-db/<id>/doc-<time>.json): many uploads at once never overwrite each other
 const PUB = () => `${process.env.SUPABASE_URL}/storage/v1/object/public/blob/`;
@@ -122,7 +130,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
   const b = req.body || {}, c = b.a === 'add' ? null : await load(), find = () => c.skins.find(s => s.id === b.id);
-  const reply = s => json(res, 200, { skin: s, prices: prices(), tags: TAGS, fits: FITS });
+  const reply = async s => json(res, 200, { skin: s, prices: prices(), tags: await tagsAll(), fits: FITS });
   if (b.a === 'reindex') { const c = await rebuild(); CACHE = null; return json(res, 200, { ok: true, n: c.skins.length }); }
   if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:TAGS,fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
   if (b.a === 'home-featured') {
@@ -140,7 +148,7 @@ export default async function handler(req, res) {
     let meta; try { meta = await sharp(src).metadata(); } catch (e) { return json(res, 400, { error: 'That file is not a picture we can read' }); }
     if (Math.min(meta.width, meta.height) < 300) return json(res, 400, { error: `Too small (${meta.width} × ${meta.height}). Use a picture at least 1200 pixels wide` });
     const a = await analyse(src), taken = new Set((await load()).skins.map(s => s.name.toLowerCase())), name = str(b.name, 40) || suggest(a, b.file, taken);
-    const s = { id: `sk-${slug(name)}-${rid(4).toLowerCase()}`, name, tag: TAGS[b.tag] ? b.tag : guessTag(a, b.file), fit: FITS[b.fit] ? b.fit : 'auto', colours: a.colours, file: str(b.file, 80),
+    const s = { id: `sk-${slug(name)}-${rid(4).toLowerCase()}`, name, tag: (await tagsAll())[b.tag] ? b.tag : guessTag(a, b.file), fit: FITS[b.fit] ? b.fit : 'auto', colours: a.colours, file: str(b.file, 80),
       srcW: meta.width, srcH: meta.height, published: false, at: Date.now() };
     await putPrivate(`skin-src/${s.id}.jpg`, await sharp(src).rotate().jpeg({ quality: 94 }).toBuffer(), 'image/jpeg');
     await render(s, src); if (b.publish === true) { s.published = true; s.publishedAt = Date.now(); }
@@ -161,7 +169,7 @@ export default async function handler(req, res) {
       await put(path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
     }
     const v = Date.now().toString(36);
-    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+    const s = { id, name, tag: (await tagsAll())[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
       file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
       mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
       dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
@@ -185,7 +193,7 @@ export default async function handler(req, res) {
       await put(path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
     }
     const v = Date.now().toString(36);
-    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+    const s = { id, name, tag: (await tagsAll())[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
       file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
       mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
       dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
@@ -206,7 +214,7 @@ export default async function handler(req, res) {
       await put(f.path, buf, { addRandomSuffix: false, contentType: 'image/' + m[1], allowOverwrite: true });
     }
     const v = Date.now().toString(36);
-    const s = { id, name, tag: TAGS[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
+    const s = { id, name, tag: (await tagsAll())[b.tag] ? b.tag : 'art', fit: FITS[b.fit] ? b.fit : 'auto', colours: Array.isArray(b.colours) ? b.colours.slice(0, 3) : [],
       file: str(b.file, 80), srcW: Math.max(1, +b.srcW || 0), srcH: Math.max(1, +b.srcH || 0), published: false, at: Date.now(),
       mode: str(b.mode, 10) || 'crop', w: Math.max(1, +b.w || 0), h: Math.max(1, +b.h || 0), noAvif: true,
       dpi: Math.round((+b.w || 0) / (38 / 2.54)), quality: 'ok', v,
@@ -218,11 +226,22 @@ export default async function handler(req, res) {
   const s = find(); if (!s) return json(res, 404, { error: 'No such skin' });
   if (b.a === 'update') {
     if (b.name !== undefined) { const n = str(b.name, 40); if (!n) return json(res, 400, { error: 'Give it a name' }); s.name = n; }
-    if (b.tag !== undefined && TAGS[b.tag]) s.tag = b.tag;
+    if (b.tag !== undefined && (await tagsAll())[b.tag]) s.tag = b.tag;
     if (b.fit !== undefined && FITS[b.fit] && b.fit !== s.fit) { if (s.published) return json(res, 409, { error: 'Unpublish it first to change how it fits' }); s.fit = b.fit; await render(s, await getPrivate(`skin-src/${s.id}.jpg`)); }
     await saveOne(s); return reply(s);
   }
   if (b.a === 'publish' || b.a === 'unpublish') { s.published = b.a === 'publish'; if (s.published) s.publishedAt = Date.now(); await saveOne(s); return reply(s); }
+  if (b.a === 'add-tag') {   // owner: create a new skin category, live everywhere at once
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owner adds categories' });
+    const tag = slug(b.tag || ''), name = str(b.name, 40) || prettyTag(b.tag);
+    if (!tag || tag.length < 2) return json(res, 400, { error: 'Give the category a name' });
+    const all = await tagsAll();
+    if (all[tag]) return json(res, 200, { tags: all, ok: true, existed: true });
+    const d = await loadDoc('settings/skin-tags').catch(() => null) || { tags: {} };
+    d.tags[tag] = name; await saveDoc('settings/skin-tags', d);
+    CTAGS = { ...TAGS, ...d.tags }; CTAGS_AT = Date.now();
+    return json(res, 200, { tags: CTAGS, ok: true, tag, name });
+  }
   if (b.a === 'delete') {
     await dropOne(s);
     await delPrivate(`skin-src/${s.id}.jpg`).catch(() => {});
