@@ -1,4 +1,4 @@
-﻿// Skin Lab on Cloudflare Workers. The static shop is served from the assets in dist/ (wrangler.toml);
+// Skin Lab on Cloudflare Workers. The static shop is served from the assets in dist/ (wrangler.toml);
 // requests that match no file land here and run the same api/*.js handlers used before.
 // Two jobs need the "sharp" image library, which can't run on Workers: building print packages
 // (/api/production) and processing a skin photo the admin uploads (POST /api/skins add). Those are passed
@@ -18,9 +18,10 @@ import subscribe from '../api/subscribe.js';
 import templates from '../api/templates.js';
 import testimony from '../api/testimony.js';
 import capture from '../api/capture.js';
+import production from '../api/production.js';
 
 const ip = (context, headers) => headers['cf-connecting-ip'] || '';
-const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony };
+const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony, production };
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
@@ -77,7 +78,21 @@ async function helper(request, env) {   // forward to the Netlify functions, kee
 const routes = async (request, env, ctx) => {
     const url = new URL(request.url), p = url.pathname; let m;
     if ((m = /^\/print\/(packs|singles)\/(.+)$/.exec(p))) return Response.redirect(`${GH}/print/${m[1]}/${m[2]}`, 302);
-    if (/^\/api\/production\/?$/.test(p)) return helper(request, env);
+    if (/^\/api\/production\/?$/.test(p)) {
+      // generate needs sharp (Netlify helper); everything else runs here so Print Production
+      // keeps working when the helper is over quota
+      if (request.method === 'POST') {
+        const raw = await request.text().catch(() => '');
+        let b = {}; try { b = JSON.parse(raw); } catch (e) {}
+        if (b && b.a === 'generate') {
+          const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+          return helper(fresh, env);
+        }
+        const fresh = new Request(request, { body: raw, headers: request.headers, method: 'POST', duplex: 'half' });
+        return api.production(fresh, ctx);
+      }
+      return api.production(request, ctx);
+    }
     if ((m = /^\/api\/([a-z]+)\/?$/.exec(p))) {
       const name = m[1];
       if (name === 'skins' || (name === 'catalog' && url.searchParams.get('kind') === 'skins')) {
@@ -168,6 +183,21 @@ async function captureCleanup(env) {
   }
 }
 
+// Production print files (private bucket) live for 7 days after the job is done, then they are
+// deleted to save storage. The General Admin can extend the deadline from Print Production.
+async function productionCleanup(env) {
+  const { loadDocs, loadDoc, saveDoc } = await import('../api/_lib.js');
+  const { delPrivateFolder } = await import('../api/_blob.js');
+  const now = Date.now(), WEEK = 7 * 86400e3;
+  for (const j of await loadDocs('production/')) {
+    if (!j || !j.id || j.filesDeleted) continue;
+    const doneAt = j.extendUntil || (j.stage === 'dispatch' || j.stage === 'completed' ? (j.log && j.log.length ? j.log[j.log.length - 1].at : 0) : 0);
+    if (!doneAt || now - doneAt < WEEK) continue;
+    const n = await delPrivateFolder('production/' + j.id).catch(() => 0);
+    await saveDoc('production/' + j.id, { ...j, files: [], filesDeleted: now, filesDeletedNote: (n || 0) + ' print files auto-deleted after 7 days (extend from Print Production)' }).catch(() => {});
+  }
+}
+
 export default {
   fetch(request, env, ctx) {
     const p = new URL(request.url).pathname; let m;
@@ -181,6 +211,7 @@ export default {
     if (new Date(event.scheduledTime).getUTCMinutes() % 5) return;
     const base = env.SITE_URL || 'https://shop.baidencreatives.org';
     if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) await captureCleanup(env).catch(e => console.error('capture cleanup', String(e && e.message || e)));
+    if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) await productionCleanup(env).catch(e => console.error('production cleanup', String(e && e.message || e)));
     await Promise.allSettled(['/api/skins/', '/api/catalog/', '/api/public/?a=popular', '/api/public/?a=reviews']
       .map(p => cachedRoutes(new Request(base + p), env, ctx).then(r => r.arrayBuffer())));
   },
