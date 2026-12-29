@@ -1,4 +1,4 @@
-﻿# Skin Lab by Baiden Creatives
+# Skin Lab by Baiden Creatives
 
 > Laptop stickers from GH₵3, sticker packs and laptop skins, printed in Accra, Ghana. Order at https://shop.baidencreatives.org/ and pay with Mobile Money (Moolre). A receipt is texted after payment. Support on WhatsApp (050 881 8758, +233 50 881 8758). Run by Baiden Creatives.
 
@@ -155,6 +155,9 @@
 - [Testimonials](https://shop.baidencreatives.org/testimony/): real customer stories, and where anyone can submit their own
 - [Care guide](https://shop.baidencreatives.org/care/)
 - [Privacy policy](https://shop.baidencreatives.org/privacy/)
+- [About](https://shop.baidencreatives.org/about/): what Skin Lab makes, how ordering works, where to find us
+- [Terms of service](https://shop.baidencreatives.org/terms/): orders, print quality, colours, liability
+- [Delivery & returns](https://shop.baidencreatives.org/delivery/): pickup in Accra, delivery across Ghana, reprint policy for damaged orders
 
 ## Payments, receipts and reviews
 - Payment is by Mobile Money (MTN, Telecel, AirtelTigo) through Moolre. Delivery is agreed on WhatsApp after ordering.
