@@ -133,9 +133,7 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .tbl td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}.tbl td small{display:block;color:var(--mute);font-size:11.5px}.tbl td.ok{color:var(--g)}.tbl td.lo{color:var(--o)}
 .fb p{font-size:14px;line-height:1.55;color:#d4d4d8;margin-top:10px}.fb p:first-child{margin-top:0}.fb b{color:#fff}
 .home-featured{margin:18px 0;padding:16px;border:1px solid var(--line);background:#111;border-radius:10px}.home-feature-list{display:grid;gap:7px}.home-feature-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;background:#191918;border:1px solid #34312a;border-radius:7px}.home-feature-row img{width:42px;height:32px;object-fit:cover;border-radius:4px}.home-feature-row b{flex:1;font-size:13px}.home-feature-row .ib{min-width:36px;padding:7px}.home-feature-row .ib:disabled{opacity:.35}
-.msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}
-.pvrow{display:flex;align-items:center;gap:10px;margin:6px 0 18px;flex-wrap:wrap}.pv{font-weight:800}.pv.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-</style></head><body>
+.msg-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:16px}.msg-card{background:#111113;border:1px solid #27272a;border-radius:12px;padding:14px}.msg-card textarea{resize:vertical;font:inherit;font-size:14px}@media(max-width:760px){.msg-grid{grid-template-columns:1fr}}</style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), app = $('#app');
@@ -150,7 +148,7 @@ const ST = { new: 'New', confirmed: 'Confirmed', artwork: 'Artwork', printing: '
   clarify: 'Needs clarification', hold: 'On hold', 'failed-delivery': 'Delivery failed', cancelled: 'Cancelled', 'refund-review': 'Refund in progress', refunded: 'Refunded',
   paid: 'Paid (Moolre)', 'payment-mismatch': 'Payment mismatch', 'customer-note': 'Customer note updated', 'refund-failed': 'Refund failed' };
 const STAGE = { todo: ['new'], prod: ['confirmed', 'artwork', 'printing', 'qc'], ship: ['ready', 'on-the-way'], done: ['delivered'], issues: ['clarify', 'hold', 'failed-delivery', 'refund-review'], closed: ['cancelled', 'refunded'] };
-let ROLE = 'owner', view = 'orders', orders = [], filter = 'todo', payFilter = '', q = '', PAYON = false, PV = 'moolre', seen = new Set(JSON.parse(ls('sl-admin-seen') || '[]')), timer = 0, tickets = null, reviews = null;
+let ROLE = 'owner', view = 'orders', orders = [], filter = 'todo', payFilter = '', q = '', PAYON = false, seen = new Set(JSON.parse(ls('sl-admin-seen') || '[]')), timer = 0, tickets = null, reviews = null;
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const cedi = n => '₵' + (Math.round((n || 0) * 100) / 100).toLocaleString('en-GB');
@@ -339,18 +337,8 @@ const PST = { success: 'Paid', abandoned: 'Not completed', failed: 'Failed', rev
 const items = o => !o ? [] : [...(o.design ? [`${o.design.packName || 'Custom pack'} · ${o.design.size || ''} · ${o.design.n} stickers${o.design.skinSize ? ` + ${({ S: 'Small', M: 'Medium', L: 'Large', C: 'Custom' })[o.design.skinSize]} skin` : ''}`] : []),
   ...(o.packs || []).map(p => `${p.q}× ${p.label} · ${cedi(p.q * p.price)}`), ...((o.singles || []).length ? [`${o.singles.reduce((a, x) => a + x.q, 0)} single stickers (${o.singles.map(x => x.code + (x.q > 1 ? '×' + x.q : '')).join(', ')})`] : []), ...(o.free ? [`FREE ${o.free.name} (${o.free.code})`] : [])];
 const how = t => t.channel === 'mobile_money' ? `${t.bank ? t.bank.toUpperCase() + ' ' : ''}MoMo${t.mobile ? ' · ' + t.mobile : ''}` : t.channel === 'card' ? `${(t.card || 'Card').trim()}${t.last4 ? ' ••' + t.last4 : ''}${t.bank ? ' · ' + t.bank : ''}` : t.channel || '';
-function wirePv() {
-  const m = $('#pv-m'), p = $('#pv-p'), s = $('#pvs');
-  if (!m || !p) return;
-  s.textContent = PV === 'paystack' ? 'Paystack is live — cards, MTN, Telecel, AT.' : 'Moolre is live — MTN, Telecel, AT mobile money.';
-  m.disabled = PV === 'moolre'; p.disabled = PV === 'paystack';
-  m.onclick = async () => { try { post('set-provider', { provider: 'moolre' }); PV = 'moolre'; wirePv(); toast('Payments now via Moolre'); } catch (e) { toast(e.message); } };
-  p.onclick = async () => { try { post('set-provider', { provider: 'paystack' }); PV = 'paystack'; wirePv(); toast('Payments now via Paystack'); } catch (e) { toast(e.message); } };
-}
-
 async function payments(refresh) {
   view = 'payments';
-  try { PV = (await api('/api/admin/?a=provider')).provider; } catch (e) { PV = 'moolre'; }
   if (!pays || refresh) { app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre</span><h1>Payments<em>.</em></h1><p class="lbl" style="margin-top:20px" id="pl">Loading payments from Moolre…</p></div>`; wireTop();
     try { const j = await api('/api/admin/?a=payments' + (payAll ? '&all=1' : '')); if (!j.enabled) { $('#pl').textContent = 'Online payments are off: the Moolre key is not set.'; return; } pays = j.payments; }
     catch (e) { $('#pl').textContent = e.message; return; } }
@@ -359,10 +347,8 @@ async function payments(refresh) {
   const byId = Object.fromEntries(orders.map(o => [o.id, o])), cnt = { success: ok.length, other: pays.length - ok.length, all: pays.length };
   const show = pays.filter(t => payF === 'all' || (payF === 'success' ? t.status === 'success' : t.status !== 'success'));
   app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre · ${payAll ? 'all projects' : 'Skin Lab only'}</span><h1>Payments<em>.</em></h1>
-    <div class="pvrow"><span class="lbl">Payment provider:</span><button class="ib pv ${PV === 'moolre' ? 'on' : ''}" id="pv-m" ${PV === 'moolre' ? 'disabled' : ''}>Moolre</button><button class="ib pv ${PV === 'paystack' ? 'on' : ''}" id="pv-p" ${PV === 'paystack' ? 'disabled' : ''}>Paystack</button><span class="lbl" id="pvs"></span></div>
     <div class="kpis"><div class="kpi g"><span class="lbl">Today</span><b>${cedi(sum(td))}</b></div><div class="kpi"><span class="lbl">7 days</span><b>${cedi(sum(wk))}</b></div><div class="kpi"><span class="lbl">This month</span><b>${cedi(sum(mo))}</b></div><div class="kpi"><span class="lbl">All paid</span><b>${cedi(sum(ok))}</b><small>${ok.length} payments · fees ${cedi(fee(ok))} · you keep ${cedi(sum(ok) - fee(ok))}</small></div></div>
     <div class="tabs" id="ptabs">${[['success', 'Paid', cnt.success], ['other', 'Not completed', cnt.other], ['all', 'All', cnt.all]].map(([k, n, c]) => `<button class="${k === payF ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('')}</div>
-    wirePv();
     <div class="pbar"><button class="ib" id="prf">↻ Refresh</button><button class="ib" id="pcsv">Download (CSV)</button><label class="lbl"><input type="checkbox" id="pall" ${payAll ? 'checked' : ''}> Show my other projects</label></div>
     <div class="list">${show.length ? show.map(t => { const o = byId[t.order], marked = o && o.paid && o.paid.ref === t.ref, it = items(o);
       return `<div class="pay"><div class="ph"><b>${cedi(t.amount)}</b><span class="pill ${t.status}">${PST[t.status] || t.status}</span></div>
@@ -911,6 +897,37 @@ function cbTokens() {
     .cb select.cb-in{font-family:'JetBrains Mono',monospace;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#fff;width:100%}
     .cb .hist{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut2)}
     @media (max-width:700px){.cb .flow{grid-template-columns:1fr 1fr}.cb .fgrid{grid-template-columns:1fr}.cb-cards{grid-template-columns:1fr !important}.cb .card{padding:12px}.cb .big{font-size:22px}}
+    /* Cash Box layout fixes (desktop + mobile) */
+    .cb .card{min-width:0;overflow:hidden}
+    .cb .btnrow .btn2{height:auto;min-height:0;white-space:nowrap;align-self:flex-start}
+    .cb .btnrow{align-items:flex-start}
+    .cb .flow{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .cb .flow .tile{min-width:0}
+    .cb .sup-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));display:grid;gap:10px;margin-top:10px}
+    .cb .sup-grid label{min-width:0}
+    .cb .sup-grid .in{width:100%}
+    .cb .itemlist{display:block}
+    .cb .itemlist .meta{display:flex !important;flex-wrap:wrap;gap:4px 10px;min-width:0}
+    .cb .itemlist .meta span{min-width:0;overflow-wrap:anywhere}
+    .cb .cb-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cb .cb-cards .card{min-width:0}
+    .cb .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cb .fgrid .fl2{min-width:0}
+    .cb .fgrid .in,.cb .fgrid select{width:100%}
+    /* mobile nav: let the top tab bar scroll horizontally instead of overflowing */
+    .top .row{flex-wrap:wrap}
+    .nav{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex-wrap:nowrap}
+    .nav::-webkit-scrollbar{display:none}
+    @media (max-width:700px){
+      .cb .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .cb .cb-cards{grid-template-columns:1fr !important}
+      .cb .fgrid{grid-template-columns:1fr !important}
+      .cb .sup-grid{grid-template-columns:1fr 1fr}
+      .cb .btnrow{flex-wrap:wrap}
+      .cb .btnrow .btn2{white-space:normal}
+      .cb h1{font-size:26px}
+    }
+  
   `; document.head.appendChild(st);
 }
 function drawCashbox() {
@@ -981,9 +998,9 @@ function drawCashbox() {
     <div class="card"><h3 style="font-size:15px">Active orders</h3>${list.length ? list.map(orderCard).join('') : '<p class="eyebrow" style="margin-top:10px">No active orders this cycle.</p>'}</div>
     <div class="card"><h3 style="font-size:15px">Supplier costs (editable)</h3>
       <p class="eyebrow" style="text-transform:none;letter-spacing:0;font-size:12px;margin-top:6px">What the printer charges us. The list rebuilds from the shop on every open — new items appear on their own.</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt) ₵']].map(([k, l]) => `<label style="display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:#a1a1aa">${l}<input class="in sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${((CB.supplier.costs || {})[k] || 0).toFixed(2)}" style="margin-top:6px"></label>`).join('')}</div>
+      <div class="sup-grid">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt) ₵']].map(([k, l]) => `<label style="display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:#a1a1aa">${l}<input class="in sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${((CB.supplier.costs || {})[k] || 0).toFixed(2)}" style="margin-top:6px"></label>`).join('')}</div>
       <div class="btnrow"><button class="btn2 gold" id="sup-save">Save supplier costs</button></div>
-      <div style="margin-top:12px">${(CB.supplier.items || []).map(it => `<div class="meta" style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><span class="mono soft">${cedi(it.cost)}</span></div>`).join('')}</div>
+      <div class="itemlist" style="margin-top:12px">${(CB.supplier.items || []).map(it => `<div class="meta" style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><span class="mono soft">${cedi(it.cost)}</span></div>`).join('')}</div>
       ${CB.supplier.updatedAt ? `<p class="eyebrow" style="margin-top:8px">last edited ${when(CB.supplier.updatedAt)}</p>` : ''}</div>
     ${hist.length ? `<div class="card"><h3 style="font-size:15px">Past cycles</h3>${hist.map(histRow).join('')}</div>` : ''}
   </div>`;
