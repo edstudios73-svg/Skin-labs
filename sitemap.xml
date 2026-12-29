@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://shop.baidencreatives.org/</loc><lastmod>2026-12-17</lastmod><priority>1.0</priority></url>
   <url><loc>https://shop.baidencreatives.org/shop/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
@@ -114,4 +114,7 @@
   <url><loc>https://shop.baidencreatives.org/stickers/dark/</loc><lastmod>2026-11-10</lastmod><priority>0.8</priority></url>
   <url><loc>https://shop.baidencreatives.org/stickers/dark/d1-dark-street-art-1/</loc><lastmod>2026-11-10</lastmod><priority>0.6</priority></url>
   <url><loc>https://shop.baidencreatives.org/stickers/dark/d1-dark-street-art-2/</loc><lastmod>2026-11-10</lastmod><priority>0.6</priority></url>
+<url><loc>https://shop.baidencreatives.org/about/</loc><lastmod>2026-12-28</lastmod><priority>0.6</priority></url>
+<url><loc>https://shop.baidencreatives.org/terms/</loc><lastmod>2026-12-28</lastmod><priority>0.4</priority></url>
+<url><loc>https://shop.baidencreatives.org/delivery/</loc><lastmod>2026-12-28</lastmod><priority>0.4</priority></url>
 </urlset>
