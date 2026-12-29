@@ -924,6 +924,8 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
 .pk-sheetacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ww-liquid-glass{background:linear-gradient(120deg,rgba(255,255,255,0.09),rgba(255,255,255,0.02) 45%,rgba(255,255,255,0.05));backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),inset 0 -1px 0 rgba(0,0,0,0.25),0 12px 28px rgba(0,0,0,0.35);transition:filter .2s ease,transform .2s ease}
 .ww-liquid-glass:hover{filter:brightness(1.12)}
+
+.faq{padding:40px 0 10px}.faq-grid{display:grid;gap:24px}.faq-grid>div:first-child h2{font-size:clamp(30px,4vw,44px);margin:0 0 8px;font-weight:800}.faq-sub{color:var(--mut);margin:0 0 10px;max-width:34ch}.faq-i{border-bottom:1px solid var(--line)}.faq-i summary{cursor:pointer;list-style:none;padding:16px 4px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px}.faq-i summary::-webkit-details-marker{display:none}.faq-i summary::after{content:'+';font-size:22px;color:var(--mut);transition:transform .25s}.faq-i[open] summary::after{transform:rotate(45deg)}.faq-i p{margin:0;padding:0 4px 18px;color:var(--mut);line-height:1.65;max-width:70ch}.faq-i p .rl{display:inline-block;filter:blur(8px);opacity:0;animation:rlin .5s forwards}@keyframes rlin{to{filter:blur(0);opacity:1}}@media(min-width:900px){.faq-grid{grid-template-columns:1fr 1.6fr;gap:40px}}
 </style>
 
 <style>.glass-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;background:#000}.glass-backdrop .glass-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.48}.glass-backdrop:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background-image:linear-gradient(to right,rgba(255,210,31,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,210,31,.12) 1px,transparent 1px);background-size:clamp(38px,5vw,68px) clamp(38px,5vw,68px);opacity:.2;animation:skin-grid-pulse 6s ease-in-out infinite}.glass-backdrop:after{content:none}@keyframes skin-grid-pulse{50%{opacity:.42}}@keyframes skin-grid-glow{to{transform:translate3d(2%, -1%, 0);opacity:.72}}@media(prefers-reduced-motion:reduce){.glass-backdrop:before,.glass-backdrop:after{animation:none}}.top{z-index:45}.wrap{position:relative;z-index:1}.tabs,.bar,.fab{z-index:50}.pgrid .pc{background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(9,9,9,.58));border-color:rgba(255,255,255,.24)}.pc-meta{background:transparent}.skin-cosmos{background:radial-gradient(ellipse at 75% 30%,color-mix(in srgb,var(--skin-glow) 24%,transparent),transparent 52%),linear-gradient(135deg,rgba(16,20,22,.58),color-mix(in srgb,var(--skin-deep) 64%,transparent) 60%,rgba(12,13,14,.58))}
@@ -1053,7 +1055,7 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
 <div class="glass-backdrop" id="glass-backdrop"><canvas class="glass-canvas" id="glass-backdrop-canvas" aria-hidden="true"></canvas></div>
 <header class="top"><div class="wrap">
   <a class="brand" href="#" aria-label="Skin Lab by Baiden Creatives, home"><span class="wm">Skin<b>Lab</b></span><i></i><small>by Baiden<br>Creatives</small></a>
-  <nav class="nav" aria-label="Main"><a href="#" id="nv-home">Home</a><a href="/shop/" id="nv-shop">Shop</a><a href="#stickers" id="nv-pick">Build a pack</a><a href="/design/" id="nv-design">Design Studio</a><a href="/testimony" id="nv-tst">Testimonials</a><a href="#contact" id="nv-contact">Contact</a></nav>
+  <nav class="nav" aria-label="Main"><a href="#" id="nv-home">Home</a><a href="/shop/" id="nv-shop">Shop</a><a href="#stickers" id="nv-pick">Build a pack</a><a href="/design/" id="nv-design">Design Studio</a><a href="/testimony" id="nv-tst">Testimonials</a><a href="#contact" id="nv-contact">Contact</a><a href="#fhelp" id="nv-terms">Terms</a></nav>
   <div class="hicons">
   <a class="hic" href="#search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
   <a class="hic" href="#account" id="hd-acc" aria-label="Your account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
@@ -1112,12 +1114,26 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
       <a class="xcard" href="#inspo"><span class="xthumbs"><img src="inspo/sm/insp-003.avif" alt="" loading="lazy" style="left:0px;transform:rotate(-8deg)"><img src="inspo/sm/insp-002.avif" alt="" loading="lazy" style="left:24px;transform:rotate(2deg)"><img src="inspo/sm/insp-001.avif" alt="" loading="lazy" style="left:48px;transform:rotate(9deg)"></span><span><b>Inspiration</b><small>Laptops and sticker sheets to steal ideas from. Tap one, we print it.</small></span></a>
       <button type="button" class="xcard" id="x-inspo"><span class="xicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path><path d="M8.5 9.5h7M8.5 12.5h4"></path></svg></span><span><b>Send us your idea</b><small>Your name, picture or logo made into stickers. From GH₵15.</small></span></button>
     </div>
-  </section><footer>
+  </section>
+<section class="faq wrap" id="faq">
+  <div class="faq-grid">
+    <div><h2>FAQs</h2><p class="faq-sub">Everything you need to know about ordering from Skin Lab</p></div>
+    <div class="faq-list">
+      <details class="faq-i"><summary>What are the stickers made of?</summary><p>Laminated waterproof vinyl with a matte finish. They survive spills, go on laptops, bottles and books, and peel off clean without leaving glue.</p></details>
+      <details class="faq-i"><summary>Will a skin fit my laptop?</summary><p>Yes — every skin is cut to your exact model. Pick your laptop in the Design Studio and you see the skin on it before you order.</p></details>
+      <details class="faq-i"><summary>How do I pay?</summary><p>Mobile money. Choose your items, enter your number at checkout, approve the MOMO prompt, and your receipt arrives by text right away.</p></details>
+      <details class="faq-i"><summary>How long does delivery take?</summary><p>Pickup in Accra is free. Delivery anywhere in Ghana usually leaves within 2–3 working days — <a href="/delivery/">full delivery details here</a>.</p></details>
+      <details class="faq-i"><summary>Can I design my own skin?</summary><p>That is the whole point of the <a href="/design/">Design Studio</a> — pick your laptop, drop in a photo or your own art, choose a texture and a colour, and order it.</p></details>
+      <details class="faq-i"><summary>Do you do bulk orders?</summary><p>Yes — for classes, offices or events, message us on WhatsApp (<b>050 881 8758</b>) and we will sort you out.</p></details>
+    </div>
+  </div>
+</section>
+<footer>
   <div class="fbig">Stick it. <em>Love it.</em></div>
   <div class="fgrid"><div><span class="lbl">Studio</span>Skin Lab is a sticker shop by Baiden Creatives in Accra. Questions, custom ideas or bulk orders for your class or office, just message us.</div>
   <div><span class="lbl">WhatsApp / Call</span><a class="num" href="https://wa.me/233508818758" target="_blank" rel="noopener">050 881 8758</a></div>
   <div><span class="lbl">Social</span><a class="num" href="https://www.instagram.com/skin_labs26/" target="_blank" rel="noopener" aria-label="Instagram skin_labs26"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg> @skin_labs26</a><a class="num" href="https://www.tiktok.com/@skin_labs26" target="_blank" rel="noopener" aria-label="TikTok skin_labs26"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M19.6 7.1a5.7 5.7 0 0 1-3.8-1.5v8.1a5.7 5.7 0 1 1-5-5.65v3.05a2.7 2.7 0 1 0 2 2.6V2.5h3a5.6 5.6 0 0 0 3.8 2.8z"/></svg> @skin_labs26</a></div></div>
-  <div class="fhelp"><a href="/contact/">Contact Skin Lab</a><a href="/testimony">Testimonials</a><a href="#help">Help centre</a><a href="#help">Track an order</a><a href="/care/">Care guide</a><a href="/privacy/">Privacy</a><a href="#saved">Saved</a><a href="#search">Search</a></div>
+  <div class="fhelp"><a href="/contact/">Contact Skin Lab</a><a href="/testimony">Testimonials</a><a href="/about/">About</a><a href="/delivery/">Delivery &amp; returns</a><a href="/terms/">Terms of service</a><a href="/care/">Care guide</a><a href="/privacy/">Privacy</a><a href="#saved">Saved</a><a href="#search">Search</a></div>
   <a class="bc" href="https://www.baidencreatives.org" target="_blank" rel="noopener"><span>A Baiden Creatives company</span><span>baidencreatives.org →</span></a></footer></main>
 
 <section class="seo wrap" id="seo">
@@ -1188,5 +1204,19 @@ if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===windo
 let reg=null;addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&reg)reg.update().catch(()=>{})})}
 const backtop=document.getElementById('backtop');const toggleBacktop=()=>backtop&&backtop.classList.toggle('on',scrollY>500);addEventListener('scroll',toggleBacktop,{passive:true});toggleBacktop();backtop?.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+document.querySelectorAll('.faq-i').forEach(d => d.addEventListener('toggle', () => {
+  if (!d.open || d.dataset.rv) return; d.dataset.rv = '1';
+  const p = d.querySelector('p'); if (!p) return;
+  const html = p.innerHTML; p.innerHTML = '';
+  const wrap = document.createElement('span'); wrap.innerHTML = html;
+  wrap.childNodes.forEach(nd => {
+    if (nd.nodeType === 3) {
+      nd.textContent.split(' ').forEach((w, i, a) => {
+        const s = document.createElement('span'); s.className = 'rl'; s.textContent = w + (i < a.length - 1 ? ' ' : '');
+        s.style.animationDelay = (i * 40) + 'ms'; p.appendChild(s);
+      });
+    } else { nd.classList?.add('rl'); nd.style.animationDelay = '0ms'; p.appendChild(nd); }
+  });
+}));</script>
 </html>
