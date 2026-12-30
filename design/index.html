@@ -137,6 +137,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .texhead{display:flex;align-items:center;justify-content:space-between}
 .texrow{display:flex;align-items:center;gap:10px;border:1px solid #27272a;border-radius:12px;padding:8px;background:#111113}
 .texrow img{width:52px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#222}
+.texcol{width:52px;height:40px;flex-shrink:0;border-radius:8px;border:1px solid #3f3f46;display:grid;place-items:center;overflow:hidden;position:relative}.texcol i{font-style:normal;font-size:8px;font-weight:700;letter-spacing:.02em;background:rgba(0,0,0,.55);color:#fff;padding:2px 4px;border-radius:4px}
 .texrow .nm{flex:1;min-width:0;font-size:13px}
 .texrow .nm small{display:block;color:#a1a1aa;font-size:11px}
 .texrow label{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#ddd;border:1px solid #3f3f46;border-radius:99px;padding:4px 8px;cursor:pointer}
@@ -988,10 +989,15 @@ async function vEditor() {
     box.innerHTML = ['lid', 'kb', 'pad', 'bot'].map(k => {
       const on = k === 'pad' ? (skin.pad || items.kb.length) : (skin[k] || items[k].length);
       if (!on) return '';
-      const img = k !== 'pad' && skin[k] ? '/skins/' + skin[k] + '-s.' + IX : k === 'pad' && skin.pad ? '/skins/' + skin.pad + '-s.' + IX : '';
+      const sid = skin[k] || '';
+      const solid = sid.indexOf('s-') === 0;
+      const sd = solid ? SOLID.find(x => x[0] === sid) : null;
+      const colr = sid === 's-custom' ? (CUSTOM || '#121213') : (sd ? sd[2] : '');
+      const sname = sid === 's-custom' ? 'Custom colour' : (sd ? sd[1] : '');
+      const img = !solid && k !== 'pad' && skin[k] ? '/skins/' + skin[k] + '-s.' + IX : !solid && k === 'pad' && skin.pad ? '/skins/' + skin.pad + '-s.' + IX : '';
       const isR = texture[k] === 'rough';
-      return '<div class="texrow" data-k="' + k + '">' + (img ? '<img src="' + img + '" alt="">' : '<img alt="" style="display:grid;place-items:center;color:#777;font-size:10px;text-align:center;padding:4px">stickers</img>') +
-        '<div class="nm"><b>' + TEXN[k] + '</b><small>' + (isR ? 'Rough · +' + ROUGH : 'Smooth · included') + '</small></div>' +
+      return '<div class="texrow" data-k="' + k + '">' + (colr ? '<span class="texcol" style="background:' + colr + '"><i>' + colr.toUpperCase() + '</i></span>' : img ? '<img src="' + img + '" alt="">' : '<img alt="" style="display:grid;place-items:center;color:#777;font-size:10px;text-align:center;padding:4px">stickers</img>') +
+        '<div class="nm"><b>' + TEXN[k] + (sname ? ' · ' + sname : '') + '</b><small>' + (isR ? 'Rough · +' + ROUGH : 'Smooth · included') + '</small></div>' +
         '<label class="' + (!isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="smooth" ' + (!isR ? 'checked' : '') + '> Smooth</label>' +
         '<label class="' + (isR ? 'on' : '') + '"><input type="checkbox" data-k="' + k + '" data-v="rough" ' + (isR ? 'checked' : '') + '> Rough</label></div>';
     }).join('') || '<p class="lbl">Pick a skin or some stickers first, then choose a finish.</p>';
