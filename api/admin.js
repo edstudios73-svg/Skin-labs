@@ -1,11 +1,11 @@
-﻿// /api/admin : everything the Skin Lab team does in /admin and /printer. Three logins (see role() in _lib.js):
+// /api/admin : everything the Skin Lab team does in /admin and /printer. Three logins (see role() in _lib.js):
 // owner = everything, payments = everything but deleting orders and the sticker catalog, printer = the print queue only.
 // GET  ?a=orders | payments[&all=1] | tickets | reviews
 // POST {a: status | note | delete | sync | refund | push-test | ticket | review, ...}
 // Every change is written into the record's history with who made it and when.
 import { settings, saveSettings, price, cost } from './_quote.js';
 import PR from './_prices.js';
-import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc, SITE } from './_lib.js';
+import { json, role, limited, forPrinter, adminName, findOrder, saveOrder, STATUSES, FLOW, payOn, moolre, refId, confirmPayment, pushAll, allOrders, loadDocs, loadDoc, saveDoc, SITE, activeProvider, setProvider } from './_lib.js';
 import { put, list, del, delPrivate, putPrivate } from './_blob.js';
 import { sendReceipt, resendReceipt, dmClient, customReceipt } from './_receipt.js';
 
@@ -47,6 +47,10 @@ export default async function handler(req, res) {
         .map(c => ({ ...c, link: (SITE || '') + '/capture/#' + c.id }));
       return json(res, 200, { sessions });
     }
+    if (q.a === 'provider') {
+      if (who !== 'owner') return json(res, 403, { error: 'Only the owner can see the payment provider' });
+      return json(res, 200, { provider: await activeProvider(), moolre: payOn(), paystack: !!process.env.PAYSTACK_SECRET });
+    }
     if (q.a === 'payments') {
       if (!payOn()) return json(res, 200, { enabled: false, payments: [] });
       const all = q.all === '1', out = [];
@@ -74,6 +78,13 @@ export default async function handler(req, res) {
       const j = await moolre('/embed/link', { type: 1, amount: '1.00', email: process.env.MOOLRE_EMAIL || 'shop@baidencreatives.org', externalref: 'SKINLABS-TEST-' + Date.now().toString(36), currency: 'GHS', reusable: '0', expiration_time: 10, redirect: SITE + '/', callback: SITE + '/api/moolre/' });
       return json(res, 200, { ok: true, code: j.code, msg: j.message, url: j.data && j.data.authorization_url || '' });
     } catch (e) { return json(res, 502, { error: e.message }); }
+  }
+  if (b.a === 'set-provider') {   // owner: switch the live payment provider
+    if (who !== 'owner') return json(res, 403, { error: 'Only the owner can switch payment providers' });
+    const p = b.provider === 'paystack' ? 'paystack' : 'moolre';
+    if (p === 'paystack' && !process.env.PAYSTACK_SECRET) return json(res, 400, { error: 'Paystack is not set up yet (no secret key)' });
+    await setProvider(p);
+    return json(res, 200, { ok: true, provider: p });
   }
   if (b.a === 'sync') {   // re-check one payment with Moolre (if the callback was missed)
     if (!SL.test(String(b.ref || ''))) return json(res, 400, { error: 'Not a Skin Lab payment' });
