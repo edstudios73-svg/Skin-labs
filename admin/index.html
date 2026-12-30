@@ -163,6 +163,7 @@ textarea.msg{min-height:96px;font:14px/1.5 Geist,sans-serif;resize:vertical}
 .skcat-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .skcat-save{background:#facc15;color:#000;border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
 .skcat-x{background:none;border:1px solid #3f3f46;color:#ccc;border-radius:8px;padding:9px 14px;cursor:pointer}
+.pvrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.pvrow .pv.on{background:#fff;color:#000}.pvrow .pv:disabled{opacity:.55}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -380,6 +381,7 @@ async function payments(refresh) {
   view = 'payments';
   if (!pays || refresh) { app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre</span><h1>Payments<em>.</em></h1>
     <div class="pvrow"><span class="lbl">Payment provider:</span><button class="ib pv ${PV === 'moolre' ? 'on' : ''}" id="pv-m" ${PV === 'moolre' ? 'disabled' : ''}>Moolre</button><button class="ib pv ${PV === 'paystack' ? 'on' : ''}" id="pv-p" ${PV === 'paystack' ? 'disabled' : ''}>Paystack</button><span class="lbl" id="pvs"></span></div><p class="lbl" style="margin-top:20px" id="pl">Loading payments from Moolre…</p></div>`; wireTop();
+    try { const pv = await api('/api/admin/?a=provider'); if (pv && pv.provider) PV = pv.provider; } catch (e) {}
     try { const j = await api('/api/admin/?a=payments' + (payAll ? '&all=1' : '')); if (!j.enabled) { $('#pl').textContent = 'Online payments are off: the Moolre key is not set.'; return; } pays = j.payments; }
     catch (e) { $('#pl').textContent = e.message; return; } }
   const ok = pays.filter(t => t.status === 'success'), now = Date.now(), sum = a => a.reduce((x, t) => x + t.amount, 0), fee = a => a.reduce((x, t) => x + t.fees, 0);
@@ -389,7 +391,7 @@ async function payments(refresh) {
   app.innerHTML = `${topbar('payments')}<div class="w"><span class="lbl">From Moolre · ${payAll ? 'all projects' : 'Skin Lab only'}</span><h1>Payments<em>.</em></h1>
     <div class="kpis"><div class="kpi g"><span class="lbl">Today</span><b>${cedi(sum(td))}</b></div><div class="kpi"><span class="lbl">7 days</span><b>${cedi(sum(wk))}</b></div><div class="kpi"><span class="lbl">This month</span><b>${cedi(sum(mo))}</b></div><div class="kpi"><span class="lbl">All paid</span><b>${cedi(sum(ok))}</b><small>${ok.length} payments · fees ${cedi(fee(ok))} · you keep ${cedi(sum(ok) - fee(ok))}</small></div></div>
     <div class="tabs" id="ptabs">${[['success', 'Paid', cnt.success], ['other', 'Not completed', cnt.other], ['all', 'All', cnt.all]].map(([k, n, c]) => `<button class="${k === payF ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('')}</div>
-    wirePv();
+    <div class="pvrow"><span class="lbl">Payment provider:</span><button class="ib pv" id="pv-m">Moolre</button><button class="ib pv" id="pv-p">Paystack</button><span class="lbl" id="pvs"></span></div>
     <div class="pbar"><button class="ib" id="prf">↻ Refresh</button><button class="ib" id="pcsv">Download (CSV)</button><label class="lbl"><input type="checkbox" id="pall" ${payAll ? 'checked' : ''}> Show my other projects</label></div>
     <div class="list">${show.length ? show.map(t => { const o = byId[t.order], marked = o && o.paid && o.paid.ref === t.ref, it = items(o);
       return `<div class="pay"><div class="ph"><b>${cedi(t.amount)}</b><span class="pill ${t.status}">${PST[t.status] || t.status}</span></div>
@@ -397,7 +399,7 @@ async function payments(refresh) {
         ${o ? `<div class="pit"><b>${esc(o.name)}</b> · +${esc(o.phone)}${o.loc ? ' · ' + esc(o.loc) : ''}<ul>${it.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : t.order ? `<p class="lbl">Order ${esc(t.order)} was deleted</p>` : '<p class="lbl">Not a Skin Lab order</p>'}
         <div class="pact">${o ? `<button class="ib" data-open="${o.id}">Open order ${o.id}</button>` : ''}${t.status === 'success' && o && !marked ? `<button class="ib warn" data-sync="${esc(t.ref)}">Mark order paid</button>` : ''}</div></div>`; }).join('')
       : `<div class="empty">${pays.length ? 'Nothing here.' : 'No payments yet. They appear here the moment a customer pays.'}</div>`}</div></div>`;
-  wireTop();
+  wireTop(); wirePv();
   $('#ptabs').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { payF = b.dataset.f; payments(); } };
   $('#prf').onclick = () => payments(true); $('#pall').onchange = e => { payAll = e.target.checked; payments(true); };
   $('#pcsv').onclick = () => { const qq = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Date', 'Reference', 'Order', 'Status', 'Amount GHS', 'Moolre fee', 'You keep', 'Paid with', 'Customer', 'WhatsApp', 'Products']];
