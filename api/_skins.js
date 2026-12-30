@@ -116,7 +116,7 @@ async function render(s, src) {   // all the files the shop, the studio and the 
   return s;
 }
 const prices = () => ({ S: PR.skin.S, M: PR.skin.M, L: PR.skin.L });
-const pub = s => ({ id: s.id, name: s.name, tag: s.tag, at: s.publishedAt || s.at });
+const pub = s => ({ id: s.id, name: s.name, tag: s.tag || (Array.isArray(s.tags) && s.tags[0]) || '', tags: Array.isArray(s.tags) && s.tags.length ? s.tags : (s.tag ? [s.tag] : []), at: s.publishedAt || s.at });
 
 export default async function handler(req, res) {
   const q = req.query || {};
@@ -129,7 +129,7 @@ export default async function handler(req, res) {
     if (!CACHE || Date.now() - CACHED > 20e3) { CACHE = await load(); CACHED = Date.now(); }
     const published=CACHE.skins.filter(s=>s.published),saved=await loadDoc('settings/home-featured-skins').catch(()=>null),selected=Array.isArray(saved?.ids)?saved.ids.filter(id=>published.some(s=>s.id===id)).slice(0,9):[];
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=300');
-    return json(res, 200, { skins:published.map(pub),featured:selected.length?selected:published.slice(0,9).map(s=>s.id),featuredAuto:!selected.length });
+    return json(res, 200, { skins:published.map(pub),tags:await tagsAll(),featured:selected.length?selected:published.slice(0,9).map(s=>s.id),featuredAuto:!selected.length });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'GET or POST' });
   if (!isAdmin(req)) return limited(req, 'login-fail', 8, 15 * 60e3) ? json(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again' }) : json(res, 401, { error: 'Only the owner adds skins' });
