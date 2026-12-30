@@ -19,8 +19,6 @@ sharp = "./cloudflare/no-sharp.js"
 [vars]
 SITE_URL = "https://shop.baidencreatives.org"
 SUPABASE_URL = "https://ggbqsmytmbspgrtiiole.supabase.co"
-MOOLRE_USER = "baiden112"
-MOOLRE_ACCOUNT = "11171106078974"
 IMAGE_HELPER = "https://skin-labs-powg.netlify.app"
 
 [observability]
