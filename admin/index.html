@@ -694,17 +694,46 @@ function drawSkins() {
     c.querySelector('.skcat-edit').onclick = () => {
       const sel = (s.tags && s.tags.length ? s.tags : (s.tag ? [s.tag] : []));
       const ov = document.createElement('div'); ov.id = 'skcat-ov'; ov.className = 'skcat-ov';
-      ov.innerHTML = '<div class="skcat-card"><b>Categories for ' + esc(s.name) + '</b><p class="lbl">Tap to pick. A skin can be in several.</p><div class="skcat-list">' + Object.entries(SKS.tags).map(([k, n]) => '<label class="skcat-row"><input type="checkbox" value="' + k + '" ' + (sel.includes(k) ? 'checked' : '') + '><span>' + n + '</span></label>').join('') + '</div><div class="skcat-new"><input class="nc-name" placeholder="New category name" maxlength="40"><button type="button" class="ib nc-go">Create</button></div><div class="skcat-btns"><button type="button" class="ib skcat-save">Save</button><button type="button" class="ib skcat-x">Cancel</button></div></div>';
+      ov.innerHTML = '<div class="skcat-card"><b>Categories for ' + esc(s.name) + '</b><p class="lbl">Tap to pick. A skin can be in several.</p><div class="skcat-list">' + catRowsHTML(sel) + '</div><div class="skcat-new"><input class="nc-name" placeholder="New category name" maxlength="40"><button type="button" class="ib nc-go">Create</button></div><div class="skcat-btns"><button type="button" class="ib skcat-save">Save</button><button type="button" class="ib skcat-x">Cancel</button></div></div>';
       document.body.appendChild(ov); document.body.style.overflow = 'hidden';
       ov.querySelector('.skcat-x').onclick = () => { ov.remove(); document.body.style.overflow = ''; };
       ov.onclick = e => { if (e.target === ov) { ov.remove(); document.body.style.overflow = ''; } };
+      function catRowsHTML(selNow) { return Object.entries(SKS.tags).map(([k, n]) => '<label class="skcat-row"><input type="checkbox" value="' + k + '" ' + (selNow.includes(k) ? 'checked' : '') + '><span>' + esc(n) + '</span><button type="button" class="ib cat-ren" data-tag="' + k + '" title="Rename category">✎</button><button type="button" class="ib cat-del" data-tag="' + k + '" title="Delete category">Delete</button></label>').join(''); }
+      const refreshCatList = (extra) => {
+        const cur = Array.from(ov.querySelectorAll('.skcat-list input:checked')).map(i => i.value);
+        if (extra && !cur.includes(extra)) cur.push(extra);
+        const list = ov.querySelector('.skcat-list');
+        list.innerHTML = catRowsHTML(cur.length ? cur : sel);
+        list.querySelectorAll('.cat-ren').forEach(btn => btn.onclick = e => {
+          e.preventDefault(); e.stopPropagation();
+          const row = btn.closest('.skcat-row'), span = row.querySelector('span'), tag = btn.dataset.tag;
+          const inp = document.createElement('input'); inp.type = 'text'; inp.value = span.textContent; inp.maxLength = 40;
+          inp.className = 'cat-ren-in';
+          const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'ib'; saveBtn.textContent = 'Save';
+          span.replaceWith(inp); btn.replaceWith(saveBtn);
+          inp.focus(); inp.select();
+          const doSave = async () => {
+            const name = inp.value.trim(); if (!name) { refreshCatList(); return; }
+            try { const r = await skPost({ a: 'rename-tag', tag, name }); SKS.tags = r.tags; toast('Category renamed'); refreshCatList(); }
+            catch (x) { toast(x.message); refreshCatList(); }
+          };
+          saveBtn.onclick = e => { e.preventDefault(); e.stopPropagation(); doSave(); };
+          inp.onkeydown = e => { if (e.key === 'Enter') doSave(); if (e.key === 'Escape') refreshCatList(); };
+        });
+        list.querySelectorAll('.cat-del').forEach(btn => btn.onclick = async e => {
+          e.preventDefault(); e.stopPropagation();
+          const tag = btn.dataset.tag, nm = (SKS.tags || {})[tag] || tag;
+          if (!confirm('Delete category "' + nm + '"? Skins in it move to no category (you can still re-add it).')) return;
+          try { const r = await skPost({ a: 'del-tag', tag }); SKS.tags = r.tags; toast('Category deleted'); refreshCatList(); }
+          catch (x) { toast(x.message); }
+        });
+      };
+      refreshCatList();
       ov.querySelector('.nc-go').onclick = async () => {
         const inp = ov.querySelector('.nc-name'), name = inp.value.trim();
         if (!name) return;
         try { const r = await skPost({ a: 'add-tag', tag: name, name }); SKS.tags = r.tags;
-          const list = ov.querySelector('.skcat-list');
-          list.insertAdjacentHTML('beforeend', '<label class="skcat-row"><input type="checkbox" value="' + r.tag + '" checked><span>' + esc(name) + '</span></label>');
-          inp.value = ''; toast('Category "' + name + '" created');
+          inp.value = ''; refreshCatList(r.tag); toast('Category "' + name + '" created');
         } catch (x) { toast(x.message); }
       };
       ov.querySelector('.skcat-save').onclick = async () => {
@@ -1069,7 +1098,8 @@ function drawCashbox() {
       <p class="eyebrow" style="text-transform:none;letter-spacing:0;font-size:12px;margin-top:6px">What the printer charges us. The list rebuilds from the shop on every open — new items appear on their own.</p>
       <div class="sup-grid">${[['printA3','A3 print ₵'],['printA4','A4 print ₵'],['printA5','A5 print ₵'],['lamRough','Lamination rough ₵'],['lamSmoothAlt','Lamination smooth (alt) ₵']].map(([k, l]) => `<label style="display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:#a1a1aa">${l}<input class="in sup-c" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${((CB.supplier.costs || {})[k] || 0).toFixed(2)}" style="margin-top:6px"></label>`).join('')}</div>
       <div class="btnrow"><button class="btn2 gold" id="sup-save">Save supplier costs</button></div>
-      <div class="itemlist" style="margin-top:12px">${(CB.supplier.items || []).map(it => `<div class="meta" style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><span class="mono soft">${cedi(it.cost)}</span></div>`).join('')}</div>
+      <div class="itemlist" style="margin-top:12px">${(CB.supplier.items || []).map(it => `<div class="meta suprow" data-key="${esc(it.key || '')}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><span style="display:flex;align-items:center;gap:8px"><input class="in sup-ikey" data-ikey="${esc(it.key || '')}" type="number" inputmode="decimal" min="0" step="0.01" value="${(+it.cost || 0).toFixed(2)}" style="width:92px;padding:6px 8px" aria-label="Cost for ${esc(it.name)}"><span class="mono soft" style="min-width:64px;text-align:right">${cedi(it.cost)}</span><button class="btn2 danger sup-del" data-supdel="${esc(it.key || '')}">Delete</button></span></div>`).join('')}</div>
+      ${((CB.supplier.allItems || []).filter(it => it.hidden).length ? `<details style="margin-top:10px"><summary class="eyebrow" style="cursor:pointer">Hidden items (${(CB.supplier.allItems || []).filter(it => it.hidden).length}) — restore</summary>${(CB.supplier.allItems || []).filter(it => it.hidden).map(it => `<div class="meta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(it.name)} <span class="eyebrow">${esc(it.kind)}</span></span><button class="btn2 sup-restore" data-suprestore="${esc(it.key || '')}">Restore</button></div>`).join('')}</details>` : '')}
       ${CB.supplier.updatedAt ? `<p class="eyebrow" style="margin-top:8px">last edited ${when(CB.supplier.updatedAt)}</p>` : ''}</div>
     ${hist.length ? `<div class="card"><h3 style="font-size:15px">Past cycles</h3>${hist.map(histRow).join('')}</div>` : ''}
   </div>`;
@@ -1082,11 +1112,16 @@ function drawCashbox() {
     const stat = $c('#cb-stat'); stat.textContent = 'Saving…';
     try { CB = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'cashbox-remove', Brian: +$c('#rm-Brian').value || 0, Baiden: +$c('#rm-Baiden').value || 0 }) }); stat.textContent = 'Saved · ' + other + ' notified'; }
     catch (e) { stat.textContent = e.message; } };
-  $c('#sup-save').onclick = async () => {
-    const supplier = {}; $$('.sup-c').forEach(i => supplier[i.dataset.k] = +i.value || 0);
-    $c('#sup-save').disabled = true;
-    try { const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'supplier-save', supplier }) }); CB.supplier = r.supplier; drawCashbox(); toast('Supplier costs saved'); }
-    catch (e) { toast(e.message); $c('#sup-save').disabled = false; } };
+  const supSave = async (extra) => {
+    const supplier = {}; $('.sup-c').forEach(i => supplier[i.dataset.k] = +i.value || 0);
+    const itemEdits = { ...(extra || {}) };
+    $('.sup-ikey').forEach(i => { const k = i.dataset.ikey; if (k) itemEdits[k] = { ...(itemEdits[k] || {}), cost: +i.value || 0 }; });
+    const r = await api('/api/admin/', { method: 'POST', body: JSON.stringify({ a: 'supplier-save', supplier, itemEdits }) });
+    CB.supplier = r.supplier; drawCashbox(); toast('Supplier costs saved');
+  };
+  $c('#sup-save').onclick = async () => { $c('#sup-save').disabled = true; try { await supSave(); } catch (e) { toast(e.message); $c('#sup-save').disabled = false; } };
+  $c('[data-supdel]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.supdel]: { hidden: true } }); toast('Item hidden — restore anytime below'); } catch (e) { toast(e.message); b.disabled = false; } });
+  $c('[data-suprestore]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.suprestore]: { hidden: false } }); toast('Item restored'); } catch (e) { toast(e.message); b.disabled = false; } });
 
   // hold-to-confirm (6 s) for the destructive buttons, no alert/confirm anywhere
   const holdToDelete = (btn, label, onConfirm) => {
