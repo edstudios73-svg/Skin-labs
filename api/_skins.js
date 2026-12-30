@@ -15,8 +15,11 @@ export const TAGS = { heroes: 'Marvel & heroes', anime: 'Anime', code: 'Coding',
 let CTAGS = null, CTAGS_AT = 0;
 const tagsAll = async () => {
   if (CTAGS && Date.now() - CTAGS_AT < 60e3) return CTAGS;
-  const d = await loadDoc('settings/skin-tags').catch(() => null);
-  CTAGS = { ...TAGS, ...(d && d.tags || {}) }; CTAGS_AT = Date.now(); return CTAGS;
+  const d = await loadDoc('settings/skin-tags').catch(() => null) || {};
+  const merged = { ...TAGS, ...(d.tags || {}) };
+  for (const k of (d.hidden || [])) delete merged[k];
+  for (const [k, n] of Object.entries(d.names || {})) if (merged[k]) merged[k] = n;
+  CTAGS = merged; CTAGS_AT = Date.now(); return CTAGS;
 };
 const vTags = async arr => { const all = await tagsAll(); return [...new Set((Array.isArray(arr) ? arr : []).map(t => String(t || '').toLowerCase()).filter(t => all[t]))]; };
 const prettyTag = t => String(t || '').replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -144,6 +147,31 @@ if (b.a === 'add-tag') {   // owner: create a new skin category, live everywhere
     d.tags[tag] = name; await saveDoc('settings/skin-tags', d);
     CTAGS = { ...TAGS, ...d.tags }; CTAGS_AT = Date.now();
     return json(res, 200, { tags: CTAGS, ok: true, tag, name });
+  }
+  if (b.a === 'rename-tag') {   // owner: rename a category (base or custom) — live everywhere
+    if (!isAdmin(req)) return json(res, 403, { error: 'Only the owner renames categories' });
+    const tag = slug(b.tag || ''), name = str(b.name, 40).trim();
+    if (!tag || !name) return json(res, 400, { error: 'Give the category a name' });
+    const all = await tagsAll();
+    if (!all[tag]) return json(res, 404, { error: 'Unknown category' });
+    const d = await loadDoc('settings/skin-tags').catch(() => null) || { tags: {} };
+    if (d.tags && d.tags[tag]) d.tags[tag] = name; else { d.names = d.names || {}; d.names[tag] = name; }
+    await saveDoc('settings/skin-tags', d);
+    CTAGS = null; const merged = await tagsAll();
+    return json(res, 200, { ok: true, tag, name, tags: merged });
+  }
+  if (b.a === 'del-tag') {   // owner: delete a category (custom tags removed; base tags hidden)
+    if (!isAdmin(req)) return json(res, 403, { error: 'Only the owner deletes categories' });
+    const tag = slug(b.tag || '');
+    if (!tag) return json(res, 400, { error: 'Missing category' });
+    const all = await tagsAll();
+    if (!all[tag]) return json(res, 404, { error: 'Unknown category' });
+    const d = await loadDoc('settings/skin-tags').catch(() => null) || { tags: {} };
+    if (d.tags && d.tags[tag]) delete d.tags[tag];
+    else { d.hidden = [...new Set([...(d.hidden || []), tag])]; }
+    await saveDoc('settings/skin-tags', d);
+    CTAGS = null; const merged = await tagsAll();
+    return json(res, 200, { ok: true, tag, tags: merged });
   }
   if (b.a === 'list') { const featured=await loadDoc('settings/home-featured-skins').catch(()=>null);return json(res,200,{skins:c.skins,prices:prices(),tags:await tagsAll(),fits:FITS,featured:Array.isArray(featured?.ids)?featured.ids:[],featuredAuto:!Array.isArray(featured?.ids)||!featured.ids.length}); }
   if (b.a === 'home-featured') {
