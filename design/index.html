@@ -297,7 +297,28 @@ let PHOTOS = new Set(); fetch('/laptops-photo/index.json').then(r => r.ok ? r.js
 const lapPic = l => PHOTOS.has(l.key) ? `/laptops-photo/${l.key}.webp` : `/laptops-r/${l.key}.webp`;
 const PHOTO = [['ph-black-king-2', 'Black King'], ['ph-warrior-angel', 'Warrior Angel'], ['ph-rose-gold-marble', 'Rose gold marble'], ['ph-silver-butterflies', 'Silver butterflies'], ['ph-blue-neon-shards', 'Blue neon shards'], ['ph-galaxy', 'Blue galaxy'], ['ph-gojo', 'Satoru Gojo'], ['ph-jinx', 'Jinx'], ['ph-tanjiro', 'Demon Slayer'], ['ph-graffiti', 'Red graffiti'], ['ph-starry', 'Starry Night'], ['ph-boondocks', 'Boondocks'], ['ph-joker', 'Joker'], ['ph-marvel', 'Marvel comics'], ['ph-girlpower', 'Girl power'], ['ph-pink', 'Pink waves'], ['ph-rose', 'Rose waves'], ['ph-avengers', 'Avengers'], ['ph-bvs', 'Batman v Superman'], ['ph-spidey-collage', 'Spider-Verse collage'], ['ph-porsche93', 'Porsche 93 race'], ['ph-spidey-comics', 'Spider-Man comics'], ['ph-amg-red', 'AMG red grunge'], ['ph-peaky', 'Peaky Blinders'], ['ph-stay-focused', 'Stay focused'], ['ph-kali', 'Kali hacker'], ['ph-reality', 'Wake up to reality'], ['ph-circuit', 'Circuit board'], ['ph-cute-hacker', 'Cute hacker'], ['ph-code-reaper', 'Code reaper'], ['ph-mountains', 'Comic mountains'], ['ph-coder-bomb', 'Coder sticker bomb'], ['ph-miles', 'Miles Morales'], ['ph-spidey-scrapbook', 'Spidey scrapbook'], ['ph-coding', 'Coding doodles'], ['ph-panther', 'Black Panther blueprint'], ['ph-waterfall', 'Blossom waterfall'], ['ph-tech-logos', 'Tech logos'], ['ph-astronaut', 'Astronaut puzzle'], ['ph-wasd', 'WASD splash'], ['ph-batman', 'Dark Knight'], ['ph-spider-logo', 'Spider logo'], ['ph-panda', 'Peeking panda'], ['ph-joker-ink', 'Joker ink'], ['ph-heisenberg', 'Heisenberg blueprint'], ['ph-butterfly', 'Glitter butterfly'], ['ph-heart-pink', 'Finger heart'], ['ph-heart-fluffy', 'Fluffy finger heart'], ['ph-popbomb', 'Pop culture bomb']];
 const SKINGRP = [["Anime & manga",["ph-gojo","ph-jinx","ph-tanjiro","ph-boondocks","ph-marvel","ph-avengers","ph-bvs","ph-spidey-collage","ph-spidey-comics","ph-miles","ph-spidey-scrapbook","ph-panther","ph-batman","ph-spider-logo","ph-peaky","ph-heisenberg","ph-cute-hacker","ph-kali"]],["Cars",["ph-porsche93","ph-amg-red"]],["Coding & tech",["ph-circuit","ph-code-reaper","ph-coder-bomb","ph-coding","ph-tech-logos","ph-stay-focused","ph-reality","ph-wasd"]],["Art & colour",["ph-rose-gold-marble","ph-silver-butterflies","ph-blue-neon-shards","ph-galaxy","ph-graffiti","ph-starry","ph-pink","ph-rose","ph-girlpower","ph-mountains","ph-waterfall","ph-astronaut","ph-panda","ph-butterfly","ph-heart-pink","ph-heart-fluffy","ph-popbomb","ph-black-king-2","ph-warrior-angel","ph-joker","ph-joker-ink"]],["Solid colours",[]]];
-const SKING = {}; SKINGRP.forEach(([g, ids]) => ids.forEach(id => SKING[id] = g)); const skinCat = x => SKING[x] || 'Other'; const SKINGS = {}; const skinCatsOf = x => SKINGS[x] || (String(x).indexOf('s-') === 0 ? ['Solid colours'] : [skinCat(x)]); const regSkinCats = (id, cats) => { SKINGS[id] = [...new Set(cats.filter(Boolean))]; if (!SKING[id] && SKINGS[id][0]) SKING[id] = SKINGS[id][0]; }; const skinCats = () => [...new Set(PHOTO.flatMap(([id]) => skinCatsOf(id)))]; SKING['s'] = 'Solid colours';
+const UISEL_CSS = '.ui-sel{position:relative;flex:1;min-width:0}.ui-sel-btn{width:100%;display:flex;align-items:center;gap:8px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px 12px;font:600 13px var(--body,inherit);text-align:left;cursor:pointer;min-height:42px}.ui-sel-btn:hover{border-color:#555}.ui-sel-btn .ui-sel-cur{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ui-sel-btn .ui-sel-caret{color:#facc15;font-size:10px;flex-shrink:0;transition:transform .18s ease}.ui-sel.open .ui-sel-btn{border-color:#facc15}.ui-sel.open .ui-sel-caret{transform:rotate(180deg)}.ui-sel-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:300;background:#101012;border:1px solid #333;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.65);padding:6px;max-height:min(320px,55vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3f3f46 transparent}.ui-sel-pop::-webkit-scrollbar{width:6px}.ui-sel-pop::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:99px}.ui-sel-pop::-webkit-scrollbar-track{background:transparent}.ui-sel-it{width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;color:#e5e5e5;font:500 13px var(--body,inherit);padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left}.ui-sel-it:hover{background:#1e1e20}.ui-sel-it.on{background:#facc15;color:#000;font-weight:700}.ui-sel-it .ck{margin-left:auto;font-size:11px;visibility:hidden}.ui-sel-it.on .ck{visibility:visible}.ui-sel-up{bottom:calc(100% + 6px);top:auto}.sel2 .ui-sel-btn{font-size:13px}.skfull-top .ui-sel{flex:1}';
+const uiSelHTML = (opts, cur, label) => '<div class="ui-sel"><button type="button" class="ui-sel-btn" aria-label="' + esc(label || 'Choose') + '" aria-expanded="false"><span class="ui-sel-cur">' + esc((opts.find(o => o[0] === cur) || [])[1] || (opts[0] || [])[1] || '') + '</span><span class="ui-sel-caret">\u25BE</span></button><div class="ui-sel-pop" hidden>' + opts.map(o => '<button type="button" class="ui-sel-it' + (o[0] === cur ? ' on' : '') + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '<span class="ck">\u2713</span></button>').join('') + '</div></div>';
+let uiSelClose = null;
+const uiSelWire = (root, onPick) => {
+  const wrap = root.querySelector('.ui-sel'); if (!wrap) return;
+  const btn = wrap.querySelector('.ui-sel-btn'), pop = wrap.querySelector('.ui-sel-pop'), curEl = wrap.querySelector('.ui-sel-cur');
+  const close = () => { wrap.classList.remove('open'); pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (uiSelClose === close) uiSelClose = null; document.removeEventListener('pointerdown', outside, true); };
+  const outside = e => { if (!wrap.contains(e.target)) close(); };
+  btn.onclick = e => { e.stopPropagation(); const willOpen = pop.hidden;
+    if (uiSelClose && uiSelClose !== close) uiSelClose();
+    if (willOpen) { const r = wrap.getBoundingClientRect(); pop.classList.toggle('ui-sel-up', r.bottom > innerHeight - 360 && r.top > 360);
+      pop.hidden = false; wrap.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); uiSelClose = close;
+      document.addEventListener('pointerdown', outside, true);
+      const sel = pop.querySelector('.ui-sel-it.on') || pop.querySelector('.ui-sel-it'); if (sel) sel.scrollIntoView({ block: 'center' });
+    } else close(); };
+  pop.onclick = e => { e.stopPropagation(); const it = e.target.closest('.ui-sel-it'); if (!it) return;
+    pop.querySelectorAll('.ui-sel-it').forEach(x => x.classList.toggle('on', x === it));
+    curEl.textContent = it.textContent.replace('\u2713','').trim(); close(); onPick(it.dataset.v); };
+  pop.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+  pop.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+};
+const SKING = {}; SKINGRP.forEach(([g, ids]) => ids.forEach(id => SKING[id] = g)); const skinCat = x => SKING[x] || 'Other'; { const st = document.createElement('style'); st.textContent = UISEL_CSS; document.head.appendChild(st); } const SKINGS = {}; const skinCatsOf = x => SKINGS[x] || (String(x).indexOf('s-') === 0 ? ['Solid colours'] : [skinCat(x)]); const regSkinCats = (id, cats) => { SKINGS[id] = [...new Set(cats.filter(Boolean))]; if (!SKING[id] && SKINGS[id][0]) SKING[id] = SKINGS[id][0]; }; const skinCats = () => [...new Set(PHOTO.flatMap(([id]) => skinCatsOf(id)))]; SKING['s'] = 'Solid colours';
 
 const SOLID = [['s-black', 'Matte black', '#121213'], ['s-white', 'Gloss white', '#f2f2f0'], ['s-sand', 'Sand', '#d8cbb6'], ['s-red', 'Deep red', '#6e1a1f'], ['s-navy', 'Navy', '#1d2a44'], ['s-forest', 'Forest green', '#1e4d2b'], ['s-royal', 'Royal blue', '#1f3f9e'], ['s-burgundy', 'Burgundy', '#5e1f2e'], ['s-hotpink', 'Hot pink', '#d63384'], ['s-gold', 'Metallic gold', '#c9a227']];
 
@@ -306,6 +327,7 @@ let L = null, col = '', surf = 'lid', sel = -1, lidA = 108, hist = [], skinSize 
 const texture = { lid: 'smooth', kb: 'smooth', bot: 'smooth', pad: 'smooth' };
 let CATPICK = '', skFull = false, CUSTOM = localStorage.getItem('sl-custom-colour') || '';
 let __lastY = 0;
+addEventListener('popstate', () => { if (uiSelClose) uiSelClose(); });
 addEventListener('scroll', () => { const y = scrollY, c = document.querySelector('.skincat'); if (c) c.classList.toggle('hide', y > __lastY + 4 && y > 140); __lastY = y; }, { passive: true });
 const MATS = {};   // filled by the 3D builder: the materials of the lid, keyboard and bottom panels
 let texTouched = false, texGate = false;   // rough = matte/sand lamination
@@ -1258,9 +1280,9 @@ function paintSkFull() {
 function openSkFull() {
   if (skOverlay) return;
   const el = document.createElement('div'); el.className = 'skfull'; el.id = 'skfull'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'All skins');
-  el.innerHTML = '<div class="skfull-top"><select id="skfcat" aria-label="Skin category"><option value="">All categories</option>' + skinCats().map(g => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select><button type="button" class="skx" id="skfx" aria-label="Close full screen">✕</button></div><p class="skfull-hint">Tap a skin to use it · phone back or ✕ closes</p><div class="skfull-grid" id="skfgrid"></div>';
+  el.innerHTML = '<div class="skfull-top">' + uiSelHTML([['', 'All categories']].concat(skinCats().map(g => [g, g])), CATPICK, 'Skin category') + '<button type="button" class="skx" id="skfx" aria-label="Close full screen">✕</button></div><p class="skfull-hint">Tap a skin to use it · phone back or ✕ closes</p><div class="skfull-grid" id="skfgrid"></div>';
   document.body.appendChild(el); skOverlay = el; document.body.style.overflow = 'hidden';
-  el.querySelector('#skfcat').onchange = e => { CATPICK = e.target.value; paintSkFull(); };
+  uiSelWire(el, v => { CATPICK = v; paintSkFull(); });
   el.querySelector('#skfx').onclick = () => closeSkFull(false);
   el.querySelector('#skfgrid').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });
   el.querySelector('#skfgrid').onclick = e => {
@@ -1276,12 +1298,11 @@ function openSkFull() {
 function pane() {
   const p = $('#pane'); refresh();
   if (tab === 'stickers') { const c = CAT[ccat], pk = PK[cpack]; warmAtlas(c.packs);
-    p.innerHTML = `<div class="sel2"><label><span class="lbl">Category</span><select id="cats">${D.cats.map(x => `<option value="${x.id}" ${x.id === ccat ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-      <label><span class="lbl">Pack</span><select id="packs">${c.packs.map(id => `<option value="${id}" ${id === cpack ? 'selected' : ''}>${esc(PK[id].name.charAt(0) + PK[id].name.slice(1).toLowerCase())}</option>`).join('')}</select></label></div>
+    p.innerHTML = `<div class="sel2"><label><span class="lbl">Category</span>${uiSelHTML(D.cats.map(x => [x.id, x.name]), ccat, 'Sticker category')}</label>
+      <label><span class="lbl">Pack</span>${uiSelHTML(c.packs.map(id => [id, PK[id].name.charAt(0) + PK[id].name.slice(1).toLowerCase()]), cpack, 'Pack')}</label></div>
       <button class="bomb" id="bomb"><span>Sticker-bomb the ${SN[surf].toLowerCase()}</span><small>${esc(pk.name.charAt(0) + pk.name.slice(1).toLowerCase())} · ${Math.min(pk.items.length, BOMBN)} stickers in one tap</small></button>
       <div class="tray" id="tray">${pk.items.map(it => `<button class="tile" data-k="${it[0]}">${spr(pk, it, 48)}<span class="c">${it[0]}</span></button>`).join('')}</div>`;
-    $('#cats').onchange = e => { ccat = e.target.value; cpack = CAT[ccat].packs[0]; pane(); };
-    $('#packs').onchange = e => { cpack = e.target.value; pane(); };
+    { const sels = p.querySelectorAll('.ui-sel'); if (sels[0]) uiSelWire(sels[0].closest('label') || sels[0], v => { ccat = v; cpack = CAT[ccat].packs[0]; pane(); }); if (sels[1]) uiSelWire(sels[1].closest('label') || sels[1], v => { cpack = v; pane(); }); }
     $('#bomb').onclick = () => bomb(pk);
     $('#tray').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; snap(); const W = surf === 'kb' ? [.2 + Math.random() * .6, .72 + Math.random() * .18] : [.2 + Math.random() * .6, .2 + Math.random() * .6];
       const o = { c: b.dataset.k, x: W[0], y: W[1], s: Math.min(.3, 5.5 / L.w), r: Math.round(Math.random() * 16 - 8) };
@@ -1293,14 +1314,14 @@ function pane() {
     if (!CATPICK) CATPICK = '';
     const inCat = x => !CATPICK || skinCatsOf(x).includes(CATPICK);
     const photos = PHOTO.filter(([id]) => inCat(id)), solids = SOLID.filter(([id]) => inCat(id));
-    p.innerHTML = '<div class="skincat"><button type="button" class="skexpand" id="skexpand" aria-label="See all skins" title="See all skins">⤢</button><select id="skcat" aria-label="Skin category"><option value="">Choose category</option>' + skinCats().map(g => '<option value="' + esc(g) + '" ' + (CATPICK === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></div>' +
+    p.innerHTML = '<div class="skincat"><button type="button" class="skexpand" id="skexpand" aria-label="See all skins" title="See all skins">⤢</button>' + uiSelHTML([['', 'Choose category']].concat(skinCats().map(g => [g, g])), CATPICK, 'Skin category') + '</div>' +
       '<div class="skins' + (skFull ? ' full' : '') + '" id="sk">' + (skFull ? '<button class="skx" id="skx" type="button" aria-label="Close full screen">✕</button>' : '') + '<button class="sk ' + (!skin[tg] ? 'on' : '') + '" data-x=""><span style="display:grid;place-items:center;color:#777">∅</span><span class="lbl">No skin</span></button>' +
       '<button class="sk sk-cust ' + (skin[tg] === 's-custom' ? 'on' : '') + '" data-x="s-custom" type="button"><span class="custplus" style="background:' + (CUSTOM || 'conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f0)') + '">' + (CUSTOM ? '' : '+') + '</span><span class="lbl">Custom colour</span></button>' +
       photos.map(([id, n]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background-image:url(/skins/' + id + '-s.' + IX + ')"></span><span class="lbl">' + n + '</span></button>').join('') +
       solids.map(([id, n, c]) => '<button class="sk ' + (skin[tg] === id ? 'on' : '') + '" data-x="' + id + '"><span style="background:' + c + '"></span><span class="lbl">' + n + '</span></button>').join('') + '</div>' +
       '<p class="fitn">' + (tg === 'pad' ? 'Just the trackpad. It still clicks and swipes.' : 'Cut to fit your ' + esc(L.brand) + ' ' + L.scr + '″. Your price shows in the cart.') + '</p>';
     fixThumbs(p);
-    const catSel = $('#skcat'); if (catSel) catSel.onchange = e => { CATPICK = e.target.value; pane(); };
+    uiSelWire(p, v => { CATPICK = v; pane(); });
     const skExp = $('#skexpand'); if (skExp) skExp.onclick = () => openSkFull();
     const skx = $('#skx'); if (skx) skx.onclick = e => { e.stopPropagation(); skFull = false; pane(); };
     $('#sk').addEventListener('pointerdown', e => { const b = e.target.closest('[data-x]'); if (b && /^(ph|sk)-/.test(b.dataset.x)) skinImg(b.dataset.x); });
