@@ -109,6 +109,12 @@ export default async function handler(req, res) {
     const doc = (await loadDoc('settings/cashbox').catch(() => null)) || {};
     doc.supplier = {};
     for (const [k, v] of Object.entries(b.supplier || {})) { const n = Math.max(0, +v || 0); if (n) doc.supplier[k] = n; }
+    if (b.itemEdits && typeof b.itemEdits === 'object') {
+      const cur = (await loadDoc('settings/cashbox').catch(() => null)) || {};
+      const ov = cur.itemOverrides || {};
+      for (const [k, e] of Object.entries(b.itemEdits)) { if (!e) continue; ov[k] = { cost: typeof e.cost === 'number' ? e.cost : (ov[k] && ov[k].cost), hidden: !!e.hidden }; }
+      doc.itemOverrides = ov;
+    }
     doc.supplierUpdatedAt = Date.now(); doc.supplierUpdatedBy = by;
     await saveDoc('settings/cashbox', doc);
     return json(res, 200, { ok: true, supplier: await supplierSheet() });
@@ -389,5 +395,8 @@ async function supplierSheet() {
   items.push({ key: 'kb', name: 'Keyboard skin', kind: 'Skin', cost: cbRound(costs.printA4 + costs.lamRough), note: 'A4 print + lamination' });
   items.push({ key: 'tp', name: 'Trackpad skin', kind: 'Skin', cost: cbRound(costs.printA5 + costs.lamRough), note: 'A5 print + lamination' });
   items.push({ key: 'decal', name: 'Laptop Art cut-out', kind: 'Decal', cost: cbRound(costs.printA4 + costs.lamRough), note: 'A4 print + lamination' });
-  return { costs, items, updatedAt: d.supplierUpdatedAt || null, updatedBy: d.supplierUpdatedBy || null };
+  const ov = d.itemOverrides || {};
+  for (const it of items) { const o = ov[it.key]; if (o) { if (typeof o.cost === 'number') it.cost = cbRound(o.cost); if (o.hidden) it.hidden = true; } }
+  const visible = items.filter(it => !it.hidden);
+  return { costs, items: visible, allItems: items, hiddenKeys: Object.keys(ov).filter(k => ov[k] && ov[k].hidden), overrides: ov, updatedAt: d.supplierUpdatedAt || null, updatedBy: d.supplierUpdatedBy || null };
 }
