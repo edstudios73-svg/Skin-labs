@@ -1,4 +1,4 @@
-﻿// Shared helpers for the Skin Lab order backend (Vercel Functions + Vercel Blob).
+// Shared helpers for the Skin Lab order backend (Vercel Functions + Vercel Blob).
 import { list, put, del } from './_blob.js';
 import { sendReceipt } from './_receipt.js';
 import { timingSafeEqual, createHmac } from 'crypto';
