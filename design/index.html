@@ -271,12 +271,18 @@ body.cmping #pane,body.cmping #surf{opacity:.45}
 html.hm-lock,html.hm-lock body{overflow:hidden!important}
 @media (max-width:999px){
   .hb-m,.hic-search-m{display:inline-flex}
-  .top .brand{display:none!important}
-  .top .wrap,.top{justify-content:flex-start}
+  .top .brand-slot{display:flex;align-items:center;gap:6px;min-width:0}
+  .top .brand{display:flex!important;min-width:0}
+  .top .brand .wm{font-size:19px}
+  .top .brand i,.top .brand small{display:none!important}
+  .top .brand{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+  .top .wrap{position:relative;justify-content:space-between}
+  .top .wrap .brand-slot .brand{position:absolute}
   .top .hicons{margin-left:auto}
   .top .nav{display:none!important}
   .top .hic-sv{display:none!important}
   .top .hcart{display:none!important}
+  .top .hic-search-m{display:none!important}
 }
 @media (min-width:1000px){.hm,.hb,.hb-m,.hic-search-m{display:none!important}}
 </style>
@@ -285,7 +291,7 @@ html.hm-lock,html.hm-lock body{overflow:hidden!important}
 </head><body>
 <header class="top"><div class="brand-slot"><button type="button" class="hb hb-m" aria-label="Open menu" aria-controls="hm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="brand" href="/" style="color:#fff;text-decoration:none"><b>Skin Lab</b><i></i><small>BY BAIDEN<br>CREATIVES</small></a></div>
 <nav class="nav2" aria-label="Main"><a href="/">Home</a><a href="/shop/">Shop</a><a href="/#stickers">Build a pack</a><a href="/design/" class="on" aria-current="page">Design Studio</a><a href="/testimony/">Testimonials</a><a href="/contact/">Contact</a><span class="hmore"><button type="button" class="hmore-b" aria-haspopup="true" aria-expanded="false">More <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="hmore-menu" role="menu" hidden><a href="/faq/" role="menuitem">FAQ</a><a href="/about/" role="menuitem">About</a><a href="/terms/" role="menuitem">Terms of service</a><a href="/privacy/" role="menuitem">Privacy policy</a><a href="/delivery/" role="menuitem">Delivery &amp; returns</a><a href="/care/" role="menuitem">Care guide</a><a href="/contact/" role="menuitem">Contact</a></div></span></nav>
-<div class="hic2"><a href="/#search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a><a href="/#account" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a><a href="/#cart" aria-label="Cart" class="hcart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="hbd" hidden></span></a><a class="hic hic-search-m" href="/#search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a></div></header>
+<div class="hic2"><a href="/#search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a><a href="/#account" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a><a href="/#cart" aria-label="Cart" class="hcart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="hbd" hidden></span></a></div></header>
 <main class="wrap" id="app"></main>
 <nav class="tabs"><a href="/">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3Z"/></svg>Home</a><a href="/#stickers">
@@ -346,8 +352,9 @@ const uiSelWire = (root, onPick) => {
   const outside = e => { if (!wrap.contains(e.target)) close(); };
   btn.onclick = e => { e.stopPropagation(); const willOpen = pop.hidden;
     if (uiSelClose && uiSelClose !== close) uiSelClose();
-    if (willOpen) { const r = wrap.getBoundingClientRect(); const up = r.bottom > innerHeight - 360 && r.top > 360;
+    if (willOpen) { const r = wrap.getBoundingClientRect(); const spaceAbove = r.top - 8, spaceBelow = innerHeight - r.bottom - 8; const up = spaceAbove > spaceBelow;
       pop.style.left = r.left + 'px'; pop.style.width = r.width + 'px'; pop.style.right = 'auto';
+      pop.style.maxHeight = Math.max(120, Math.min(340, up ? spaceAbove : spaceBelow)) + 'px';
       if (up) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 6) + 'px'; } else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 6) + 'px'; }
       pop.classList.toggle('ui-sel-up', up);
       pop.hidden = false; wrap.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); uiSelClose = close;
@@ -1412,9 +1419,9 @@ fetch('/api/skins/').then(r => r.ok ? r.json() : null).then(j => { if (!j) retur
       '<div class="hm-top"><a class="hm-brand" href="/"><span class="wm">Skin<b>Lab</b></span><i></i><small>BY BAIDEN<br>CREATIVES</small></a>' +
       '<button type="button" class="hm-x" id="hm-x" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
       '<nav class="hm-list" id="hm-list" aria-label="Menu"><div class="sec">Shop</div>' +
-      '<a href="/"><span>Home</span><span class="go">›</span></a><a href="/shop/"><span>Shop</span><span class="go">›</span></a><a href="/#stickers"><span>Build a pack</span><span class="go">›</span></a><a href="/design/"><span>Design Studio</span><span class="go">›</span></a>' +
+      '<a href="/"><span>Home</span><span class="go">\u203a</span></a><a href="/shop/"><span>Shop</span><span class="go">\u203a</span></a><a href="/#stickers"><span>Build a pack</span><span class="go">\u203a</span></a><a href="/design/"><span>Design Studio</span><span class="go">\u203a</span></a>' +
       '<div class="sec">Company &amp; help</div>' +
-      '<a href="/testimony/"><span>Testimonials</span><span class="go">›</span></a><a href="/faq/"><span>FAQ</span><span class="go">›</span></a><a href="/about/"><span>About</span><span class="go">›</span></a><a href="/terms/"><span>Terms of service</span><span class="go">›</span></a><a href="/privacy/"><span>Privacy policy</span><span class="go">›</span></a><a href="/delivery/"><span>Delivery &amp; returns</span><span class="go">›</span></a><a href="/care/"><span>Care guide</span><span class="go">›</span></a><a href="/contact/"><span>Contact</span><span class="go">›</span></a>' +
+      '<a href="/testimony/"><span>Testimonials</span><span class="go">\u203a</span></a><a href="/faq/"><span>FAQ</span><span class="go">\u203a</span></a><a href="/about/"><span>About</span><span class="go">\u203a</span></a><a href="/terms/"><span>Terms of service</span><span class="go">\u203a</span></a><a href="/privacy/"><span>Privacy policy</span><span class="go">\u203a</span></a><a href="/delivery/"><span>Delivery &amp; returns</span><span class="go">\u203a</span></a><a href="/care/"><span>Care guide</span><span class="go">\u203a</span></a><a href="/contact/"><span>Contact</span><span class="go">\u203a</span></a>' +
       '</nav></div>';
     document.body.appendChild(hm);
     hm.addEventListener('click', function(e){ if (e.target === hm) close(); });
