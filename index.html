@@ -1079,12 +1079,18 @@ footer{display:block;margin-top:56px;padding-top:28px;border-top:1px solid var(-
 html.hm-lock,html.hm-lock body{overflow:hidden!important}
 @media (max-width:999px){
   .hb-m,.hic-search-m{display:inline-flex}
-  .top .brand{display:none!important}
-  .top .wrap,.top{justify-content:flex-start}
+  .top .brand-slot{display:flex;align-items:center;gap:6px;min-width:0}
+  .top .brand{display:flex!important;min-width:0}
+  .top .brand .wm{font-size:19px}
+  .top .brand i,.top .brand small{display:none!important}
+  .top .brand{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+  .top .wrap{position:relative;justify-content:space-between}
+  .top .wrap .brand-slot .brand{position:absolute}
   .top .hicons{margin-left:auto}
   .top .nav{display:none!important}
   .top .hic-sv{display:none!important}
   .top .hcart{display:none!important}
+  .top .hic-search-m{display:none!important}
 }
 @media (min-width:1000px){.hm,.hb,.hb-m,.hic-search-m{display:none!important}}
 </style>
@@ -1100,7 +1106,6 @@ html.hm-lock,html.hm-lock body{overflow:hidden!important}
   <a class="hic" href="#account" id="hd-acc" aria-label="Your account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
   <a class="hic hic-sv" href="#saved" id="hd-saved" aria-label="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg><i hidden>0</i></a>
   <button type="button" class="hic hic-cart" id="nv-cart" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="bd" id="nv-bd" hidden>0</span></button>
-  <a class="hic hic-search-m" href="#search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
   </div>
 </div></header>
 
@@ -1270,9 +1275,9 @@ document.querySelectorAll('.faq-i').forEach(d => d.addEventListener('toggle', ()
       '<div class="hm-top"><a class="hm-brand" href="/"><span class="wm">Skin<b>Lab</b></span><i></i><small>BY BAIDEN<br>CREATIVES</small></a>' +
       '<button type="button" class="hm-x" id="hm-x" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
       '<nav class="hm-list" id="hm-list" aria-label="Menu"><div class="sec">Shop</div>' +
-      '<a href="/"><span>Home</span><span class="go">›</span></a><a href="/shop/"><span>Shop</span><span class="go">›</span></a><a href="/#stickers"><span>Build a pack</span><span class="go">›</span></a><a href="/design/"><span>Design Studio</span><span class="go">›</span></a>' +
+      '<a href="/"><span>Home</span><span class="go">\u203a</span></a><a href="/shop/"><span>Shop</span><span class="go">\u203a</span></a><a href="/#stickers"><span>Build a pack</span><span class="go">\u203a</span></a><a href="/design/"><span>Design Studio</span><span class="go">\u203a</span></a>' +
       '<div class="sec">Company &amp; help</div>' +
-      '<a href="/testimony/"><span>Testimonials</span><span class="go">›</span></a><a href="/faq/"><span>FAQ</span><span class="go">›</span></a><a href="/about/"><span>About</span><span class="go">›</span></a><a href="/terms/"><span>Terms of service</span><span class="go">›</span></a><a href="/privacy/"><span>Privacy policy</span><span class="go">›</span></a><a href="/delivery/"><span>Delivery &amp; returns</span><span class="go">›</span></a><a href="/care/"><span>Care guide</span><span class="go">›</span></a><a href="/contact/"><span>Contact</span><span class="go">›</span></a>' +
+      '<a href="/testimony/"><span>Testimonials</span><span class="go">\u203a</span></a><a href="/faq/"><span>FAQ</span><span class="go">\u203a</span></a><a href="/about/"><span>About</span><span class="go">\u203a</span></a><a href="/terms/"><span>Terms of service</span><span class="go">\u203a</span></a><a href="/privacy/"><span>Privacy policy</span><span class="go">\u203a</span></a><a href="/delivery/"><span>Delivery &amp; returns</span><span class="go">\u203a</span></a><a href="/care/"><span>Care guide</span><span class="go">\u203a</span></a><a href="/contact/"><span>Contact</span><span class="go">\u203a</span></a>' +
       '</nav></div>';
     document.body.appendChild(hm);
     hm.addEventListener('click', function(e){ if (e.target === hm) close(); });
