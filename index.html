@@ -1282,6 +1282,7 @@ document.querySelectorAll('.faq-i').forEach(d => d.addEventListener('toggle', ()
   function close(){ var hm=document.getElementById('hm'); if(!hm) return; hm.classList.remove('open'); hm.setAttribute('aria-hidden','true'); document.documentElement.classList.remove('hm-lock'); if (history.state && history.state.hm) { try { history.back(); } catch(e){} } }
   function open(){ ensure(); var hm=document.getElementById('hm'); hm.classList.add('open'); hm.setAttribute('aria-hidden','false'); document.documentElement.classList.add('hm-lock'); try { history.pushState({ hm:1 }, ''); } catch(e){} }
   window.addEventListener('popstate', function(){ var hm=document.getElementById('hm'); if (hm && hm.classList.contains('open')) { hm.classList.remove('open'); hm.setAttribute('aria-hidden','true'); document.documentElement.classList.remove('hm-lock'); } });
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.hb-m')) { e.preventDefault(); open(); } });
   window.__hmOpen = open;
 })();
 (function(){ // desktop More dropdown
