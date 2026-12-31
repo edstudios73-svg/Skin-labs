@@ -240,13 +240,52 @@ body.cmping #pane,body.cmping #surf{opacity:.45}
 .studio-dock{display:flex!important;position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:250}.studio-dock #dock-count{font:600 10px var(--mono);letter-spacing:.04em;color:#d4d0c4}.topjump{bottom:calc(138px + env(safe-area-inset-bottom,0px))}}
 
 .cpick{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px}.cpick-card{background:#111;border:1px solid #333;border-radius:14px;padding:22px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px}.cpick-card b{font-size:18px}.cpick-card input[type=color]{width:100%;height:52px;border:none;background:none;cursor:pointer}.cp-presets{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.cp-presets button{aspect-ratio:1;border-radius:8px;border:1px solid #444;cursor:pointer}.cp-hex{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:#aaa}.cp-hex input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff;font-family:monospace}.cp-row{display:flex;gap:10px;justify-content:center}.cp-ok{background:#FFD21F;color:#111;border:none;border-radius:99px;padding:10px 18px;font-weight:800;cursor:pointer}.cp-x{background:none;border:1px solid #444;color:#ccc;border-radius:99px;padding:10px 14px;cursor:pointer}.custplus{display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;text-shadow:0 1px 4px #000}.sk-cust{border:2px solid #FFD21F}.sk-cust .lbl{font-weight:800;color:#FFD21F}
+
+/* ===== 2026 header: mobile hamburger drawer + desktop More menu ===== */
+.hb{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:none;background:none;color:#fff;padding:0;cursor:pointer;flex:none}
+.hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.hb-m,.hic-search-m{display:none}
+.hmore{position:relative;display:inline-flex;align-items:center}
+.hmore-b{display:inline-flex;align-items:center;gap:4px;background:none;border:none;cursor:pointer;font:inherit;color:inherit}
+.hmore-b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+.hmore.open .hmore-b svg{transform:rotate(180deg)}
+.hmore-menu{position:absolute;top:calc(100% + 10px);right:0;min-width:230px;background:#0d0d0e;border:1px solid #2a2a2c;border-radius:14px;padding:6px;box-shadow:0 24px 60px rgba(0,0,0,.7);z-index:400}
+.hmore-menu a{display:block;padding:11px 14px;border-radius:9px;color:#e8e8e8!important;font:500 14px/1.3 var(--body,system-ui)!important;text-decoration:none;font-weight:500!important}
+.hmore-menu a:hover{background:#1d1d1f;color:#fff!important}
+.hm{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.62);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.hm.open{opacity:1;pointer-events:auto}
+.hm-panel{position:absolute;top:0;left:0;bottom:0;width:min(86vw,340px);background:#0b0b0c;border-right:1px solid #242426;display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .26s cubic-bezier(.2,.7,.2,1);box-shadow:24px 0 60px rgba(0,0,0,.6)}
+.hm.open .hm-panel{transform:none}
+.hm-top{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;border-bottom:1px solid #1f1f21}
+.hm-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;min-width:0}
+.hm-brand .wm{font-weight:700;font-size:21px;letter-spacing:-.045em;line-height:1;white-space:nowrap}
+.hm-brand i{width:1px;height:24px;background:#3a3a3d;flex:none}
+.hm-brand small{font-family:var(--mono,ui-monospace,monospace);font-size:7.5px;line-height:1.35;letter-spacing:.24em;text-transform:uppercase;color:#bdbdbd;white-space:nowrap}
+.hm-x{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border:none;background:none;color:#fff;cursor:pointer;flex:none}
+.hm-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.hm-list{flex:1;overflow-y:auto;padding:10px 10px 24px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3f3f46 transparent}
+.hm-list a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-radius:10px;color:#e8e8e8;text-decoration:none;font:500 15px/1.2 var(--body,system-ui,sans-serif)}
+.hm-list a:hover,.hm-list a.on{background:#1a1a1c;color:#fff}
+.hm-list a .go{color:#5c5c60;font-size:13px}
+.hm-list .sec{font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.2em;text-transform:uppercase;color:#6d6d70;padding:16px 14px 6px}
+html.hm-lock,html.hm-lock body{overflow:hidden!important}
+@media (max-width:999px){
+  .hb-m,.hic-search-m{display:inline-flex}
+  .top .brand{display:none!important}
+  .top .wrap,.top{justify-content:flex-start}
+  .top .hicons{margin-left:auto}
+  .top .nav{display:none!important}
+  .top .hic-sv{display:none!important}
+  .top .hcart{display:none!important}
+}
+@media (min-width:1000px){.hm,.hb,.hb-m,.hic-search-m{display:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/vendor/three/three.module.min.js"><link rel="modulepreload" href="/vendor/three/OrbitControls.js">
 </head><body>
-<header class="top"><a class="brand" href="/" style="color:#fff;text-decoration:none"><b>Skin Lab</b><i></i><small>BY BAIDEN<br>CREATIVES</small></a>
-<nav class="nav2" aria-label="Main"><a href="/">Home</a><a href="/shop/">Shop</a><a href="/#stickers">Build a pack</a><a href="/design/" class="on" aria-current="page">Design Studio</a><a href="/testimony/">Testimonials</a><a href="/contact/">Contact</a></nav>
-<div class="hic2"><a href="/#search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a><a href="/#account" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a><a href="/#cart" aria-label="Cart" class="hcart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="hbd" hidden></span></a></div></header>
+<header class="top"><div class="brand-slot"><button type="button" class="hb hb-m" aria-label="Open menu" aria-controls="hm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="brand" href="/" style="color:#fff;text-decoration:none"><b>Skin Lab</b><i></i><small>BY BAIDEN<br>CREATIVES</small></a></div>
+<nav class="nav2" aria-label="Main"><a href="/">Home</a><a href="/shop/">Shop</a><a href="/#stickers">Build a pack</a><a href="/design/" class="on" aria-current="page">Design Studio</a><a href="/testimony/">Testimonials</a><a href="/contact/">Contact</a><span class="hmore"><button type="button" class="hmore-b" aria-haspopup="true" aria-expanded="false">More <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="hmore-menu" role="menu" hidden><a href="/faq/" role="menuitem">FAQ</a><a href="/about/" role="menuitem">About</a><a href="/terms/" role="menuitem">Terms of service</a><a href="/privacy/" role="menuitem">Privacy policy</a><a href="/delivery/" role="menuitem">Delivery &amp; returns</a><a href="/care/" role="menuitem">Care guide</a><a href="/contact/" role="menuitem">Contact</a></div></span></nav>
+<div class="hic2"><a href="/#search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a><a href="/#account" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a><a href="/#cart" aria-label="Cart" class="hcart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="hbd" hidden></span></a><a class="hic hic-search-m" href="/#search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a></div></header>
 <main class="wrap" id="app"></main>
 <nav class="tabs"><a href="/">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3Z"/></svg>Home</a><a href="/#stickers">
@@ -1362,4 +1401,38 @@ const addAdminSkins = j => { let n = 0; const pretty2 = tt => String(tt).replace
 try { addAdminSkins(JSON.parse(localStorage.getItem('sl-skins') || 'null')); } catch (e) {}
 fetch('/api/skins/').then(r => r.ok ? r.json() : null).then(j => { if (!j) return; try { localStorage.setItem('sl-skins', JSON.stringify(j)); } catch (e) {} { addAdminSkins(j); if ($('#tray')) pane(); } }).catch(() => {});
 </script><script>/* never show a studio page iOS restored from memory: always the newest version */addEventListener('pageshow',e=>{if(e.persisted)location.reload()});if('serviceWorker'in navigator&&navigator.serviceWorker.controller)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});</script>
-</body></html>
+</body><script>
+(function(){
+  if (window.__hmInit) return; window.__hmInit = 1;
+  function ensure(){
+    if (document.getElementById('hm')) return;
+    var hm = document.createElement('div');
+    hm.id = 'hm'; hm.className = 'hm'; hm.setAttribute('aria-hidden','true');
+    hm.innerHTML = '<div class="hm-panel" role="dialog" aria-modal="true" aria-label="Menu">' +
+      '<div class="hm-top"><a class="hm-brand" href="/"><span class="wm">Skin<b>Lab</b></span><i></i><small>BY BAIDEN<br>CREATIVES</small></a>' +
+      '<button type="button" class="hm-x" id="hm-x" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+      '<nav class="hm-list" id="hm-list" aria-label="Menu"><div class="sec">Shop</div>' +
+      <a href="/"><span>Home</span><span class="go">›</span></a><a href="/shop/"><span>Shop</span><span class="go">›</span></a><a href="/#stickers"><span>Build a pack</span><span class="go">›</span></a><a href="/design/"><span>Design Studio</span><span class="go">›</span></a> +
+      '<div class="sec">Company &amp; help</div>' +
+      <a href="/testimony/"><span>Testimonials</span><span class="go">›</span></a><a href="/faq/"><span>FAQ</span><span class="go">›</span></a><a href="/about/"><span>About</span><span class="go">›</span></a><a href="/terms/"><span>Terms of service</span><span class="go">›</span></a><a href="/privacy/"><span>Privacy policy</span><span class="go">›</span></a><a href="/delivery/"><span>Delivery &amp; returns</span><span class="go">›</span></a><a href="/care/"><span>Care guide</span><span class="go">›</span></a><a href="/contact/"><span>Contact</span><span class="go">›</span></a> +
+      '</nav></div>';
+    document.body.appendChild(hm);
+    hm.addEventListener('click', function(e){ if (e.target === hm) close(); });
+    document.getElementById('hm-x').onclick = function(){ close(); };
+    hm.querySelectorAll('.hm-list a').forEach(function(a){ a.addEventListener('click', function(){ close(); }); });
+  }
+  function close(){ var hm=document.getElementById('hm'); if(!hm) return; hm.classList.remove('open'); hm.setAttribute('aria-hidden','true'); document.documentElement.classList.remove('hm-lock'); if (history.state && history.state.hm) { try { history.back(); } catch(e){} } }
+  function open(){ ensure(); var hm=document.getElementById('hm'); hm.classList.add('open'); hm.setAttribute('aria-hidden','false'); document.documentElement.classList.add('hm-lock'); try { history.pushState({ hm:1 }, ''); } catch(e){} }
+  window.addEventListener('popstate', function(){ var hm=document.getElementById('hm'); if (hm && hm.classList.contains('open')) { hm.classList.remove('open'); hm.setAttribute('aria-hidden','true'); document.documentElement.classList.remove('hm-lock'); } });
+  window.__hmOpen = open;
+})();
+(function(){ // desktop More dropdown
+  var w = document.querySelector('.hmore'); if (!w) return;
+  var b = w.querySelector('.hmore-b'), menu = w.querySelector('.hmore-menu');
+  function close(){ w.classList.remove('open'); menu.hidden = true; b.setAttribute('aria-expanded','false'); }
+  b.onclick = function(e){ e.stopPropagation(); var willOpen = menu.hidden; if (willOpen) { menu.hidden = false; w.classList.add('open'); b.setAttribute('aria-expanded','true'); } else close(); };
+  menu.addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+})();</script>
+</html>
