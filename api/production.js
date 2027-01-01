@@ -73,7 +73,15 @@ const summary = (j, o) => ({ id: j.id, at: j.at, stage: j.stage, failed: !!j.fai
 let SHOP = null;
 async function shopData(base) {   // the shop's own sticker data (data.<hash>.js) + packs added in the admin
   if (SHOP && Date.now() - SHOP.at < 10 * 60e3) return SHOP;
-  const html = await (await fetch(base + '/')).text(), f = (html.match(/src="\/?(data\.[0-9a-f]{8}\.js)"/) || [])[1]; if (!f) throw new Error('shop data not found');
+  // The homepage is fetched from the canonical site first: when this code runs on the image helper
+  // (Netlify), base can point at a host that is over quota or no longer serves the shop.
+  let html = '', f = '';
+  for (const b of [...new Set([SITE, base])]) {
+    try { html = await (await fetch(b + '/')).text(); } catch (e) { continue; }
+    f = (html.match(/src="\/?(data\.[0-9a-f]{8}\.js)"/) || [])[1];
+    if (f) { base = b; break; }
+  }
+  if (!f) throw new Error('shop data not found');
   const D = JSON.parse((await (await fetch(`${base}/${f}`)).text()).replace(/^window\.SL=/, '').replace(/;\s*$/, ''));
   const drops = await fetch(base + '/api/catalog/').then(r => r.ok ? r.json() : { packs: [] }).catch(() => ({ packs: [] }));
   const PK = Object.fromEntries(D.packs.map(p => [p.id, p])), URL_ = {};
