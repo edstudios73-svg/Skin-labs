@@ -228,7 +228,8 @@ export default async function handler(req, res) {
   const o = f.order; o.history ||= [];
   if (b.a === 'receipt') {   // (re)issue the Xqivo receipt for this paid order
     if (!o.paid) return json(res, 400, { error: 'The order is not paid yet' });
-    const r = await sendReceipt(o);
+    if (b.force) delete o.receipt;                       // resend: drop the stored receipt so a new one is issued
+    const r = b.force ? await resendReceipt(o) : await sendReceipt(o);
     if (r && (r.ok || !r.skipped)) await saveOrder(f.dir, o);
     return json(res, r && r.ok ? 200 : 502, r && r.ok ? { ok: true, receipt: o.receipt } : { error: (r && r.error && r.error.message) || (r && r.skipped) || 'xqivo error', detail: o.receiptError || null });
   }
