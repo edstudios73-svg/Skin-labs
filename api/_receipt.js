@@ -29,7 +29,12 @@ function lineItems(order) {
     items.push({ description: `Single stickers (${singles.length} designs)`, quantity: qty, unitPrice: +(order.singlePrice ?? 3) || 3 });
   }
   for (const d of (order.designs || (order.design ? [order.design] : []))) {
-    items.push({ description: d.name || `Custom ${d.size || ''} pack`.trim() || 'Custom laptop design', quantity: Math.max(1, +d.q || 1), unitPrice: +(d.price ?? 0) || 0 });
+    const q = Math.max(1, +d.q || 1);
+    const unit = d.price ?? d.unitTotal ?? d.skinPrice ?? d.unit ?? 0;
+    let desc = d.name || (d.line ? String(d.line) : '');
+    if (!desc) desc = (d.skins && d.skins.length) ? d.skins.join(' + ') : '';
+    if (!desc) desc = d.size ? `Custom ${d.size} pack` : 'Custom laptop design';
+    items.push({ description: desc, quantity: q, unitPrice: +(unit) || 0 });
   }
   if (!items.length) items.push({ description: 'Skin Lab order ' + (order.id || ''), quantity: 1, unitPrice: +(order.total || 0) || 0 });
   return items;
