@@ -27,7 +27,8 @@ export function priceOrder(b) {
   const designs = Array.isArray(b.designs) ? b.designs.slice(0,20) : b.design ? [b.design] : []; let skinJob = false;
   for (const d of designs) { const q=Math.max(1,Math.min(99,+d.q||1)),raw=d.raw&&d.raw.i?Object.values(d.raw.i).flat():(d.layout||[]), n=raw.filter(o=>!String(Array.isArray(o)?o[0]:o.c).startsWith('XQV-')).length;
     const k=d.raw&&d.raw.k?d.raw.k:null,lap=k?['lid','kb','bot'].some(x=>k[x]):(d.skins||[]).length>0,pad=!!(k&&k.pad);
-    st+=n*PR.single*q;t+=((lap?PR.skin[/^[SMLC]$/.test(d.skinSize)?d.skinSize:'M']:0)+(pad?(PR.tp??30):0))*q;skinJob ||= lap||pad; }
+    const bot=!!(k&&k.bot), tx=d.texture||{}, rough=Object.entries(tx).some(([kk,v])=>v==='rough'&&kk!=='pad');
+    st+=n*PR.single*q;t+=((lap?PR.skin[/^[SMLC]$/.test(d.skinSize)?d.skinSize:'M']:0)+(pad?(PR.tp??30):0)+(bot?(PR.bottom??15):0)+(rough?(PR.rough??15):0))*q;skinJob ||= lap||pad; }
   t += st;
   // Single stickers print on their own A5/A4 sheet, so a handful alone does not pay for the print. Waived when the order
   // already prints a skin (the stickers share that job).
