@@ -120,15 +120,15 @@
 [[headers]]
   for = "/hd/*"
   [headers.values]
-    Cache-Control = "no-store"
+    Cache-Control = "public, max-age=31536000, immutable"
     X-Robots-Tag = "noindex"
 [[headers]]
   for = "/fonts/*"
   [headers.values]
-    Cache-Control = "no-store"
+    Cache-Control = "public, max-age=31536000, immutable"
     X-Robots-Tag = "noindex"
 [[headers]]
   for = "/laptops-real/*"
   [headers.values]
-    Cache-Control = "no-store"
+    Cache-Control = "public, max-age=31536000, immutable"
     X-Robots-Tag = "noindex"
