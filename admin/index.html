@@ -1120,8 +1120,8 @@ function drawCashbox() {
     CB.supplier = r.supplier; drawCashbox(); toast('Supplier costs saved');
   };
   $c('#sup-save').onclick = async () => { $c('#sup-save').disabled = true; try { await supSave(); } catch (e) { toast(e.message); $c('#sup-save').disabled = false; } };
-  $c('[data-supdel]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.supdel]: { hidden: true } }); toast('Item hidden — restore anytime below'); } catch (e) { toast(e.message); b.disabled = false; } });
-  $c('[data-suprestore]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.suprestore]: { hidden: false } }); toast('Item restored'); } catch (e) { toast(e.message); b.disabled = false; } });
+  $$c('[data-supdel]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.supdel]: { hidden: true } }); toast('Item hidden — restore anytime below'); } catch (e) { toast(e.message); b.disabled = false; } });
+  $$c('[data-suprestore]').forEach(b => b.onclick = async () => { b.disabled = true; try { await supSave({ [b.dataset.suprestore]: { hidden: false } }); toast('Item restored'); } catch (e) { toast(e.message); b.disabled = false; } });
 
   // hold-to-confirm (6 s) for the destructive buttons, no alert/confirm anywhere
   const holdToDelete = (btn, label, onConfirm) => {
