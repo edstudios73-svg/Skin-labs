@@ -135,6 +135,14 @@ export default async function handler(req, res) {
   }
   if (b.a === 'cb-order-save') {   // create or edit a manual cash-box order
     if (who !== 'owner') return json(res, 403, { error: 'Only the owners edit cash-box orders' });
+    if (b.fromSite || /^SL-/.test(String(b._id || b.id || ''))) {   // a website order: only its supplier cost + note can change
+      const id = String(b._id || b.id || ''); if (!/^SL-[\w-]+$/.test(id)) return json(res, 400, { error: 'Bad order id' });
+      const d = await cbDoc();
+      if (b.cost != null) { d.orderCosts = d.orderCosts || {}; d.orderCosts[id] = Math.max(0, cbRound(b.cost)); }
+      if (typeof b.note === 'string') { d.orderNotes = d.orderNotes || {}; d.orderNotes[id] = str(b.note, 400); }
+      await cbSaveDoc(d);
+      return json(res, 200, { ok: true, calc: await cashboxCalc() });
+    }
     const item_name = str(b.item_name, 120); if (!item_name) return json(res, 400, { error: 'What did you sell?' });
     const cost = Math.max(0, cbRound(b.cost)), price = Math.max(0, cbRound(b.price));
     const paidBiz = Math.max(0, cbRound(b.paid_biz)), paidPersonal = Math.max(0, cbRound(b.paid_personal));
@@ -153,7 +161,7 @@ export default async function handler(req, res) {
   }
   if (b.a === 'cb-order-act') {   // mark paid / pay print / approve personal / mark repaid / delete
     if (who !== 'owner') return json(res, 403, { error: 'Only the owners change cash-box orders' });
-    const id = String(b.id || ''); if (!/^CB-[\w-]+$/.test(id)) return json(res, 400, { error: 'Bad id' });
+    const id = String(b.id || ''); if (/^SL-/.test(id)) return json(res, 400, { error: 'Website orders: edit the supplier cost from the cash box row' }); if (!/^CB-[\w-]+$/.test(id)) return json(res, 400, { error: 'Bad id' });
     const rec = await loadDoc('cb-orders/' + id).catch(() => null);
     if (!rec) return json(res, 404, { error: 'No such cash-box order' });
     const act = b.act;
@@ -310,9 +318,9 @@ async function cbOrders() {
     const t = (o.paid && o.paid.at) || o.at || 0;
     return t >= d.cutoff && !o.cbIgnore;
   }).map(o => ({
-    id: o.id, fromSite: true, name: o.name, note: '',
+    id: o.id, fromSite: true, name: o.name, note: (d.orderNotes && d.orderNotes[o.id]) || '',
     item_name: (o.packs || []).map(p => p.label || p.key).concat((o.singles || []).length ? [o.singles.reduce((a, x) => a + (+x.q || 1), 0) + ' single stickers'] : []).concat((o.designs || (o.design ? [o.design] : [])).map(x => 'custom ' + (x.size || '') + ' design')).filter(Boolean).join(', ') || 'Skin Lab order',
-    cost: o.partnerCost != null ? +o.partnerCost : cbRound((+o.total || 0) * 0.55),
+    cost: (d.orderCosts && d.orderCosts[o.id] != null) ? +d.orderCosts[o.id] : (o.partnerCost != null ? +o.partnerCost : cbRound((+o.total || 0) * 0.55)),
     price: +o.total || 0,
     paid_biz: 0, paid_personal: 0, personal_who: 'None', personal_approved: false, personal_repaid: false,
     customer_paid: !!o.paid, pay_method: o.paid ? (o.paid.channel === 'mobile_money' ? 'MoMo' : o.paid.channel === 'card' ? 'Card' : 'Cash') : 'POD',
@@ -358,6 +366,7 @@ async function cashboxCalc() {
     cutoff: d.cutoff, seeded: d.seeded,
     removals,
     orders: manual,
+    siteOrders: site,
     calc: {
       cashIn: cbRound(cashIn), paidOut: cbRound(supplierBizPaid + totalRemoved), supplierBizPaid: cbRound(supplierBizPaid),
       stillNeedToPrint: cbRound(stillNeedToPrint), totalRemoved: cbRound(totalRemoved), cashInHand: cbRound(cashInHand),
