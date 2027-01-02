@@ -13,14 +13,14 @@ export default async function handler(req, res) {
     const c = await findCheckout(id); if (!c) return json(res, 404, { error: 'No such order' });
     if (c.ck.status === 'paid') return json(res, 200, { paid: true });
     try { const p = await startPayment(c.ck, baseOf(req)); await saveCheckout(c.dir, c.ck); return json(res, 200, p); }
-    catch (e) { return json(res, 502, { error: e.message || 'Moolre is not answering, try again' }); }
+    catch (e) { return json(res, 502, { error: e.message || 'the payment provider is not answering, try again' }); }
   }
   const o = f.order;
   if (o.paid) return json(res, 200, { paid: true });
   if (['cancelled', 'refunded', 'refund-review'].includes(o.status)) return json(res, 400, { error: 'This order is closed. Chat with us if you still want it' });
   if (!(o.total > 0)) return json(res, 400, { error: 'Nothing to pay on this order' });
   try { const p = await startPayment(o, baseOf(req)); await saveOrder(f.dir, o); return json(res, 200, p); }
-  catch (e) { return json(res, 502, { error: e.message || 'Moolre is not answering, try again' }); }
+  catch (e) { return json(res, 502, { error: e.message || 'the payment provider is not answering, try again' }); }
 }
 
 // GET /api/pay/?go=<ref>: Moolre refuses this host's servers, so the customer's phone asks Moolre for the payment link itself
