@@ -604,9 +604,6 @@ function catRow(id, title, sub, items, f) {
     <div class="pgrid">${items.slice(0, 4).map(prodCard).join('')}</div></section>`;
 }
 function categoryStickerItems(){return D.cats.map(c=>{const p=(c.packs||[]).map(id=>PK[id]).find(x=>x&&x.items&&x.items.length),it=p&&p.items.find(x=>!isFree(x[0])&&CODE[x[0]]);return p&&it?{category:c.name||c.id,pack:p,item:it}:null;}).filter(Boolean);}
-function heroStickerCarousel(items){if(!items.length)return '';return `<section class="hero-warp" aria-label="One featured sticker from each category"><div class="hero-warp-stage" id="hero-warp-stage" tabindex="0" role="region" aria-label="Featured sticker carousel"><div class="hero-warp-ring" id="hero-warp-ring">${items.map((x,i)=>`<a class="hero-warp-card" href="#${esc(x.pack.id)}" style="--card-glow:${skinPalette([x.pack.cat])[0]};--card-deep:${skinPalette([x.pack.cat])[1]}" aria-label="${esc(x.category)}: ${esc(x.item[0])}"><span class="hero-warp-glass"></span><span class="hero-warp-top"><small>${esc(x.category)}</small><i>${String(i+1).padStart(2,'0')} / ${String(items.length).padStart(2,'0')}</i></span><span class="hero-warp-art">${spr(x.pack,x.item,170)}</span><span class="hero-warp-copy"><b>${esc(x.pack.nice||x.pack.name)}</b><small>${esc(x.pack.tag||'Laptop sticker')}</small></span></a>`).join('')}</div><div class="hero-warp-count" id="hero-warp-count">01 / ${String(items.length).padStart(2,'0')}</div><div class="hero-warp-controls"><button type="button" data-hero-step="-1" aria-label="Previous category sticker">←</button><button type="button" data-hero-step="1" aria-label="Next category sticker">→</button></div></div><p class="hero-warp-note">One sticker from every category · tap a card to shop that pack</p></section>`;}
-function wireHeroStickerCarousel(items){const stage=$('#hero-warp-stage'),ring=$('#hero-warp-ring');if(!stage||!ring||!items.length)return()=>{};const cards=[...ring.querySelectorAll('.hero-warp-card')],n=cards.length;let active=0,timer=0,visible=true,startX=null;const mod=(a,m)=>((a%m)+m)%m,draw=()=>{cards.forEach((card,i)=>{const d=mod(i-active+n/2,n)-n/2,abs=Math.abs(d),x=d*Math.min(stage.clientWidth*.68,220),z=-abs*75;card.style.transform=`translate3d(${x}px,0,${z}px) rotateY(${d*-22}deg) rotateZ(${d*1.5}deg) scale(${Math.max(.78,1-abs*.055)})`;card.style.opacity=abs>2.5?'0':'1';card.style.zIndex=String(50-Math.round(abs*5));});$('#hero-warp-count').textContent=`${String(active+1).padStart(2,'0')} / ${String(n).padStart(2,'0')} · ${items[active].category}`;},set=i=>{active=mod(i,n);draw();},stop=()=>{if(timer){clearInterval(timer);timer=0;}},start=()=>{if(!timer&&visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>set(active+1),3600);};const buttons=[...stage.querySelectorAll('[data-hero-step]')],handlers=buttons.map(b=>{const f=()=>{stop();set(active+Number(b.dataset.heroStep));start();};b.addEventListener('click',f);return f;}),down=e=>{startX=e.clientX;},move=e=>{if(startX===null)return;const dx=startX-e.clientX;if(Math.abs(dx)>24){stop();set(active+Math.round(dx/150));startX=e.clientX;}},up=()=>{if(startX!==null){startX=null;start();}};stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();set(active+1);}else if(e.key==='ArrowLeft'){e.preventDefault();set(active-1);}});const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)start();else stop();});io.observe(stage);draw();start();return()=>{stop();io.disconnect();stage.removeEventListener('pointerdown',down);stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);buttons.forEach((b,i)=>b.removeEventListener('click',handlers[i]));};}
-function skinWheelShowcase(list){if(!list.length)return '';return `<section class="skin-cosmos" id="skin-showcase" style="--skin-glow:#86dfca;--skin-deep:#173f45"><div class="skin-wheel-stage" id="skin-wheel-stage" tabindex="0" role="listbox" aria-label="Rotating wheel of nine featured laptop skins"><div class="skin-wheel-ring" id="skin-wheel-ring">${list.slice(0,9).map((s,i)=>{const [glow,deep]=skinPalette(s);return `<a class="skin-wheel-card" href="/design/?skin=${encodeURIComponent(s[0])}" data-title="${esc(s[1])}" aria-selected="${i===0}" aria-label="Preview ${esc(s[1])} in the laptop designer" style="--card-glow:${glow};--card-deep:${deep}"><span class="skin-wheel-face"><img src="skins/${s[0]}-s.${IX}" alt="${esc(s[1])} laptop skin" loading="lazy" draggable="false"><i class="skin-wheel-action">Try in 3D ↗</i></span></a>`;}).join('')}</div><div class="skin-wheel-label" id="skin-wheel-label">Skin Lab<br><b>nine looks</b></div><div class="skin-wheel-title" id="skin-wheel-title" aria-live="polite"></div><ol class="skin-wheel-index" id="skin-wheel-index">${list.slice(0,9).map((s,i)=>`<li><button type="button">${esc(s[1])}</button></li>`).join('')}</ol></div></section>`;}
 function wireHomeSkinWheel(){const stage=$('#skin-wheel-stage'),ring=$('#skin-wheel-ring');if(!stage||!ring)return()=>{};const cards=[...ring.querySelectorAll('.skin-wheel-card')],count=cards.length;if(!count)return()=>{};const last=Math.max(count-1,0),clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v)),lerp=(a,b,t)=>a+(b-a)*t,rad=d=>d*Math.PI/180,bowAt=(drumDeg,bow)=>-bow*(1-Math.cos(rad(drumDeg))),place=(ringDeg,drumDeg,ringR,drumR,bow,m)=>`translateX(${m*bowAt(drumDeg,bow)}px) rotateZ(${(1-m)*ringDeg}deg) translateY(${-(1-m)*ringR}px) rotateX(${m*drumDeg}deg) translateZ(${m*drumR}px)`,CARD_H=.38,CARD_MAX_W=.34,CARD_RATIO=1.45,STEP=40,DRUM=2.22,LENS=2.7,RING_R=1.14,BOW=1.82,CULL=1.6,WHEEL_UNITS=900,DRAG_UNITS=420,SETTLE=140,EASE=.12;let turn=0,target=0,active=0,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,ref=0,settling=0,drag=null;const labelEl=$('#skin-wheel-label'),titleEl=$('#skin-wheel-title'),indexEl=$('#skin-wheel-index'),countEl=$('#skin-wheel-count'),prevBtn=$('#skin-wheel-prev'),nextBtn=$('#skin-wheel-next');const measure=()=>{const _r=stage.getBoundingClientRect();const w=stage.clientWidth||_r.width,h=stage.clientHeight||_r.height,cardW=Math.min(h*CARD_H*CARD_RATIO,w*CARD_MAX_W),cardH=cardW/CARD_RATIO,drumR=cardH*DRUM,ringR=cardH*RING_R,ringScale=count?clamp(((2*Math.PI*ringR)/count*.82)/(cardW||1),.16,1):1;return{cardW,cardH,ringR,ringScale,drumR,bow:cardH*BOW,depth:cardH*LENS,title:cardH*.124,index:cardH*.04};};let M=measure();stage.style.perspective=M.depth+'px';if(labelEl)labelEl.style.fontSize=M.title+'px';if(titleEl)titleEl.style.fontSize=M.title+'px';if(indexEl)indexEl.style.fontSize=M.index+'px';let rafId=0,lastM='';const paintFrame=()=>{const gap=target-turn;if(Math.abs(gap)<.0005)turn=target;else turn+=gap*(reduced?1:EASE);const t=turn,m=clamp(t,0,1),pos=Math.max(0,t-1);ring.style.transform=`translateZ(${-m*M.drumR}px)`;cards.forEach((card,i)=>{const d=i-pos,drumDeg=d*STEP;card.style.transform=place(d*(360/count),drumDeg,M.ringR,M.drumR,M.bow,m);card.style.opacity=m>.5&&Math.abs(d)>CULL?'0':'1';card.style.zIndex=String(Math.round(100-Math.abs(d)*2));const face=card.firstElementChild;if(face)face.style.transform=`scale(${lerp(M.ringScale,1,m)})`;});if(labelEl)labelEl.style.opacity=String(1-m);if(titleEl){titleEl.style.opacity=String(m);if(cards[active])titleEl.textContent=cards[active].dataset.title||'';}const near=clamp(Math.round(pos),0,last);if(near!==active){active=near;if(indexEl)[...indexEl.children].forEach((li,i)=>li.classList.toggle('on',i===active));if(countEl)countEl.textContent=`${String(active+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`;cards.forEach((c,i)=>c.toggleAttribute('aria-selected',i===active));}};const applyMetrics=()=>{const mk=M.cardW+'x'+M.cardH+'x'+M.ringScale;if(mk===lastM)return;lastM=mk;cards.forEach((card,i)=>{card.style.width=M.cardW+'px';card.style.height=M.cardH+'px';card.style.marginLeft=(-M.cardW/2)+'px';card.style.marginTop=(-M.cardH/2)+'px';});};const draw=()=>{cancelAnimationFrame(rafId);applyMetrics();const step=()=>{paintFrame();if(Math.abs(target-turn)>=.0005)rafId=requestAnimationFrame(step);else{rafId=0;turn=target;paintFrame();}};rafId=requestAnimationFrame(step);};const to=next=>{target=clamp(next,0,last+1);draw();};const onWheel=e=>{const next=target+e.deltaY/WHEEL_UNITS;if(next>0&&next<last+1)e.preventDefault();to(next);clearTimeout(settling);settling=setTimeout(()=>to(Math.round(target)),SETTLE);};stage.addEventListener('wheel',onWheel,{passive:false});const down=e=>{drag=e.clientY;stage.setPointerCapture?.(e.pointerId);},move=e=>{if(drag===null)return;to(target+(drag-e.clientY)/DRAG_UNITS);drag=e.clientY;},up=()=>{if(drag===null)return;drag=null;if(target>1)to(Math.round(target));},key=e=>{if(e.key==='ArrowDown'){e.preventDefault();to(Math.round(target)+1);}else if(e.key==='ArrowUp'){e.preventDefault();to(Math.round(target)-1);}};stage.addEventListener('pointerdown',down);stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('keydown',key);const idxHook=[];if(indexEl)[...indexEl.children].forEach((li,i)=>{const b=li.firstElementChild||li,f=()=>to(i+1);b.addEventListener('click',f);idxHook.push([b,f]);});const pf=()=>to(Math.round(target)-1),nf=()=>to(Math.round(target)+1);if(prevBtn)prevBtn.addEventListener('click',pf);if(nextBtn)nextBtn.addEventListener('click',nf);const wheel=$('#sticker-wheel-track'),hook=[];if(wheel)app.querySelectorAll('[data-wheel]').forEach(b=>{const f=()=>wheel.scrollBy({left:+b.dataset.wheel*(wheel.clientWidth*.78),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});b.addEventListener('click',f);hook.push([b,f]);});const ro=new ResizeObserver(()=>{M=measure();stage.style.perspective=M.depth+'px';if(labelEl)labelEl.style.fontSize=M.title+'px';if(titleEl)titleEl.style.fontSize=M.title+'px';if(indexEl)indexEl.style.fontSize=M.index+'px';draw();});ro.observe(stage);draw();return()=>{cancelAnimationFrame(ref);clearTimeout(settling);ro.disconnect();stage.removeEventListener('wheel',onWheel);stage.removeEventListener('pointerdown',down);stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',up);stage.removeEventListener('pointercancel',up);stage.removeEventListener('keydown',key);idxHook.forEach(([b,f])=>b.removeEventListener('click',f));if(prevBtn)prevBtn.removeEventListener('click',pf);if(nextBtn)nextBtn.removeEventListener('click',nf);hook.forEach(([b,f])=>b.removeEventListener('click',f));};}
 function initWorksWheelSection(opts){
   const YELLOW_REST={glow:[1.0,0.82,0.14],deep:[0.44,0.30,0.03],ground:[0.045,0.035,0.012]};
@@ -2045,7 +2042,7 @@ function initGlassyCoverflow({ stageEl, cardEls, onActiveChange }) {
   function restartAuto() {
     clearInterval(autoTimer);
     autoTimer = setInterval(() => {
-      if (!document.hidden && !dragState && !isHovered) {
+      if (!document.hidden && !dragState && !isHovered && !stageEl.matches(':active')) {
         goTo(index + 1);
       }
     }, 3400);
@@ -2055,15 +2052,20 @@ function initGlassyCoverflow({ stageEl, cardEls, onActiveChange }) {
   stageEl.addEventListener("pointerleave", () => { isHovered = false; });
 
   stageEl.addEventListener("pointerdown", (e) => {
-    dragState = { x: e.clientX, y: e.clientY };
+    dragState = { x: e.clientX, y: e.clientY, moved: 0, capture: false };
     stageEl.dataset.dragging = "true";
-    stageEl.setPointerCapture?.(e.pointerId);
   });
 
   stageEl.addEventListener("pointermove", (e) => {
     if (!dragState) return;
     const dx = e.clientX - dragState.x;
     const dy = e.clientY - dragState.y;
+    if (!dragState.capture && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      dragState.capture = true;
+      stageEl.setPointerCapture?.(e.pointerId);
+    }
+    dragState.moved = Math.max(dragState.moved, Math.abs(dx));
+    if (Math.abs(dx) <= Math.abs(dy)) return;          // vertical gesture: let the page scroll
     const mobile = isMobile();
     const dist = mobile ? dx * UX + dy * UY : dx;
     dragOffset = Math.max(-1.2, Math.min(1.2, dist / (mobile ? 150 : 205)));
@@ -2072,9 +2074,10 @@ function initGlassyCoverflow({ stageEl, cardEls, onActiveChange }) {
 
   function endDrag() {
     if (!dragState) return;
-    const off = dragOffset;
+    const off = dragOffset, moved = dragState.moved;
     dragState = null;
     stageEl.dataset.dragging = "false";
+    if (moved > 6) { const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; stageEl.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => stageEl.removeEventListener("click", stop, true), 400); }
     if (off < -0.22) goTo(index + 1);
     else if (off > 0.22) goTo(index - 1);
     else {
@@ -2084,6 +2087,9 @@ function initGlassyCoverflow({ stageEl, cardEls, onActiveChange }) {
     }
   }
 
+  stageEl.addEventListener("click", (e) => {
+    if (dragState && dragState.moved > 6) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   stageEl.addEventListener("pointerup", endDrag);
   stageEl.addEventListener("pointercancel", endDrag);
   window.addEventListener("resize", render);
@@ -2092,7 +2098,8 @@ function initGlassyCoverflow({ stageEl, cardEls, onActiveChange }) {
   restartAuto();
   const pause = () => { clearInterval(autoTimer); autoTimer = null; };
   const play = () => { if (!autoTimer) restartAuto(); };
-  return { goTo, next: () => goTo(index + 1), prev: () => goTo(index - 1), pause, play, isPlaying: () => !!autoTimer };
+  const destroy = () => { clearInterval(autoTimer); window.removeEventListener('resize', render); };
+  return { goTo, next: () => goTo(index + 1), prev: () => goTo(index - 1), pause, play, isPlaying: () => !!autoTimer, destroy };
 }
 
 // Build the GC card DOM ONCE (never rebuilt on slide change) and wire it up.
@@ -2176,7 +2183,7 @@ function mountGlassyCoverflow(host, opt = {}) {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); api.prev(); }
   });
 
-  return () => { host.innerHTML = ''; };
+  return () => { api.destroy && api.destroy(); host.innerHTML = ''; };
 }
 
 // ===== GC styles (injected once) =====
@@ -2851,7 +2858,7 @@ function vHome() {
   let qt = 0; $('#g-q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { SHOPQ = e.target.value.trim(); $('#g-x').hidden = !SHOPQ; shopGrid(); }, 120); };
   $('#g-q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   $('#g-x').onclick = () => { $('#g-q').value = ''; SHOPQ = ''; $('#g-x').hidden = true; shopGrid(); $('#g-q').focus(); };
-  { const _gen=_heavyGen; const _heavy=()=>{ if(_gen!==_heavyGen) return; try{ glassCleanup=initGlassHero(document.querySelector('#glass-backdrop-canvas')); }catch(e){} if(_gen!==_heavyGen) return; const HERO_CARDS=heroCategoryCards(); try{heroStickerCleanup=mountGlassyCoverflow($('#hero-warp-root'),{cards:HERO_CARDS});}catch(e){console.error('coverflow',e);} }; (window.requestIdleCallback||function(cb){setTimeout(cb,1);})(_heavy,{timeout:1500}); }
+  { const _gen=_heavyGen; const _heavy=()=>{ if(_gen!==_heavyGen) return; try{ glassCleanup=null; }catch(e){} if(_gen!==_heavyGen) return; const HERO_CARDS=heroCategoryCards(); try{heroStickerCleanup=mountGlassyCoverflow($('#hero-warp-root'),{cards:HERO_CARDS});}catch(e){console.error('coverflow',e);} }; (window.requestIdleCallback||function(cb){setTimeout(cb,1);})(_heavy,{timeout:1500}); }
   app.querySelectorAll('.skin-cosmos-actions [data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();setF(b.dataset.f);$('#explore').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
   try{homeSkinWheelCleanup=wireHomeSkinWheel();}catch(e){console.error('wheel',e);}
   app.querySelectorAll('.srow-all[data-f]').forEach(b => b.onclick = () => { setF(b.dataset.f); $('#explore').scrollIntoView({ behavior: 'smooth' }); });
@@ -3412,7 +3419,7 @@ async function designToCart(snapshot,{navigate=true}={}) {
   finally{designCartBusy=false;if(go){go.disabled=false;go.textContent='Add to cart';}}
 }
 const dsgLine = d => !d ? '' : d.v === 3 ? `${d.name} (${d.col}): ` + Object.keys(d.items).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${{ lid: 'lid', kb: 'keyboard', bot: 'bottom' }[k]}${d.skin[k] ? ' with ' + (String(d.skin[k]).startsWith('up:') ? 'your own artwork' : SKIN[d.skin[k]] ? SKIN[d.skin[k]][1] : d.skin[k].replace('s-', '').replace('ph-', '')) + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ') + (d.skin && d.skin.pad ? `, trackpad with ${SKIN[d.skin.pad] ? SKIN[d.skin.pad][1] : d.skin.pad.replace('s-', '').replace('ph-', '')} skin` : '') : `${lapName(d)} (${LCOLS[d.col][0]}): ` + Object.keys(SURFS).filter(k => (d.items[k] || []).length || (d.skin || {})[k]).map(k => `${k === 'pad' ? (PADS[d.pad || 'std'][2] + ' mousepad ' + PADS[d.pad || 'std'][0] + '×' + PADS[d.pad || 'std'][1] + ' cm').toLowerCase() : SURFS[k][0].toLowerCase()}${d.skin[k] ? ' with ' + SKIN[d.skin[k]][1] + ' skin' : ''}${d.items[k].length ? `${d.skin[k] ? ' +' : ''} ${d.items[k].length} sticker${d.items[k].length > 1 ? 's' : ''}` : ''}`).join(', ');
-const dsgPack = d => d && d.v === 3 ? { v: 3, n: d.name, c: d.col, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) } : d && { l: [d.lap.b, d.lap.m], c: d.col, p: d.pad, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) };
+const dsgPack = d => d && d.v === 3 ? { v: 3, n: d.name, c: d.col, k: d.skin, tx: d.texture || {}, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) } : d && { l: [d.lap.b, d.lap.m], c: d.col, tx: d.texture || {}, p: d.pad, k: d.skin, i: Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, v.map(o => [o.c, +o.x.toFixed(3), +o.y.toFixed(3), +o.s.toFixed(3), o.r])])) };
 const dsgUnpack = p => p && p.v === 3 ? { v: 3, name: p.n, col: p.c, skin: { lid: '', kb: '', bot: '', ...p.k }, items: Object.fromEntries(Object.entries({ lid: [], kb: [], bot: [], ...p.i }).map(([k, v]) => [k, v.filter(o => CODE[o[0]]).map(([c, x, y, s, r]) => ({ c, x, y, s, r }))])) } : p && { lap: { b: p.l[0], m: p.l[1] }, col: p.c, pad: p.p || 'std', skin: { lid: '', kb: '', bot: '', pad: '', ...p.k }, items: Object.fromEntries(Object.entries({ lid: [], kb: [], bot: [], pad: [], ...p.i }).map(([k, v]) => [k, v.filter(o => CODE[o[0]]).map(([c, x, y, s, r]) => ({ c, x, y, s, r }))])) };
 
 // ---- inspo: Ideas | Mine ----
@@ -3433,7 +3440,7 @@ function vMine() {
 }
 
 // ======================= Skin Lab 2.0: search, saved, keyboard & trackpad skins, help, reviews =======================
-const XP = { kb: 50, tp: 5, decal: 30 };   // keyboard-area skin, trackpad (mouse pad) skin, vinyl decal (same numbers as the server's price list)
+const XP = { kb: 50, tp: 30, decal: 30 };   // keyboard-area skin, trackpad (mouse pad) skin, vinyl decal (same numbers as the server's price list)
 // Laptop Art: one-colour cut-out shapes (no background) that play with the laptop. Keys stay dc~ for old orders.
 const DECALS = [
   ['dc-mickey-wink', 'Mickey peeking', 'peek'], ['dc-pennywise', 'Pennywise peeking', 'peek'], ['dc-stick-push', 'Stick men pushing the trackpad', 'palm'], ['dc-goku-blast', 'Goku Kamehameha', 'palm'],
