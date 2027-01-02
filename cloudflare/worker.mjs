@@ -12,6 +12,7 @@ import o from '../api/o.js';
 import order from '../api/order.js';
 import pay from '../api/pay.js';
 import paystack from '../api/paystack.js';
+import moolre from '../api/moolre.js';
 import pub from '../api/public.js';
 import submit from '../api/submit.js';
 import subscribe from '../api/subscribe.js';
@@ -21,7 +22,7 @@ import capture from '../api/capture.js';
 import production from '../api/production.js';
 
 const ip = (context, headers) => headers['cf-connecting-ip'] || '';
-const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre: paystack, public: pub, submit, subscribe, templates, testimony, production };
+const H = { admin, art, capture, catalog, o, order, pay, paystack, moolre, public: pub, submit, subscribe, templates, testimony, production };
 const api = Object.fromEntries(Object.entries(H).map(([k, h]) => [k, run(h, undefined, ip)]));
 const skins = extra => run(catalog, () => extra, ip);
 const GH = 'https://raw.githubusercontent.com/edstudios73-svg/Skin-labs/main';
